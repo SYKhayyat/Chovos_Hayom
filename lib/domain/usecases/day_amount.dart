@@ -36,6 +36,22 @@ import 'recurrence.dart';
 class DayAmount {
   const DayAmount._();
 
+  /// The units [item] calls for on the day [info] describes — the item's own
+  /// rows first (`R3`), and the plan's older fields behind them.
+  ///
+  /// The item is the thing that knows when it asks; the plan's `unitsPerDay` is
+  /// what an item that has not said inherits. Reading the item first is what lets
+  /// one item in a plan change pace without renaming the whole plan, which is the
+  /// request the four parallel fields could not serve.
+  static int forItem(
+    PlanItem item,
+    LearningPlan plan,
+    DayInfo info, {
+    Set<String> dayTypes = const {},
+  }) => item.when.rows.isEmpty
+      ? of(plan, info, dayTypes: dayTypes)
+      : item.when.amountFor(info.day, dayTypes, fallback: plan.unitsPerDay);
+
   /// The units [plan] calls for on the day [info] describes.
   static int of(
     LearningPlan plan,

@@ -1,5 +1,6 @@
 import 'package:chovos_hayom/core/day.dart';
 
+import 'item_when.dart';
 import 'plan_review.dart';
 import 'recurrence.dart';
 import '../../core/equality.dart';
@@ -120,6 +121,7 @@ class PlanItem {
     this.startUnit,
     this.endUnit,
     this.wrapsRange = false,
+    this.when = WhenTable.empty,
   });
 
   final String id;
@@ -154,6 +156,17 @@ class PlanItem {
   /// can still wrap its own range, going 25 → 2 across a 2-25 range.
   final bool wrapsRange;
 
+  /// **When this item asks** (`R3`), as rows rather than fields: a date, a run of
+  /// days, a weekday, a kind of day, or any day, with `set` and `add` rows
+  /// composed by one rule.
+  ///
+  /// Empty is not the same as "no amount". An item with no rows is an item that
+  /// has not said when it asks, and the plan's own rate answers — which is why
+  /// this defaults to empty and why `DayAmount` reads it before the plan's older
+  /// fields rather than instead of them. Deleting those fields is the commit
+  /// that follows, once every reader has moved.
+  final WhenTable when;
+
   /// True when this item has no end, and so is an endless range.
   bool get isOpenEnded => endUnit == null;
 
@@ -164,6 +177,7 @@ class PlanItem {
     if (startUnit != null) 'startUnit': startUnit,
     if (endUnit != null) 'endUnit': endUnit,
     if (wrapsRange) 'wrapsRange': true,
+    if (when.rows.isNotEmpty) 'when': when.toJson(),
   };
 
   factory PlanItem.fromJson(Map<String, dynamic> json) {
@@ -182,6 +196,7 @@ class PlanItem {
       startUnit: start,
       endUnit: end,
       wrapsRange: json['wrapsRange'] == true,
+      when: WhenTable.fromJson(json['when']),
     );
   }
 

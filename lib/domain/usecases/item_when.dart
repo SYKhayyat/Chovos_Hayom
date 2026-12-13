@@ -1,4 +1,5 @@
 import '../../core/day.dart';
+import '../../core/parse.dart';
 
 /// **When** a plan item asks for work (`R3`), as a table of dated rows rather
 /// than four parallel fields.
@@ -138,9 +139,9 @@ DateTime? _parse(Object? v) {
   if (v is! String) return null;
   final p = v.split('-');
   if (p.length != 3) return null;
-  final y = int.tryParse(p[0]);
-  final m = int.tryParse(p[1]);
-  final d = int.tryParse(p[2]);
+  final y = positiveInt(p[0]);
+  final m = positiveInt(p[1]);
+  final d = positiveInt(p[2]);
   if (y == null || m == null || d == null) return null;
   return DateTime(y, m, d);
 }

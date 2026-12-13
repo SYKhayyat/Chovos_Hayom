@@ -1,4 +1,7 @@
 import 'package:chovos_hayom/core/day.dart';
+import 'package:chovos_hayom/domain/usecases/day_amount.dart';
+import 'package:chovos_hayom/domain/usecases/learning_plan.dart';
+import 'package:chovos_hayom/domain/usecases/recurrence.dart';
 import 'package:chovos_hayom/domain/usecases/item_when.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -125,13 +128,15 @@ void main() {
       final table = WhenTable([
         any(3),
         date(0, DateTime(2026, 5, 1)),
-        range(2, DateTime(2026, 5, 4), DateTime(2026, 5, 9), add: true),
+        range(2, DateTime(2026, 4, 28), DateTime(2026, 5, 4), add: true),
         weekday(1, DateTime.saturday),
         dayType('yomtov', 0),
       ]);
       final back = WhenTable.fromJson(table.toJson());
       expect(back, table);
-      expect(back.amountFor(day, none, fallback: 0), 0);
+      // The date row says zero, and the week's `add` row still speaks: nothing on
+      // this day, plus the two that the week adds. Both statements hold.
+      expect(back.amountFor(day, none, fallback: 0), 2);
     });
 
     test('an unknown kind reads as any rather than throwing', () {
@@ -148,6 +153,78 @@ void main() {
       });
       expect(row.date, isNull);
       expect(row.matches(day, none), isFalse);
+    });
+  });
+
+  group('an item holds its own rows', () {
+    final info = DayInfo(day: day, weekday: day.weekday, dayOfMonth: 1);
+    const plan = LearningPlan(
+      id: 'p',
+      name: 'p',
+      unitsPerDay: 3,
+      items: [PlanItem(id: 'i', nodeId: 'shas.moed.shabbos', endUnit: 10)],
+    );
+
+    test('no rows means the plan rate still answers', () {
+      expect(DayAmount.forItem(plan.items.first, plan, info), 3);
+    });
+
+    test('rows answer before the plan does, and the plan is the fallback', () {
+      final item = PlanItem(
+        id: 'i',
+        nodeId: 'shas.moed.shabbos',
+        endUnit: 10,
+        when: WhenTable([
+          weekday(1, DateTime.friday),
+          range(1, DateTime(2026, 4, 28), DateTime(2026, 5, 4), add: true),
+        ]),
+      );
+      // Friday inside the adjustment week: 1, plus the week's one more.
+      expect(DayAmount.forItem(item, plan, info), 2);
+      // A Saturday inside the week's adjustment: the plan's three, plus one.
+      expect(
+        DayAmount.forItem(
+          item,
+          plan,
+          DayInfo(day: day + 1, weekday: (day + 1).weekday, dayOfMonth: 2),
+        ),
+        4,
+      );
+      // A day outside every row gets the plan's three and nothing else.
+      expect(
+        DayAmount.forItem(
+          item,
+          plan,
+          DayInfo(day: day + 10, weekday: (day + 10).weekday, dayOfMonth: 11),
+        ),
+        3,
+      );
+    });
+
+    test('an item that says nothing does not overwrite the plan amount', () {
+      // fallback is unitsPerDay, never the chain's own answer: an item that has
+      // not spoken must not turn a Friday amount of one into the base rate.
+      const item = PlanItem(id: 'i', nodeId: 'n', endUnit: 9);
+      expect(DayAmount.forItem(item, plan, info), 3);
+    });
+
+    test('the rows survive the plan file', () {
+      final withRows = LearningPlan(
+        id: 'p',
+        name: 'p',
+        unitsPerDay: 3,
+        items: [
+          PlanItem(
+            id: 'i',
+            nodeId: 'shas.moed.shabbos',
+            endUnit: 10,
+            when: WhenTable([any(2), date(0, DateTime(2026, 5, 1))]),
+          ),
+        ],
+      );
+      final back = LearningPlan.fromJson(withRows.toJson());
+      expect(back.items.first.when, withRows.items.first.when);
+      expect(DayAmount.forItem(back.items.first, back, info), 0);
     });
   });
 }
