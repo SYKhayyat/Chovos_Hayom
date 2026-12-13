@@ -85,6 +85,9 @@ Ask askFor({
   }
 
   if (scope is CycleScope) {
+    // The amount is in rows, but the *unit* comes from the cycle. Without it there is no row anyone
+    // could tick, so the day asks nothing rather than showing a number the ledger cannot place.
+    if (cycleUnit == null) return const AskNone('cycle unit not supplied');
     for (final row in plan.rowsFor(item.id)) {
       if (!row.inForceOn(day) || !row.matches(day, kinds.of(day))) continue;
       final amount = row.amount;

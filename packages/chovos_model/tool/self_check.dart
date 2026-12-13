@@ -499,6 +499,55 @@ void main() {
   eqList('a wrapping item asks the same units again', wl.items.first.rows.map((r) => r.unit).toList(), [65, 66, 65]);
   eqList('and numbers the pass', wl.items.first.rows.map((r) => r.occurrence).toList(), [0, 0, 1]);
 
+  section('a rule row is versioned (R16)');
+  final revised = Plan(
+    id: 'rev',
+    name: 'revised',
+    items: [Item(id: 'r', scope: const NodeScope(seferId: 'bavaBasraShas', startUnit: 1, endUnit: 40))],
+    rows: [
+      Row(id: 'old', itemId: 'r', when: const AnyDay(), amount: const CountAmount(2), op: RowOp.set, from: Day.parse('2026-01-01'), to: Day.parse('2026-01-10')),
+      Row(id: 'new', itemId: 'r', when: const AnyDay(), amount: const CountAmount(5), op: RowOp.set, from: Day.parse('2026-01-11')),
+    ],
+  );
+  eq('the old row governs its own days', askUnits(askDay(revised, 'r', Day.parse('2026-01-05'), dk: const DayKinds())), 2);
+  eq('the new row governs after it', askUnits(askDay(revised, 'r', Day.parse('2026-01-15'), dk: const DayKinds())), 5);
+
+  section('a target never changes the ask (R8)');
+  final withTarget = Plan(
+    id: 'target',
+    name: 'target',
+    pacing: FinishBy(Day.parse('2026-03-01')),
+    items: [Item(id: 't', scope: const NodeScope(seferId: 'bavaBasraShas', startUnit: 1, endUnit: 40), pacing: FinishBy(Day.parse('2026-02-01')))],
+    rows: [Row(id: 't1', itemId: 't', when: const AnyDay(), amount: const CountAmount(2), op: RowOp.set, from: Day.parse('2026-01-01'))],
+  );
+  eq('the ask is the row, not the target', askUnits(askDay(withTarget, 't', jan21, dk: const DayKinds())), 2);
+
+  section('a cycle with no unit asks nothing (R7)');
+  final cyclePreview = preview(
+    plan: dafPlan,
+    from: jan21,
+    log: Log.empty,
+    kinds: const DayKinds(),
+    sefers: SeferIndex([berachosShas()]),
+    plans: PlanIndex([dafPlan]),
+  );
+  eq('no calendar, no ask', cyclePreview.days.first.total, 0);
+
+  section('catch-up is projected (R12)');
+  final catchPv = preview(
+    plan: catchPlan,
+    from: Day.parse('2026-01-03'),
+    log: Log.empty,
+    kinds: const DayKinds(),
+    sefers: SeferIndex([bavaBasra()]),
+    plans: PlanIndex([catchPlan]),
+  );
+  check('spillover makes the schedule a projection', () => !catchPv.days.first.exact);
+
+  section('a legacy document is refused (L8)');
+  throws('a document with cycles is not silently dropped', () => Document.fromJson({'version': 2, 'cycles': []}));
+  throws('a document with goals is not silently dropped', () => Document.fromJson({'version': 2, 'goals': {}}));
+
   section('document (v2)');
   final doc = Document(
     kinds: kindTable(),
