@@ -241,6 +241,14 @@ it is not something to discover in production.
   tappable), and none of the three raises an overflow. Still unverified: the same on a real
   XP5s screen, the D-pad and T9 paths, and the keypad layout of the new sheet.
 
+**A device is connected, and it cannot run this app yet.** `adb` sees a Moto G Stylus
+(2025, Android 16, 1220×2712, density 450), but Flutter cannot target it: `flutter doctor`
+reports *"Unable to locate Android SDK"* and *"Android SDK file not found: adb"*, so
+`flutter run -d <serial>` lists only Linux and Chrome. Nothing about the app is at fault —
+this machine has no Android SDK installed. What did run: the web target builds and serves
+(`http 200`, `main.dart.js`, no exception or overflow in the run log), which exercises the
+Flutter layout engine on the same widget code but at a desktop viewport, not the keypad's.
+
 **A correction worth recording.** The one test that stayed red all session —
 `device_harness_coverage_test.dart` — was never a missing device. It shells out to plain
 `flutter devices --machine`, and `flutter` is not on `PATH` on this machine; run with
