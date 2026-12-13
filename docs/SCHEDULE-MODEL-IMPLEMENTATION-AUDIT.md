@@ -136,6 +136,14 @@ Both add the shortfall to today's ask; the only difference the plan promises is 
 lands, and that projection is not implemented. The enum documents this where it is defined rather than
 pretending. Small, and isolated to `rate.dart`.
 
+**Deliberately not fixed in this pass, and the reason is a decision rather than a lack of time:**
+"slide" is not "catch up more slowly". Sliding a plan moves every *future* ask later by the shortfall,
+which means the finish date moves — and a finish date read from a projection is exactly what `R8`
+forbids being a source of amounts. Getting this right needs the projection computed from rows and
+compared against the plan's own target, which is step 5's pacing solver. Doing it before step 4 (rows
+per item) would mean sliding dates that step 4 then re-derives, i.e. the work would be thrown away.
+Pinned here so the equivalence is a recorded state, not an oversight.
+
 ### F11 — An undone mark still counts as done for catch-up (Low, open)
 
 `shortfallBefore` counts distinct units marked on a day for the plan, without replaying `undone`
