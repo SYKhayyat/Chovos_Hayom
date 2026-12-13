@@ -162,9 +162,19 @@ user who ticks on the Today screen, or inside a cycle, gets a mark that counts e
 towards the plan, and the day sheet afterwards says "recorded, not counted for this plan" about work
 they did for that plan.
 
-That is F1's remaining half and the reason the day sheet's `recordedNotCounted` state exists. It is
-step 2 of the sequencing: stamp the id at the two doors, then the reconcile row becomes rare instead
-of routine.
+That is F1's remaining half and the reason the day sheet's `recordedNotCounted` state exists.
+
+**Half done:** `today_screen` now stamps `planId` — it is the plan's own list, so a mark made there
+belongs to that plan, and a test pins it. Two parts remain:
+
+- `cycles_screen` has nothing to stamp yet: a cycle is not a plan in the app's model. The id becomes
+  available at step 8, when cycles *become* built-in plans, and stamping a made-up id before then
+  would be inventing provenance.
+- `PlanRunProgress.doneUnits` still counts **any** done mark inside a plan's range, not the marks
+  stamped for that plan. Switching it is the one change in this step with a cliff: every mark written
+  before the doors stamped an id carries `null`, so a user's plans would report zero progress. The
+  plan accepts that (`R2`, and "no users exist yet"), but it must land together with the reconcile row
+  and be measured, not flipped blind.
 
 ## Verification
 

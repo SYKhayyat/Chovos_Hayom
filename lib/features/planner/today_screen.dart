@@ -80,6 +80,16 @@ class _AssignmentTile extends ConsumerWidget {
     );
   }
 
+  /// Marks the unit this row was built for — **with the plan's id**.
+  ///
+  /// `R2` makes provenance membership: a plan's ledger counts a unit only on a
+  /// mark carrying that plan's id. This button is *on* the plan's own today list,
+  /// so a mark made here that carried no id would be a tick the app asked for and
+  /// then refused to count — the user would see it in the grid, in the day's
+  /// progress and in the plan's total, in three different ways.
+  ///
+  /// The unit grid and the tree keep writing `null`, deliberately: those are
+  /// claims about the learner, not about a plan.
   Future<void> _log(BuildContext context, WidgetRef ref, int unit) async {
     final l10n = AppLocalizations.of(context);
     final logger = ref.read(loggingServiceProvider);
@@ -87,7 +97,11 @@ class _AssignmentTile extends ConsumerWidget {
     await guarded(
       context,
       ref,
-      () => logger.markDone(assignment.unitNodeId, unit),
+      () => logger.markDone(
+        assignment.unitNodeId,
+        unit,
+        planId: assignment.plan.id,
+      ),
       what: l10n.whatMarkingLearned(name),
     );
   }

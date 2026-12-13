@@ -70,6 +70,13 @@ void main() {
     expect(events, hasLength(1));
     expect(events.single.nodeId, 'shas.moed.shabbos');
     expect(events.single.unitIndex, 2);
+    expect(
+      events.single.planId,
+      'p1',
+      reason:
+          'a mark made on the plan\'s own today list belongs to that plan — it '
+          'is the plan that asked for the unit (R2)',
+    );
   });
 
   testWidgets('the empty state is localized', (tester) async {
