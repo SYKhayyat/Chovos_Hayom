@@ -1,0 +1,153 @@
+import 'package:chovos_hayom/core/day.dart';
+import 'package:chovos_hayom/domain/usecases/item_when.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+void main() {
+  final day = Day.of(DateTime(2026, 5, 1)); // a Friday
+  const none = <String>{};
+
+  WhenRow date(int n, DateTime d, {bool add = false}) =>
+      WhenRow(kind: WhenKind.date, amount: n, date: d, add: add);
+  WhenRow range(int n, DateTime a, DateTime b, {bool add = false}) =>
+      WhenRow(kind: WhenKind.range, amount: n, from: a, to: b, add: add);
+  WhenRow weekday(int n, int wd) =>
+      WhenRow(kind: WhenKind.weekday, amount: n, weekday: wd);
+  WhenRow dayType(String id, int n) =>
+      WhenRow(kind: WhenKind.dayType, amount: n, dayType: id);
+  WhenRow any(int n) => WhenRow(kind: WhenKind.any, amount: n);
+
+  group('the precedence table (R3)', () {
+    test('nothing matching keeps the plan rate', () {
+      expect(WhenTable.empty.amountFor(day, none, fallback: 3), 3);
+    });
+
+    test('date beats range beats weekday beats dayType beats any', () {
+      final all = [
+        any(9),
+        dayType('yomtov', 8),
+        weekday(7, DateTime.friday),
+        range(6, DateTime(2026, 4, 28), DateTime(2026, 5, 4)),
+        date(5, day.midnight),
+      ];
+      final table = WhenTable(all);
+      expect(table.amountFor(day, {'yomtov'}, fallback: 3), 5);
+      // Drop the date: the range is next, even though the weekday is more
+      // specific in the everyday sense — a run of named days is a narrower claim
+      // than "every Friday".
+      expect(WhenTable(all.sublist(0, 4)).amountFor(day, none, fallback: 3), 6);
+      expect(
+        WhenTable(all.sublist(0, 3)).amountFor(day, {'yomtov'}, fallback: 3),
+        7,
+      );
+      expect(
+        WhenTable(all.sublist(0, 2)).amountFor(day, {'yomtov'}, fallback: 3),
+        8,
+      );
+      expect(WhenTable(all.sublist(0, 1)).amountFor(day, none, fallback: 3), 9);
+    });
+
+    test('among equally specific rows the later one wins, both directions', () {
+      // A second row about the same weekday overlays the first, so a correction
+      // is an addition rather than an edit (R17).
+      final first = WhenTable([weekday(5, DateTime.friday)]);
+      final second = WhenTable([
+        weekday(5, DateTime.friday),
+        weekday(2, DateTime.friday),
+      ]);
+      expect(first.amountFor(day, none, fallback: 3), 5);
+      expect(second.amountFor(day, none, fallback: 3), 2);
+      // And the other way, so the rule is order and not "smaller wins".
+      expect(
+        WhenTable([
+          weekday(2, DateTime.friday),
+          weekday(5, DateTime.friday),
+        ]).amountFor(day, none, fallback: 3),
+        5,
+      );
+    });
+
+    test('a day type only speaks when the day is marked as it', () {
+      final table = WhenTable([dayType('fast', 1)]);
+      expect(table.amountFor(day, none, fallback: 3), 3);
+      expect(table.amountFor(day, {'fast'}, fallback: 3), 1);
+    });
+
+    test('a range is inclusive at both ends', () {
+      final table = WhenTable([range(2, day.midnight, day.midnight)]);
+      expect(table.amountFor(day, none, fallback: 3), 2);
+      expect(table.amountFor((day + -1), none, fallback: 3), 3);
+      expect(table.amountFor((day + 1), none, fallback: 3), 3);
+    });
+
+    test('a weekday row speaks on every week, not one', () {
+      final table = WhenTable([weekday(1, DateTime.friday)]);
+      expect(table.amountFor(day, none, fallback: 3), 1);
+      expect(table.amountFor((day + 7), none, fallback: 3), 1);
+      expect(table.amountFor((day + 1), none, fallback: 3), 3);
+    });
+  });
+
+  group('a one-day adjustment (R17)', () {
+    test('adds to the plan rate instead of replacing it', () {
+      final table = WhenTable([
+        any(3),
+        range(1, day.midnight, day.midnight, add: true),
+      ]);
+      expect(
+        table.amountFor(day, none, fallback: 0),
+        4,
+        reason: 'the plan says three, this week says one more',
+      );
+      expect(table.amountFor((day + 1), none, fallback: 0), 3);
+    });
+
+    test('a less specific add still applies under a more specific set', () {
+      // "This week, one more than whatever else applies" is not overruled by a
+      // Friday row, because it is a statement about the week, not about Friday.
+      final table = WhenTable([
+        weekday(1, DateTime.friday),
+        range(1, DateTime(2026, 4, 28), DateTime(2026, 5, 4), add: true),
+      ]);
+      expect(table.amountFor(day, none, fallback: 3), 2);
+    });
+
+    test('an adjustment cannot push an amount below zero', () {
+      final table = WhenTable([
+        any(1),
+        range(-5, day.midnight, day.midnight, add: true),
+      ]);
+      expect(table.amountFor(day, none, fallback: 0), 0);
+    });
+  });
+
+  group('the table is data', () {
+    test('survives a JSON round trip, day and all', () {
+      final table = WhenTable([
+        any(3),
+        date(0, DateTime(2026, 5, 1)),
+        range(2, DateTime(2026, 5, 4), DateTime(2026, 5, 9), add: true),
+        weekday(1, DateTime.saturday),
+        dayType('yomtov', 0),
+      ]);
+      final back = WhenTable.fromJson(table.toJson());
+      expect(back, table);
+      expect(back.amountFor(day, none, fallback: 0), 0);
+    });
+
+    test('an unknown kind reads as any rather than throwing', () {
+      final row = WhenRow.fromJson({'kind': 'phase-of-moon', 'amount': 4});
+      expect(row.kind, WhenKind.any);
+      expect(row.amount, 4);
+    });
+
+    test('a malformed date is absent, not a crash', () {
+      final row = WhenRow.fromJson({
+        'kind': 'date',
+        'amount': 2,
+        'date': 'not-a-date',
+      });
+      expect(row.date, isNull);
+      expect(row.matches(day, none), isFalse);
+    });
+  });
+}
