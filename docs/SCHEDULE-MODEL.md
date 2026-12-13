@@ -677,7 +677,13 @@ Each step ships alone and is verifiable on its own; nothing depends on a step af
 3. **One tick widget** — Today, day sheet, grid and cycles adopt it. **Partly done:** `features/common/unit_tick.dart` holds `tickUnit`, the one statement (unit, day, on whose behalf), and the day sheet and Today screen call it. Grid and cycles still write through the logger directly.
 4. **Rows per item, with `from`/`to`** (`R16`) — replace per-plan `weekdayAmounts`/`dateAmounts`/
    `PlanOverride` with dated item rows, and add the one-day adjustment (`R17`). All of it is
-   preferences JSON, so no rows on disk change.
+   preferences JSON, so no rows on disk change. **Partly done:** `domain/usecases/item_when.dart`
+   holds the table — `WhenRow`/`WhenTable`, the precedence `date > range > weekday > dayType > any`,
+   later row wins among equals, `set` and `add` composed as two separate questions — and
+   `PlanItem.when` carries it in the plan file. `DayAmount.forItem` reads it, falling back to
+   `unitsPerDay`. **Not done:** no existing reader has moved to `forItem` yet, so nothing behaves
+   differently; the four plan fields and `PlanOverride` are still there. Deleting them and
+   re-pointing the override tests is the next commit.
 5. **Pacing solver** in the editor; per-item override (`R22`); the calculator becomes its face and a
    scratchpad. The "N a day, see the finish date" path (`R8`) is the default screen here.
 6. **Units** in the catalog (`R18`, `R25`) — one scheme per node (its finest pagination), the daf map
