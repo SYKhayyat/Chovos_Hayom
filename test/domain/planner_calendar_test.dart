@@ -38,6 +38,10 @@ void main() {
       },
     },
     planDoneCountById: const {},
+    // The plan's own index too, because that is what progress reads now (R2):
+    // a hand-built fold that fills only the global map says "these units were
+    // learned" and says nothing about whose work they are.
+    doneAtByPlan: {plan.id: {leaf: doneAt}},
   );
 
   List<PlannedDay> days(LogFold log) => PlannerCalendar.between(

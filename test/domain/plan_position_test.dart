@@ -11,7 +11,12 @@ import 'package:chovos_hayom/domain/usecases/spillover.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 var _seq = 0;
-LearningEvent done(String node, int unit, DateTime day) => LearningEvent(
+LearningEvent done(
+  String node,
+  int unit,
+  DateTime day, {
+  String? planId = 'chain',
+}) => LearningEvent(
   id: 'e${_seq++}',
   profileId: 'p',
   nodeId: node,
@@ -19,6 +24,7 @@ LearningEvent done(String node, int unit, DateTime day) => LearningEvent(
   action: EventAction.done,
   occurredAt: day,
   loggedAt: day,
+  planId: planId,
 );
 
 /// A four-step sequence in the shape the requester described: Yoma, then Sukkah,

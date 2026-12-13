@@ -197,9 +197,10 @@ void main() {
     testWidgets('a unit done on another day is shown as such, not as done here', (
       tester,
     ) async {
-      // Ticking it on the 5th when you did it on the 2nd does not make the 5th
-      // look done — and it is not work still owed either. It gets its own state
-      // and its own line, because a backlog is the reader's business.
+      // Learning it on the 2nd, in the grid, does not make the 5th look done —
+      // the plan counts its **own** marks (R2), and this one carries no plan.
+      // Nor is it silently work still owed: the log has it, so the row says so
+      // and offers the one tap that adopts it.
       final repo = memoryRepository();
       await repo.addEvent(
         LearningEvent(
@@ -216,7 +217,12 @@ void main() {
 
       expect(box(2), findsOneWidget);
       expect(find.text('Owed'), findsNWidgets(2));
-      expect(find.textContaining('Done on'), findsOneWidget);
+      expect(
+        find.textContaining('Recorded in your log'),
+        findsOneWidget,
+        reason: 'learned, but not this plan\'s work to count',
+      );
+      expect(find.textContaining('Done on'), findsNothing);
     });
 
     testWidgets('an empty ledger is a rest day, not a day of zero', (
@@ -250,7 +256,10 @@ void main() {
     ) async {
       // **The claim that matters most.** This tick carries no plan — it was made
       // in the unit grid and is a fact about the learner — and the plan still
-      // asks for the unit, so it must still be offered here, ticked.
+      // asks for the unit, so it must still be offered here, *unticked*, saying
+      // that the work is recorded and not counted for this plan. Hiding the row
+      // would make the plan look complete; ticking it would credit a plan with
+      // work it never asked for.
       final repo = memoryRepository();
       await repo.addEvent(
         LearningEvent(
@@ -270,8 +279,9 @@ void main() {
         findsOneWidget,
         reason: 'the plan asks for three units, so three rows are shown',
       );
-      expect(find.text('Done this day'), findsOneWidget);
-      expect(find.textContaining('1 of 3'), findsOneWidget);
+      expect(find.text('Done this day'), findsNothing);
+      expect(find.textContaining('0 of 3'), findsOneWidget);
+      expect(find.textContaining('Recorded in your log'), findsOneWidget);
     });
 
     testWidgets('and the plan is not edited by any of it', (tester) async {
@@ -344,10 +354,48 @@ void main() {
     });
   });
 
+  group('the reconcile tap (R2, L1)', () {
+    testWidgets('ticking a recorded-but-uncounted row adopts it for the plan', (
+      tester,
+    ) async {
+      // The mitigation the whole membership rule depends on. The unit is in the
+      // log from the grid; the plan owes it; one tap on the row beside it writes
+      // the plan's own mark. Without this the rule would be a way to lose work.
+      final repo = memoryRepository();
+      await repo.addEvent(
+        LearningEvent(
+          id: 'e1',
+          profileId: 'default',
+          nodeId: shabbos,
+          unitIndex: 2,
+          action: EventAction.done,
+          occurredAt: DateTime(2026, 1, 3),
+          loggedAt: DateTime(2026, 1, 3),
+        ),
+      );
+      await openSheet(tester, repo: repo);
+      expect(find.textContaining('Recorded in your log'), findsOneWidget);
+
+      await tester.tap(box(2));
+      await tester.pumpAndSettle();
+
+      final events = await repo.getEvents('default');
+      expect(
+        events.where((e) => e.planId == 'daf-yomi'),
+        hasLength(1),
+        reason: 'the tap writes the plan\'s own mark rather than editing history',
+      );
+      expect(find.textContaining('Recorded in your log'), findsNothing);
+    });
+  });
+
   group('a day where everything is done', () {
     testWidgets('says so', (tester) async {
       final repo = memoryRepository();
       for (final u in [2, 3, 4]) {
+        // Stamped for the plan, because "everything for this day is done" is a
+        // statement about the plan's own day. Grid marks would leave it at
+        // nothing counted, which is the third state and not this banner.
         await repo.addEvent(
           LearningEvent(
             id: 'e$u',
@@ -357,6 +405,7 @@ void main() {
             action: EventAction.done,
             occurredAt: theDay,
             loggedAt: theDay,
+            planId: 'daf-yomi',
           ),
         );
       }

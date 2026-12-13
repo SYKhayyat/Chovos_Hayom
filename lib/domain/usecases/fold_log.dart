@@ -36,6 +36,7 @@ class LogFold {
     required this.doneCountByNode,
     required this.planDoneCountById,
     this.doneAtByPlan = const {},
+    this.doneCountByPlan = const {},
   });
 
   /// nodeId -> (unit index -> set of layer ids completed).
@@ -88,6 +89,15 @@ class LogFold {
   /// for it, and the day sheet shows that difference rather than hiding it.
   final Map<String, Map<String, Map<int, DateTime>>> doneAtByPlan;
 
+  /// planId -> nodeId -> unit -> **day** -> passes, counting only that plan's
+  /// own ticks.
+  ///
+  /// The same shape as [doneCountByNode], scoped to one plan, because the
+  /// question a day's list asks is per pass: a plan that asks for a unit three
+  /// times a day is owed the second pass even after the first is ticked, and
+  /// "has the plan had this unit at all" cannot answer that.
+  final Map<String, Map<String, Map<int, Map<Day, int>>>> doneCountByPlan;
+
   /// The layers completed for one unit (empty if none).
   Set<String> completedLayers(String nodeId, int unitIndex) =>
       completedByNode[nodeId]?[unitIndex] ?? const {};
@@ -109,6 +119,17 @@ class LogFold {
   /// its position and its chazara scope all read marks **it** made.
   bool isDoneFor(String planId, String nodeId, int unitIndex) =>
       doneAtFor(planId, nodeId, unitIndex) != null;
+
+  /// How many passes of this unit [planId] counted on [day].
+  int passesOnFor(String planId, String nodeId, int unitIndex, Day day) =>
+      doneCountByPlan[planId]?[nodeId]?[unitIndex]?[day] ?? 0;
+
+  /// How many passes of this unit [planId] has counted, ever.
+  int passesFor(String planId, String nodeId, int unitIndex) {
+    final byDay = doneCountByPlan[planId]?[nodeId]?[unitIndex];
+    if (byDay == null) return 0;
+    return byDay.values.fold(0, (a, b) => a + b);
+  }
 
   /// When [unitIndex] was last learned or reviewed, or null if not done.
   DateTime? touchedAt(String nodeId, int unitIndex) =>
@@ -274,6 +295,7 @@ class FoldLog {
     final doneCount = <String, Map<int, Map<Day, int>>>{};
     final planCounts = <String, int>{};
     final planDone = <String, Map<String, Map<int, DateTime>>>{};
+    final planPasses = <String, Map<String, Map<int, Map<Day, int>>>>{};
 
     for (final e in sorted) {
       switch (e.action) {
@@ -300,6 +322,13 @@ class FoldLog {
             ((planDone[planId] ??= <String, Map<int, DateTime>>{})[e.nodeId] ??=
                     <int, DateTime>{})[e.unitIndex] =
                 e.occurredAt;
+            final planByDay =
+                ((planPasses[planId] ??=
+                            <String, Map<int, Map<Day, int>>>{})[e.nodeId] ??=
+                        <int, Map<Day, int>>{})[e.unitIndex] ??=
+                    <Day, int>{};
+            final thisDay = Day.of(e.occurredAt);
+            planByDay[thisDay] = (planByDay[thisDay] ?? 0) + 1;
           }
           final hasDetails =
               (e.note != null && e.note!.isNotEmpty) || e.durationMin != null;
@@ -362,6 +391,22 @@ class FoldLog {
             for (final byNode in planDone.values) {
               byNode[e.nodeId]?.remove(e.unitIndex);
             }
+            for (final byNode in planPasses.values) {
+              byNode[e.nodeId]?.remove(e.unitIndex);
+            }
+          } else {
+            // Still learned, so the pass itself comes off the plan that was told
+            // to take it back — and only that plan and only that day, which is
+            // the same rule the global count follows.
+            final counted = planPasses[e.planId]?[e.nodeId]?[e.unitIndex];
+            final off = counted == null ? null : counted[undoneDay];
+            if (counted != null && off != null) {
+              if (off <= 1) {
+                counted.remove(undoneDay);
+              } else {
+                counted[undoneDay] = off - 1;
+              }
+            }
           }
           final planId = e.planId;
           if (planId != null && planCounts.containsKey(planId)) {
@@ -391,6 +436,7 @@ class FoldLog {
       doneCountByNode: doneCount,
       planDoneCountById: planCounts,
       doneAtByPlan: planDone,
+      doneCountByPlan: planPasses,
     );
   }
 }

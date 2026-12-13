@@ -111,7 +111,10 @@ void main() {
   }
 
   /// Marks the units of Shabbos done, on [day], in the log the screen reads.
-  Future<void> log(Iterable<int> units, Day day) async {
+  /// Logs [units] as learned on [day], stamped for the plan (`R2`: a plan counts
+  /// its own marks). Pass `planId: null` for a grid tick — the shape used by the
+  /// tests that check a grid tick does *not* count for a plan.
+  Future<void> log(Iterable<int> units, Day day, {String? planId = 'p'}) async {
     for (final unit in units) {
       await repository.addEvent(
         LearningEvent(
@@ -122,6 +125,7 @@ void main() {
           action: EventAction.done,
           occurredAt: day.midnight,
           loggedAt: day.midnight,
+          planId: planId,
         ),
       );
     }

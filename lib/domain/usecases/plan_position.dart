@@ -97,6 +97,7 @@ class PlanProgress {
     LogFold fold, {
     LayerRoles? layers,
     Day? asOf,
+    required String planId,
   }) {
     for (final leaf in catalog.leavesUnder(node.id)) {
       final required = _requiredFor(layers, leaf.id);
@@ -110,7 +111,9 @@ class PlanProgress {
         // point: skipping it would march past the owed unit and report the plan
         // finished on the day it finished.
         if (asOf != null) {
-          final at = fold.doneAt(leaf.id, unit);
+          // The plan's own mark: work ticked outside the plan does not move it
+          // (R2), and a unit it did not count is a unit it still owes.
+          final at = fold.doneAtFor(planId, leaf.id, unit);
           if (at != null && Day.of(at) >= asOf) return (leaf, unit);
         }
         final completed = fold.completedLayers(leaf.id, unit);
@@ -152,14 +155,30 @@ class PlanProgress {
     var done = 0;
     for (final item in plan.items) {
       final node = catalog.byId(item.nodeId);
-      if (node != null) done += _doneUnder(node, catalog, fold, asOf, layers);
+      if (node != null) {
+        done += _doneUnder(
+          node,
+          catalog,
+          fold,
+          asOf,
+          layers,
+          planId: plan.id,
+        );
+      }
     }
     if (plan.items.isEmpty) {
       for (final assignment in plan.assignments) {
         final id = assignment.targetNodeId;
         final node = id == null ? null : catalog.byId(id);
         if (node != null) {
-          done += _doneUnder(node, catalog, fold, asOf, layers);
+          done += _doneUnder(
+            node,
+            catalog,
+            fold,
+            asOf,
+            layers,
+            planId: plan.id,
+          );
         }
       }
     }
@@ -202,6 +221,7 @@ class PlanProgress {
           fold,
           layers: layers,
           asOf: asOf,
+          planId: plan.id,
         );
         if (next != null) {
           return PlanPosition(
@@ -333,8 +353,9 @@ class PlanProgress {
     Catalog catalog,
     LogFold fold,
     Day asOf,
-    LayerRoles? layers,
-  ) {
+    LayerRoles? layers, {
+    required String planId,
+  }) {
     var done = 0;
     for (final leaf in catalog.leavesUnder(node.id)) {
       final required = _requiredFor(layers, leaf.id);
@@ -343,7 +364,7 @@ class PlanProgress {
         unit < leaf.unitOffset + leaf.unitCount;
         unit++
       ) {
-        final at = fold.doneAt(leaf.id, unit);
+        final at = fold.doneAtFor(planId, leaf.id, unit);
         if (at == null || Day.of(at) >= asOf) continue;
         if (required.every(fold.completedLayers(leaf.id, unit).contains)) {
           done++;

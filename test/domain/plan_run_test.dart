@@ -22,7 +22,12 @@ import 'package:flutter_test/flutter_test.dart';
 /// this work tried to model one, and it was answering a question about a plan
 /// that has no end to be a fraction of.
 var _seq = 0;
-LearningEvent done(String node, int unit, DateTime day) => LearningEvent(
+LearningEvent done(
+  String node,
+  int unit,
+  DateTime day, {
+  String? planId = 'p',
+}) => LearningEvent(
   id: 'e${_seq++}',
   profileId: 'p',
   nodeId: node,
@@ -30,9 +35,15 @@ LearningEvent done(String node, int unit, DateTime day) => LearningEvent(
   action: EventAction.done,
   occurredAt: day,
   loggedAt: day,
+  planId: planId,
 );
 
-LearningEvent undone(String node, int unit, DateTime day) => LearningEvent(
+LearningEvent undone(
+  String node,
+  int unit,
+  DateTime day, {
+  String? planId = 'p',
+}) => LearningEvent(
   id: 'e${_seq++}',
   profileId: 'p',
   nodeId: node,
@@ -40,6 +51,7 @@ LearningEvent undone(String node, int unit, DateTime day) => LearningEvent(
   action: EventAction.undone,
   occurredAt: day,
   loggedAt: day,
+  planId: planId,
 );
 
 /// The day the plan is asked about, and the day everything in these tests was

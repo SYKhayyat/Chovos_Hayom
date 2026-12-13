@@ -18,15 +18,17 @@ import 'package:flutter_test/flutter_test.dart';
 /// review date to write and none to keep in step.
 var _seq = 0;
 
-LearningEvent done(String node, int unit, Day day) => LearningEvent(
-  id: 'e${_seq++}',
-  profileId: 'p',
-  nodeId: node,
-  unitIndex: unit,
-  action: EventAction.done,
-  occurredAt: day.midnight,
-  loggedAt: day.midnight,
-);
+LearningEvent done(String node, int unit, Day day, {String? planId = 'p'}) =>
+    LearningEvent(
+      id: 'e${_seq++}',
+      profileId: 'p',
+      nodeId: node,
+      unitIndex: unit,
+      action: EventAction.done,
+      occurredAt: day.midnight,
+      loggedAt: day.midnight,
+      planId: planId,
+    );
 
 LearningEvent reviewed(String node, int unit, Day day) => LearningEvent(
   id: 'r${_seq++}',

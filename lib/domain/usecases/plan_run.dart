@@ -233,7 +233,14 @@ class PlanRunProgress {
     var done = 0;
     for (final range in PlanRange.rangesOf(plan, catalog)) {
       if (range == null) continue;
-      done += _doneInRange(fold, catalog, range, asOf, layers);
+      done += _doneInRange(
+        fold,
+        catalog,
+        range,
+        asOf,
+        layers,
+        planId: plan.id,
+      );
     }
     return done;
   }
@@ -255,7 +262,14 @@ class PlanRunProgress {
     if (index < 0 || index >= ranges.length) return 0;
     final range = ranges[index];
     if (range == null) return 0;
-    return _doneInRange(fold, catalog, range, asOf, layers);
+    return _doneInRange(
+      fold,
+      catalog,
+      range,
+      asOf,
+      layers,
+      planId: plan.id,
+    );
   }
 
   /// The done count for one range, shared by the whole-plan total and the
@@ -265,8 +279,9 @@ class PlanRunProgress {
     Catalog catalog,
     PlanRange range,
     Day asOf,
-    LayerRoles? layers,
-  ) {
+    LayerRoles? layers, {
+    required String planId,
+  }) {
     var done = 0;
     for (final (node, unit) in range.walk(catalog)) {
       // **Per node, not once for the range.** A required set is a fact about the
@@ -275,7 +290,10 @@ class PlanRunProgress {
       // multi-leaf range answer the wrong question. It is also the same default
       // `PlanCompletion` uses, so a unit cannot be "done" here and owed there.
       final required = _requiredFor(layers, node.id);
-      final at = fold.doneAt(node.id, unit);
+      // **This plan's own mark**, not "somebody learned it" (R2). A unit the
+      // user ticked in the grid is learned and belongs to no plan, so counting it
+      // here would let a plan report progress it never asked anyone to make.
+      final at = fold.doneAtFor(planId, node.id, unit);
       if (at == null || Day.of(at) >= asOf) continue;
       if (required.every(fold.completedLayers(node.id, unit).contains)) done++;
     }
@@ -321,12 +339,28 @@ class PlanRunProgress {
     if (range.node.isLeaf) {
       final required = _requiredFor(layers, range.node.id);
       for (var u = range.first; u <= range.last; u++) {
-        if (!_isDone(fold, range.node.id, u, asOf, required)) return u;
+        if (!_isDone(
+          fold,
+          range.node.id,
+          u,
+          asOf,
+          required,
+          planId: plan.id,
+        )) {
+          return u;
+        }
       }
       return range.wraps ? range.first : null;
     }
     for (final (node, unit) in range.walk(catalog)) {
-      if (!_isDone(fold, node.id, unit, asOf, _requiredFor(layers, node.id))) {
+      if (!_isDone(
+        fold,
+        node.id,
+        unit,
+        asOf,
+        _requiredFor(layers, node.id),
+        planId: plan.id,
+      )) {
         return unit;
       }
     }
@@ -343,12 +377,13 @@ class PlanRunProgress {
     String nodeId,
     int unit,
     Day asOf,
-    Set<String> required,
-  ) {
+    Set<String> required, {
+    required String planId,
+  }) {
     if (!required.every(fold.completedLayers(nodeId, unit).contains)) {
       return false;
     }
-    final at = fold.doneAt(nodeId, unit);
+    final at = fold.doneAtFor(planId, nodeId, unit);
     return at != null && Day.of(at) < asOf;
   }
 

@@ -17,17 +17,21 @@ import 'package:flutter_test/flutter_test.dart';
 /// not disappear from the plan, or the calendar stops being worth opening and
 /// the gap between planned and done is gone with it.
 var _seq = 0;
-LearningEvent done(String node, int unit, DateTime day, {String? planId}) =>
-    LearningEvent(
-      id: 'e${_seq++}',
-      profileId: 'p',
-      nodeId: node,
-      unitIndex: unit,
-      action: EventAction.done,
-      occurredAt: day,
-      loggedAt: day,
-      planId: planId,
-    );
+LearningEvent done(
+  String node,
+  int unit,
+  DateTime day, {
+  String? planId = 'daf-yomi',
+}) => LearningEvent(
+  id: 'e${_seq++}',
+  profileId: 'p',
+  nodeId: node,
+  unitIndex: unit,
+  action: EventAction.done,
+  occurredAt: day,
+  loggedAt: day,
+  planId: planId,
+);
 
 final thursday = DateTime.utc(2026, 3, 5);
 final monday = DateTime.utc(2026, 3, 2);
@@ -190,8 +194,14 @@ void main() {
       ]);
       final units = DayLedger.unitsFor(plan(), catalog, fold, day);
       expect(units, hasLength(3));
-      expect(units.first.doneCount, 2);
+      // **One, not two** — the count is now this plan's own passes (R2). The
+      // other plan's tick is still in the log and still learning the unit; it is
+      // simply not this plan's work to count, which is the whole point of
+      // provenance being membership. The row is still done here, so a day never
+      // offers the same daf twice because two of its plans asked for it.
+      expect(units.first.doneCount, 1);
       expect(units.first.doneHere, isTrue);
+      expect(units.first.recordedNotCounted, isFalse);
     });
 
     test('and done long ago and now reads as two, not one', () {

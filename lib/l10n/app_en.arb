@@ -1177,7 +1177,8 @@
   "@plansRecomputeFinishMoved": {
     "placeholders": { "date": { "type": "String" } }
   },
-  "plansLedgerDone": "Done this day",
+    "plansLedgerDone": "Done this day",
+  "plansLedgerRecordedNotCounted": "Recorded in your log, not counted for this plan — tick to count it here",
   "plansLedgerDoneElsewhere": "Done on {date}",
   "@plansLedgerDoneElsewhere": {
     "placeholders": { "date": { "type": "String" } }

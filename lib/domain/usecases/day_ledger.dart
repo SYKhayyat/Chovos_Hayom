@@ -29,6 +29,7 @@ class LedgerUnit {
     required this.doneOn,
     this.doneToday = 0,
     this.occurrence = 0,
+    this.recordedNotCounted = false,
   });
 
   /// The leaf the unit belongs to.
@@ -68,9 +69,21 @@ class LedgerUnit {
   /// is still owed its third pass, and counting yesterday's pass into the
   /// comparison would quietly satisfy it.
   bool get doneElsewhere {
-    if (doneHere) return false;
+    if (doneHere || recordedNotCounted) return false;
     return doneCount - doneToday > occurrence;
   }
+
+  /// **Recorded in the log, but not counted for the plan that is asking.**
+  ///
+  /// The third state, and the one `R2` creates: provenance is membership, so a
+  /// unit ticked in the unit grid is *learned* and belongs to *no* plan. The day
+  /// sheet must not call that "done" — the plan still owes it — and must not call
+  /// it "not done" either, because the work is on the page and asking the user to
+  /// do it twice is worse than either. So it says what happened, and offers the
+  /// one tap that adopts it.
+  ///
+  /// Always false for a plan-less ledger, where the question cannot arise.
+  final bool recordedNotCounted;
 
   @override
   bool operator ==(Object other) =>
@@ -79,6 +92,7 @@ class LedgerUnit {
       other.unitIndex == unitIndex &&
       other.occurrence == occurrence &&
       other.doneHere == doneHere &&
+      other.recordedNotCounted == recordedNotCounted &&
       other.doneCount == doneCount &&
       other.doneToday == doneToday &&
       other.doneOn == doneOn;
@@ -92,6 +106,7 @@ class LedgerUnit {
     doneCount,
     doneToday,
     doneOn,
+    recordedNotCounted,
   );
 
   @override
@@ -165,7 +180,9 @@ class DayLedger {
           (n) => n + 1,
           ifAbsent: () => 0,
         );
-        out.add(_unit(node.id, unit, fold, day, layers, occurrence));
+        out.add(
+          _unit(node.id, unit, fold, day, layers, occurrence, planId: plan.id),
+        );
       }
     }
     return out;
@@ -244,16 +261,42 @@ class DayLedger {
     LogFold fold,
     Day day,
     LayerRoles? layers,
-    int occurrence,
-  ) {
+    int occurrence, {
+    String? planId,
+  }) {
     final required = layers?.requiredFor(nodeId) ?? {mainLayerId};
     final learned = required.every(fold.completedLayers(nodeId, unit).contains);
     final at = fold.doneAt(nodeId, unit);
+    // Whose mark the row is counting. With a plan id, only that plan's own marks
+    // count (R2); without one the ledger is about the node, and every mark does.
+    final forPlan = planId == null ? null : fold.doneAtFor(planId, nodeId, unit);
     // **Counted only while the unit still counts as learned.** A count is
     // history, and history is real even after an un-mark; but a unit the user has
     // un-ticked is not owed work, so the ledger must not offer it as either done
     // or still-outstanding. The raw count is kept for display.
     final passesToday = fold.doneCountOn(nodeId, unit, day);
+    if (planId != null) {
+      // **Plan-scoped, and still per pass.** The arithmetic is the same one the
+      // plan-less branch uses — a plan that asks for a unit three times is owed
+      // its second pass after the first is ticked — over this plan's own ticks
+      // instead of everyone's. Swapping in a plain "does the plan have this unit"
+      // would have made a repeat plan read as done after one tick.
+      final passesForPlan = fold.passesFor(planId, nodeId, unit);
+      final todayForPlan = fold.passesOnFor(planId, nodeId, unit, day);
+      return LedgerUnit(
+        nodeId: nodeId,
+        unitIndex: unit,
+        occurrence: occurrence,
+        doneHere: learned && todayForPlan > occurrence,
+        doneCount: learned ? passesForPlan : 0,
+        doneToday: learned ? todayForPlan : 0,
+        doneOn: forPlan == null ? null : Day.of(forPlan),
+        // Learned, but not one tick of it this plan's. The row is offered, not
+        // hidden: the user did the work, the plan cannot count it, and the one
+        // tap beside the row makes it count.
+        recordedNotCounted: learned && passesForPlan == 0,
+      );
+    }
     return LedgerUnit(
       nodeId: nodeId,
       unitIndex: unit,

@@ -251,6 +251,7 @@ final todayAssignmentsProvider = Provider<List<TodayAssignment>>((ref) {
                 catalog,
                 fold,
                 layers: layers,
+                planId: plan.id,
               );
               return TodayAssignment(
                 plan: plan,

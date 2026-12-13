@@ -339,6 +339,13 @@ class DaySheet extends ConsumerWidget {
       String? subtitle;
       if (u.doneHere) {
         subtitle = l10n.plansLedgerDone;
+      } else if (u.recordedNotCounted) {
+        // **The third state, said plainly.** The unit is in the log and the plan
+        // still owes it; pretending either way loses something real. The checkbox
+        // beside this row is the one tap that fixes it — it writes the plan's own
+        // mark — so the line says so instead of leaving the user to guess why an
+        // unticked box sits next to work they know they did.
+        subtitle = l10n.plansLedgerRecordedNotCounted;
       } else if (u.doneElsewhere) {
         // Shown rather than hidden: a backlog is the reader's business, and the
         // plan's pacing is what acts on it — not this sheet.

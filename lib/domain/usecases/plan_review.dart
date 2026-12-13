@@ -308,7 +308,11 @@ class PlanReviewFold {
         // **Already reviewed, so not due.** [chazaraCount] counts passes as
         // reviews + 1 (#45), so one pass means learned and never returned to.
         if (fold.chazaraCount(node.id, unit) > 1) continue;
-        final at = fold.doneAt(node.id, unit);
+        // **Learned for this plan** (R2). A chazara the plan schedules is a
+        // review of what the plan taught; a unit learned outside it is not the
+        // plan's to bring back, and counting it here would put another plan's
+        // work — or an unplanned daf — on this plan's review list.
+        final at = fold.doneAtFor(plan.id, node.id, unit);
         if (at == null) continue;
         final learnedOn = Day.of(at);
         // The window is inclusive of its first day and exclusive of today: what

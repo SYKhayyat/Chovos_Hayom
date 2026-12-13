@@ -27,25 +27,29 @@ import 'package:flutter_test/flutter_test.dart';
 ///   infinite plan with nothing done.**
 var _seq = 0;
 
-LearningEvent done(String node, int unit, Day day) => LearningEvent(
-  id: 'e${_seq++}',
-  profileId: 'p',
-  nodeId: node,
-  unitIndex: unit,
-  action: EventAction.done,
-  occurredAt: day.midnight,
-  loggedAt: day.midnight,
-);
+LearningEvent done(String node, int unit, Day day, {String? planId = 'p'}) =>
+    LearningEvent(
+      id: 'e${_seq++}',
+      profileId: 'p',
+      nodeId: node,
+      unitIndex: unit,
+      action: EventAction.done,
+      occurredAt: day.midnight,
+      loggedAt: day.midnight,
+      planId: planId,
+    );
 
-LearningEvent undone(String node, int unit, Day day) => LearningEvent(
-  id: 'e${_seq++}',
-  profileId: 'p',
-  nodeId: node,
-  unitIndex: unit,
-  action: EventAction.undone,
-  occurredAt: day.midnight,
-  loggedAt: day.midnight,
-);
+LearningEvent undone(String node, int unit, Day day, {String? planId = 'p'}) =>
+    LearningEvent(
+      id: 'e${_seq++}',
+      profileId: 'p',
+      nodeId: node,
+      unitIndex: unit,
+      action: EventAction.undone,
+      occurredAt: day.midnight,
+      loggedAt: day.midnight,
+      planId: planId,
+    );
 
 /// The day the standing is asked about. Work dated on it is deliberately *not*
 /// counted: every count here is "done **by** the day asked about", which is what

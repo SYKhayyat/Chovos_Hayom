@@ -53,7 +53,11 @@ class PlanCompletion {
           unit < leaf.unitOffset + leaf.unitCount;
           unit++
         ) {
-          final doneAt = fold.doneAt(leaf.id, unit);
+          // "Has this plan begun" is a question about the plan's own marks: a
+          // plan whose every unit was learned before it existed has not started,
+          // which is exactly why a new plan states its position (R2a) instead of
+          // inheriting the log.
+          final doneAt = fold.doneAtFor(plan.id, leaf.id, unit);
           if (doneAt != null &&
               Day.of(doneAt) < day &&
               required.every(fold.completedLayers(leaf.id, unit).contains)) {

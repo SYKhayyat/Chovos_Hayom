@@ -179,8 +179,28 @@ un-mark that carries no plan id, because a grid un-tick still takes the work bac
 claiming it. Eight checks pin it, including the one that matters most: a grid mark is **learned** and
 belongs to **no plan**.
 
-What is left is threading it, and the size of that is the reason it is not in this commit. Six readers
-still ask the coverage question, and they must all move together or the app will answer two ways:
+**And it is now threaded — F14's own switch has landed.** Six readers moved together, so the app
+answers one way:
+
+| Reader | Now asks | Where |
+| --- | --- | --- |
+| `PlanRunProgress.doneUnits` / `_isDone` | learned **for this plan** | `plan_run.dart` |
+| plan position (`nextUnitUnder`, `_doneUnder`) | learned **for this plan** | `plan_position.dart:113,346` |
+| has begun (`hasProgress`) | the plan's own marks | `plan_completion.dart:56` |
+| chazara scope | the plan's own marks | `plan_review.dart:311` |
+| day ledger | done / done elsewhere / **recorded, not counted** | `day_ledger.dart` |
+| cycle display | learned by anyone — a cycle is not a plan until step 8 | unchanged |
+
+`LogFold.doneCountByPlan` came with it: a plan that asks for a unit three times is still owed the
+second pass after the first is ticked, so the per-pass arithmetic stayed and only its **scope**
+changed. Swapping in "does the plan have this unit at all" would have made every repeat plan read as
+done after one tick — a test caught it.
+
+The third state is shown, not hidden: a learned-but-uncounted row reads *"Recorded in your log, not
+counted for this plan — tick to count it here"*, and that tick writes the plan's own mark. Two widget
+tests hold it: one that the row appears and the day does **not** read done, one that the tap adopts it.
+
+The historical record of what this looked like before the switch:
 
 | Reader | Question it asks today | After |
 | --- | --- | --- |

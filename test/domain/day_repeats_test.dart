@@ -24,15 +24,17 @@ import 'package:flutter_test/flutter_test.dart';
 /// is a third `done` event and nothing else has to be stored to know about it.
 var _seq = 0;
 
-LearningEvent done(String node, int unit, Day day) => LearningEvent(
-  id: 'e${_seq++}',
-  profileId: 'p',
-  nodeId: node,
-  unitIndex: unit,
-  action: EventAction.done,
-  occurredAt: day.midnight,
-  loggedAt: day.midnight,
-);
+LearningEvent done(String node, int unit, Day day, {String? planId = 'p'}) =>
+    LearningEvent(
+      id: 'e${_seq++}',
+      profileId: 'p',
+      nodeId: node,
+      unitIndex: unit,
+      action: EventAction.done,
+      occurredAt: day.midnight,
+      loggedAt: day.midnight,
+      planId: planId,
+    );
 
 final day = Day.of(DateTime.utc(2026, 3, 5));
 
