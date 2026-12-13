@@ -12,6 +12,7 @@ LearningEvent ev(
   DateTime? occurredAt,
   String? note,
   int? durationMin,
+  String? planId,
 }) {
   final t = DateTime(2026, 1, 1).add(Duration(seconds: seq));
   return LearningEvent(
@@ -24,10 +25,97 @@ LearningEvent ev(
     loggedAt: t,
     note: note,
     durationMin: durationMin,
+    planId: planId,
   );
 }
 
 void main() {
+  group('provenance is membership (R2)', () {
+    // The index behind every plan fold: "did this plan have this unit done".
+    // The distinction it exists for is that a unit can be **learned** and not
+    // belong to the plan that asked for it — the grid writes no plan id, and the
+    // day sheet says so instead of counting it.
+    test('a mark with the plan id counts for that plan', () {
+      final fold = FoldLog.fold([
+        ev('a', 2, EventAction.done, planId: 'zman'),
+      ]);
+      expect(fold.isDoneFor('zman', 'a', 2), isTrue);
+      expect(fold.doneAtFor('zman', 'a', 2), isNotNull);
+    });
+
+    test('and for no other plan', () {
+      final fold = FoldLog.fold([
+        ev('a', 2, EventAction.done, planId: 'zman'),
+      ]);
+      expect(fold.isDoneFor('other', 'a', 2), isFalse);
+      expect(fold.doneAtFor('other', 'a', 2), isNull);
+    });
+
+    test('a grid mark is learned and belongs to no plan', () {
+      final fold = FoldLog.fold([ev('a', 2, EventAction.done)]);
+      expect(fold.doneAt('a', 2), isNotNull, reason: 'it was learned');
+      expect(fold.isDoneFor('zman', 'a', 2), isFalse, reason: 'but not for a plan');
+    });
+
+    test('an un-tick takes the unit back from the plan', () {
+      final fold = FoldLog.fold([
+        ev('a', 2, EventAction.done, seq: 0, planId: 'zman'),
+        ev('a', 2, EventAction.undone, seq: 1),
+      ]);
+      expect(fold.isDoneFor('zman', 'a', 2), isFalse);
+    });
+
+    test('a partial un-mark leaves the plan counting the unit', () {
+      // Un-ticking one optional meforish leaves the unit learned, and a unit
+      // still learned is still the plan's: dropping it here would make a plan
+      // re-ask for work that is on the page.
+      final fold = FoldLog.fold([
+        LearningEvent(
+          id: '1',
+          profileId: 'p',
+          nodeId: 'a',
+          unitIndex: 2,
+          action: EventAction.done,
+          occurredAt: DateTime(2026, 1, 1),
+          loggedAt: DateTime(2026, 1, 1),
+          planId: 'zman',
+          layers: const ['main', 'rashi'],
+        ),
+        LearningEvent(
+          id: '2',
+          profileId: 'p',
+          nodeId: 'a',
+          unitIndex: 2,
+          action: EventAction.undone,
+          occurredAt: DateTime(2026, 1, 1),
+          loggedAt: DateTime(2026, 1, 1, 0, 0, 1),
+          layers: const ['rashi'],
+        ),
+      ]);
+      expect(fold.completedLayers('a', 2), {'main'});
+      expect(fold.isDoneFor('zman', 'a', 2), isTrue);
+    });
+
+    test('the plan count and the plan index agree', () {
+      final fold = FoldLog.fold([
+        ev('a', 2, EventAction.done, seq: 0, planId: 'zman'),
+        ev('a', 3, EventAction.done, seq: 1, planId: 'zman'),
+        ev('a', 4, EventAction.done, seq: 2),
+      ]);
+      expect(fold.planDoneCountById['zman'], 2);
+      expect(fold.isDoneFor('zman', 'a', 4), isFalse);
+    });
+
+    test('a re-mark after a full un-mark counts again', () {
+      final fold = FoldLog.fold([
+        ev('a', 2, EventAction.done, seq: 0, planId: 'zman'),
+        ev('a', 2, EventAction.undone, seq: 1),
+        ev('a', 2, EventAction.done, seq: 2, planId: 'zman'),
+      ]);
+      expect(fold.isDoneFor('zman', 'a', 2), isTrue);
+    });
+  });
+
   group('FoldLog', () {
     test('done marks a unit', () {
       final fold = FoldLog.fold([ev('a', 2, EventAction.done)]);

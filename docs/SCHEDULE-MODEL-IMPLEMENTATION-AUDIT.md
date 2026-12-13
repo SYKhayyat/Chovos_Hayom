@@ -171,10 +171,31 @@ belongs to that plan, and a test pins it. Two parts remain:
   available at step 8, when cycles *become* built-in plans, and stamping a made-up id before then
   would be inventing provenance.
 - `PlanRunProgress.doneUnits` still counts **any** done mark inside a plan's range, not the marks
-  stamped for that plan. Switching it is the one change in this step with a cliff: every mark written
-  before the doors stamped an id carries `null`, so a user's plans would report zero progress. The
-  plan accepts that (`R2`, and "no users exist yet"), but it must land together with the reconcile row
-  and be measured, not flipped blind.
+  stamped for that plan.
+
+**The index that switch needs is now built**: `LogFold.doneAtByPlan` with `isDoneFor(planId, node,
+unit)` and `doneAtFor(...)`, folded from `event.planId` and cleared on a full un-mark — including an
+un-mark that carries no plan id, because a grid un-tick still takes the work back and no plan may keep
+claiming it. Eight checks pin it, including the one that matters most: a grid mark is **learned** and
+belongs to **no plan**.
+
+What is left is threading it, and the size of that is the reason it is not in this commit. Six readers
+still ask the coverage question, and they must all move together or the app will answer two ways:
+
+| Reader | Question it asks today | After |
+| --- | --- | --- |
+| `PlanRunProgress.doneUnits` / `_isDone` (`plan_run.dart:278,351`) | learned by anyone | learned for this plan |
+| plan position (`plan_position.dart:113,346`) | learned by anyone | learned for this plan |
+| completion (`plan_completion.dart:30,56`) | learned by anyone | learned for this plan |
+| chazara scope (`plan_review.dart:311`) | learned by anyone | learned for this plan |
+| day ledger (`day_ledger.dart:251`) | done / done elsewhere | **+ recorded, not counted**, with the tap that adopts it |
+| cycle display (`cycles_screen.dart:261`) | learned by anyone | unchanged — a cycle is not a plan until step 8 |
+
+Two things must land in the same change as the switch: the day ledger's third state and its
+"add this to the plan" tap (the mitigation `L1` names), and the fact that **every mark written before
+the doors stamped an id carries `null`** — so on the day it lands, every existing plan reports zero
+progress until the user adopts the work. That is `R2` read literally, it is what the plan accepts, and
+it is not something to discover in production.
 
 ## Verification
 

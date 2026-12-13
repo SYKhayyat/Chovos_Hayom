@@ -35,6 +35,7 @@ class LogFold {
     required this.annotatedByNode,
     required this.doneCountByNode,
     required this.planDoneCountById,
+    this.doneAtByPlan = const {},
   });
 
   /// nodeId -> (unit index -> set of layer ids completed).
@@ -75,6 +76,18 @@ class LogFold {
   /// ticks are absent by design — that is the grid/plan asymmetry.
   final Map<String, int> planDoneCountById;
 
+  /// planId -> nodeId -> unit -> **when this plan's own mark learned it**.
+  ///
+  /// The app's second index, and the one `R2` turns on: provenance *is*
+  /// membership, so "has this plan had this unit done" is not the same question
+  /// as "was this unit ever learned". A unit ticked in the unit grid is learned
+  /// and belongs to no plan, which is the whole point of the grid writing `null`.
+  ///
+  /// Absent here does not mean "not learned" — [doneAtByNode] answers that. The
+  /// two differ exactly when someone learned a unit outside the plan that asked
+  /// for it, and the day sheet shows that difference rather than hiding it.
+  final Map<String, Map<String, Map<int, DateTime>>> doneAtByPlan;
+
   /// The layers completed for one unit (empty if none).
   Set<String> completedLayers(String nodeId, int unitIndex) =>
       completedByNode[nodeId]?[unitIndex] ?? const {};
@@ -85,6 +98,17 @@ class LogFold {
   /// When [unitIndex] was learned, or null if it is not currently done.
   DateTime? doneAt(String nodeId, int unitIndex) =>
       doneAtByNode[nodeId]?[unitIndex];
+
+  /// When [planId]'s own mark learned [unitIndex] of [nodeId], or null.
+  DateTime? doneAtFor(String planId, String nodeId, int unitIndex) =>
+      doneAtByPlan[planId]?[nodeId]?[unitIndex];
+
+  /// Whether [planId] has a live mark for this unit.
+  ///
+  /// The question every plan fold asks instead of [doneAt]: a plan's progress,
+  /// its position and its chazara scope all read marks **it** made.
+  bool isDoneFor(String planId, String nodeId, int unitIndex) =>
+      doneAtFor(planId, nodeId, unitIndex) != null;
 
   /// When [unitIndex] was last learned or reviewed, or null if not done.
   DateTime? touchedAt(String nodeId, int unitIndex) =>
@@ -249,6 +273,7 @@ class FoldLog {
     final annotated = <String, Set<int>>{};
     final doneCount = <String, Map<int, Map<Day, int>>>{};
     final planCounts = <String, int>{};
+    final planDone = <String, Map<String, Map<int, DateTime>>>{};
 
     for (final e in sorted) {
       switch (e.action) {
@@ -272,6 +297,9 @@ class FoldLog {
           final planId = e.planId;
           if (planId != null) {
             planCounts[planId] = (planCounts[planId] ?? 0) + 1;
+            ((planDone[planId] ??= <String, Map<int, DateTime>>{})[e.nodeId] ??=
+                    <int, DateTime>{})[e.unitIndex] =
+                e.occurredAt;
           }
           final hasDetails =
               (e.note != null && e.note!.isNotEmpty) || e.durationMin != null;
@@ -320,6 +348,21 @@ class FoldLog {
               days[undoneDay] = left;
             }
           }
+          // **Every plan loses a unit that is no longer learned**, whatever the
+          // un-tick itself was stamped with. A grid un-tick carries no plan id —
+          // the grid has no plan to name — and refusing to clear the plan's index
+          // because of that would leave a plan counting work its owner took back.
+          // Removing from every plan is right for the same reason: the unit is
+          // not learned, so no plan can claim it.
+          //
+          // Only a **full** un-mark does this. A partial one (one optional
+          // meforish) leaves the unit learned, and a unit still on the page is
+          // still the plan's to count.
+          if (completed[e.nodeId]?[e.unitIndex] == null) {
+            for (final byNode in planDone.values) {
+              byNode[e.nodeId]?.remove(e.unitIndex);
+            }
+          }
           final planId = e.planId;
           if (planId != null && planCounts.containsKey(planId)) {
             final left = planCounts[planId]! - 1;
@@ -347,6 +390,7 @@ class FoldLog {
       annotatedByNode: annotated,
       doneCountByNode: doneCount,
       planDoneCountById: planCounts,
+      doneAtByPlan: planDone,
     );
   }
 }
