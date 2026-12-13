@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'kind.dart';
 import 'log.dart';
 import 'plan.dart';
@@ -83,185 +85,15 @@ class Document {
 }
 
 /// The document as it is written to disk: same shape, one string.
+///
+/// `dart:convert` is the SDK, not a dependency — the hand-rolled reader this replaced was a
+/// solution to a problem that did not exist, and 150 lines nobody should have to trust.
 class DocumentCodec {
-  static String encode(Document document) =>
-      const JsonEncoderPretty().convert(document.toJson());
+  static const JsonEncoder _encoder = JsonEncoder.withIndent('  ');
 
-  static Document decode(String source) =>
-      Document.fromJson((const JsonDecoderLoose().convert(source) as Map).cast<String, Object?>());
-}
+  static String encode(Document document) => _encoder.convert(document.toJson());
 
-/// Small local JSON helpers, so the package keeps zero dependencies.
-class JsonEncoderPretty {
-  const JsonEncoderPretty();
-  String convert(Object? value) => _encode(value, 0);
-
-  String _encode(Object? v, int depth) {
-    final pad = '  ' * depth;
-    final inner = '  ' * (depth + 1);
-    if (v == null) return 'null';
-    if (v is String) return _quote(v);
-    if (v is num || v is bool) return '$v';
-    if (v is List) {
-      if (v.isEmpty) return '[]';
-      final items = v.map((e) => '$inner${_encode(e, depth + 1)}').join(',\n');
-      return '[\n$items\n$pad]';
-    }
-    if (v is Map) {
-      if (v.isEmpty) return '{}';
-      final items = v.entries
-          .map((e) => '$inner${_quote('${e.key}')}: ${_encode(e.value, depth + 1)}')
-          .join(',\n');
-      return '{\n$items\n$pad}';
-    }
-    throw ArgumentError('not JSON: $v');
-  }
-
-  String _quote(String s) => '"${s.replaceAll(r'\', r'\\').replaceAll('"', r'\"')}"';
-}
-
-class JsonDecoderLoose {
-  const JsonDecoderLoose();
-  Object? convert(String source) => _JsonReader(source).read();
-}
-
-class _JsonReader {
-  _JsonReader(this.s);
-  final String s;
-  int i = 0;
-
-  Object? read() {
-    final v = _value();
-    _ws();
-    if (i != s.length) throw FormatException('trailing data at $i');
-    return v;
-  }
-
-  Object? _value() {
-    _ws();
-    if (i >= s.length) throw const FormatException('unexpected end of document');
-    final c = s[i];
-    if (c == '{') return _object();
-    if (c == '[') return _array();
-    if (c == '"') return _string();
-    if (s.startsWith('true', i)) {
-      i += 4;
-      return true;
-    }
-    if (s.startsWith('false', i)) {
-      i += 5;
-      return false;
-    }
-    if (s.startsWith('null', i)) {
-      i += 4;
-      return null;
-    }
-    return _number();
-  }
-
-  Map<String, Object?> _object() {
-    i++; // {
-    final out = <String, Object?>{};
-    _ws();
-    if (s[i] == '}') {
-      i++;
-      return out;
-    }
-    while (true) {
-      _ws();
-      final key = _string();
-      _ws();
-      if (s[i] != ':') throw FormatException('expected : at $i');
-      i++;
-      out[key] = _value();
-      _ws();
-      if (s[i] == ',') {
-        i++;
-        continue;
-      }
-      if (s[i] == '}') {
-        i++;
-        return out;
-      }
-      throw FormatException('expected , or } at $i');
-    }
-  }
-
-  List<Object?> _array() {
-    i++; // [
-    final out = <Object?>[];
-    _ws();
-    if (s[i] == ']') {
-      i++;
-      return out;
-    }
-    while (true) {
-      out.add(_value());
-      _ws();
-      if (s[i] == ',') {
-        i++;
-        continue;
-      }
-      if (s[i] == ']') {
-        i++;
-        return out;
-      }
-      throw FormatException('expected , or ] at $i');
-    }
-  }
-
-  String _string() {
-    if (s[i] != '"') throw FormatException('expected " at $i');
-    i++;
-    final buf = StringBuffer();
-    while (true) {
-      if (i >= s.length) throw const FormatException('unterminated string');
-      final c = s[i++];
-      if (c == '"') return buf.toString();
-      if (c == r'\') {
-        final e = s[i++];
-        switch (e) {
-          case 'n':
-            buf.write('\n');
-          case 't':
-            buf.write('\t');
-          case 'r':
-            buf.write('\r');
-          case 'b':
-            buf.write('\b');
-          case 'f':
-            buf.write('\f');
-          case '"':
-            buf.write('"');
-          case r'\':
-            buf.write(r'\');
-          case 'u':
-            final hex = s.substring(i, i + 4);
-            i += 4;
-            buf.writeCharCode(int.parse(hex, radix: 16));
-          default:
-            throw FormatException('bad escape \\$e');
-        }
-      } else {
-        buf.write(c);
-      }
-    }
-  }
-
-  num _number() {
-    final start = i;
-    while (i < s.length && '+-0123456789.eE'.contains(s[i])) {
-      i++;
-    }
-    final raw = s.substring(start, i);
-    return raw.contains('.') || raw.contains('e') || raw.contains('E')
-        ? double.parse(raw)
-        : int.parse(raw);
-  }
-
-  void _ws() {
-    while (i < s.length && ' \n\r\t'.contains(s[i])) {
-      i++;
-    }
-  }
+  static Document decode(String source) => Document.fromJson(
+        (jsonDecode(source) as Map).cast<String, Object?>(),
+      );
 }
