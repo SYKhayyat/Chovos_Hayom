@@ -165,18 +165,41 @@ class Log {
 
   /// A manual mark on this unit, on this day — the one a plan row can show as
   /// "recorded, not counted for this plan".
-  bool recordedOn(String seferId, int unit, Day day) => forUnit(seferId, unit)
-      .any((m) => m.planId == null && m.kind != MarkKind.undone && m.day == day);
+  /// The last word on a unit for one day, in append order — because `any` is the wrong fold here:
+  /// done, then undone, then done reads as done, and done then undone reads as undone. A button that
+  /// adds a mark must be able to take its own mark back.
+  MarkKind? _lastOnDay(
+    String seferId,
+    int unit,
+    Day day, {
+    required bool Function(Mark) where,
+  }) {
+    MarkKind? last;
+    for (final m in forUnit(seferId, unit)) {
+      if (m.day != day || !where(m)) continue;
+      last = m.kind;
+    }
+    return last;
+  }
 
-  bool doneOnFor(String planId, String seferId, int unit, Day day) =>
-      forUnit(seferId, unit).any(
-        (m) => m.planId == planId && m.isLearning && m.day == day,
-      );
+  /// Recorded with no plan attached — the row the day sheet turns into "recorded, not counted for
+  /// this plan" (`R2`, `L1`).
+  bool recordedOn(String seferId, int unit, Day day) {
+    final last = _lastOnDay(seferId, unit, day, where: (m) => m.planId == null);
+    return last != null && last != MarkKind.undone;
+  }
 
-  bool doneElsewhereFor(String planId, String seferId, int unit, Day day) =>
-      forUnit(seferId, unit).any(
-        (m) => m.planId == planId && m.isLearning && m.day != day,
-      );
+  bool doneOnFor(String planId, String seferId, int unit, Day day) {
+    final last = _lastOnDay(seferId, unit, day, where: (m) => m.planId == planId);
+    return last == MarkKind.done || last == MarkKind.reviewed;
+  }
+
+  /// Counted for this plan on an **earlier** day. `day < this day` rather than `!= day`, so reading a
+  /// past day's sheet never sees a mark that had not happened yet.
+  bool doneElsewhereFor(String planId, String seferId, int unit, Day day) => forUnit(
+        seferId,
+        unit,
+      ).any((m) => m.planId == planId && m.isLearning && m.day < day);
 
   /// Learned for a plan **as of a day**, so a past day sheet can be read as it was.
   ///

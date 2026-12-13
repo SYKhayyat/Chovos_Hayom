@@ -327,11 +327,26 @@ void main() {
 
   final planMark = logWithSix().append(Mark(id: 'pm', seq: 1001, seferId: 'bavaBasraShas', unit: 93, day: jan21, kind: MarkKind.done, planId: 'zman'));
   check('a plan mark does clear the plan', () => planMark.isDoneFor('zman', 'bavaBasraShas', 93));
-  // A row can be "done elsewhere" when the day being looked at is in the past: unit 93 was learned
-  // on the 21st, so on the 20th it is done, but not here.
-  final elsewhere = logWithSix().append(Mark(id: 'pe', seq: 1002, seferId: 'bavaBasraShas', unit: 93, day: jan21, kind: MarkKind.done, planId: 'zman'));
-  final ledger3 = DayLedger.build(plan: plan, day: jan21.addDays(-1), kinds: kinds(), log: elsewhere, sefers: SeferIndex([bavaBasra(), sukkah()]), plans: PlanIndex([plan]));
-  eq('a plan mark on another day is done elsewhere', ledger3.items.first.rows.first.state, LedgerState.doneElsewhere);
+  // "Done elsewhere" is the out-of-order case: the plan holds at 93, so it asks 93 and 94, and 94 was
+  // already learned for this plan yesterday. The row must say so rather than ask for it again.
+  final outOfOrder = logWithSix().append(Mark(id: 'oo', seq: 1002, seferId: 'bavaBasraShas', unit: 94, day: jan21, kind: MarkKind.done, planId: 'zman'));
+  final ledger3 = DayLedger.build(plan: plan, day: jan21.addDays(1), kinds: kinds(), log: outOfOrder, sefers: SeferIndex([bavaBasra(), sukkah()]), plans: PlanIndex([plan]));
+  eq('the hole is asked', ledger3.items.first.rows.first.unit, 93);
+  eq('and the unit already learned says so', ledger3.items.first.rows[1].state, LedgerState.doneElsewhere);
+
+  // Reading a past day must not see a mark that had not happened yet.
+  final readBack = DayLedger.build(plan: plan, day: jan21.addDays(-1), kinds: kinds(), log: planMark, sefers: SeferIndex([bavaBasra(), sukkah()]), plans: PlanIndex([plan]));
+  eq('a mark from the future is not on yesterday', readBack.items.first.rows.first.state, LedgerState.notDone);
+
+  // Undo has to take back the mark it made, in the same fold.
+  final undoneSameDay = Log([
+    Mark(id: 'u1', seq: 1, seferId: 'bavaBasraShas', unit: 93, day: jan21, kind: MarkKind.done, planId: 'zman'),
+    Mark(id: 'u2', seq: 2, seferId: 'bavaBasraShas', unit: 93, day: jan21, kind: MarkKind.undone, planId: 'zman'),
+  ]);
+  final ledger4 = DayLedger.build(plan: plan, day: jan21, kinds: kinds(), log: undoneSameDay, sefers: SeferIndex([bavaBasra(), sukkah()]), plans: PlanIndex([plan]));
+  eq('done then undone is not done', ledger4.items.first.rows.first.state, LedgerState.notDone);
+  // Nothing was done for the plan, so the plan is still at its start — not at the six it never got.
+  eq('and the plan waits at its start', ledger4.items.first.rows.first.unit, 87);
 
   section('rate (unit-days)');
   final twice = logWithSix().append(Mark(id: 'dup', seq: 1003, seferId: 'bavaBasraShas', unit: 87, day: jan04, kind: MarkKind.done, planId: 'zman'));
@@ -547,6 +562,22 @@ void main() {
   section('a legacy document is refused (L8)');
   throws('a document with cycles is not silently dropped', () => Document.fromJson({'version': 2, 'cycles': []}));
   throws('a document with goals is not silently dropped', () => Document.fromJson({'version': 2, 'goals': {}}));
+
+  section("the day's list is fixed (R9)");
+  final ticked = logWithSix().append(
+    Mark(id: 'tk', seq: 1003, seferId: 'bavaBasraShas', unit: 93, day: jan21, kind: MarkKind.done, planId: 'zman'),
+  );
+  final sameDay = DayLedger.build(
+    plan: plan,
+    day: jan21,
+    kinds: kinds(),
+    log: ticked,
+    sefers: SeferIndex([bavaBasra(), sukkah()]),
+    plans: PlanIndex([plan]),
+  );
+  eq('the day still asks its two', sameDay.totalAsked, 2);
+  eq('and the first is ticked in place', sameDay.items.first.rows.first.state, LedgerState.doneHere);
+  eq('with the second still waiting', sameDay.items.first.rows[1].state, LedgerState.notDone);
 
   section('document (v2)');
   final doc = Document(

@@ -93,7 +93,11 @@ class DocumentCodec {
 
   static String encode(Document document) => _encoder.convert(document.toJson());
 
-  static Document decode(String source) => Document.fromJson(
-        (jsonDecode(source) as Map).cast<String, Object?>(),
-      );
+  static Document decode(String source) => Document.fromJson(decodeForeign(source));
+
+  /// A file written by something else — the app's backup, which carries keys this document does not —
+  /// read as plain JSON so the caller can map it. Nothing is validated here; that is the caller's job
+  /// and the caller is where the lossless-import rule lives.
+  static Map<String, Object?> decodeForeign(String source) =>
+      (jsonDecode(source) as Map).cast<String, Object?>();
 }

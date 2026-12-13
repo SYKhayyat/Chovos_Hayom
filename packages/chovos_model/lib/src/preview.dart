@@ -1,6 +1,7 @@
 import 'ask.dart';
 import 'day.dart';
 import 'kind.dart';
+import 'ledger.dart';
 import 'log.dart';
 import 'plan.dart';
 
@@ -80,6 +81,13 @@ Preview preview({
     }
   }
 
+  // A catch-up or slide plan accumulates what is not done, so a preview that assumed nothing is ever
+  // done would spiral: 2, 4, 6, 8 … and the user would read that as the app being wrong. The preview
+  // answers "if you keep up", which is the only question a schedule can answer about the future.
+  final extra = <Mark>[];
+  var logSoFar = log;
+  var nextExtra = log.marks.fold(0, (top, m) => m.seq > top ? m.seq : top) + 1;
+
   final days = <PreviewDay>[];
   var day = from;
   var count = 0;
@@ -93,7 +101,7 @@ Preview preview({
         item: item,
         day: day,
         kinds: kinds,
-        log: log,
+        log: logSoFar,
         sefers: sefers,
         plans: plans,
         cycleUnit: cycleUnit,
@@ -105,6 +113,37 @@ Preview preview({
       }
     }
     days.add(PreviewDay(day: day, total: total, asks: asks, exact: exact));
+    if (plan.spillover != Spillover.ignore) {
+      final ledger = DayLedger.build(
+        plan: plan,
+        day: day,
+        kinds: kinds,
+        log: logSoFar,
+        sefers: sefers,
+        plans: plans,
+        cycleUnit: cycleUnit,
+      );
+      for (final item in ledger.items) {
+        for (final row in item.rows) {
+          // Everything asked today is assumed done, including a unit the grid already recorded but
+          // this plan did not count — keeping up means the one-tap reconcile happened (R2).
+          if (row.state == LedgerState.doneHere) continue;
+          extra.add(
+            Mark(
+              id: 'projected-$nextExtra',
+              seq: nextExtra,
+              seferId: row.seferId,
+              unit: row.unit,
+              day: day,
+              kind: MarkKind.done,
+              planId: plan.id,
+            ),
+          );
+          nextExtra++;
+        }
+      }
+      logSoFar = Log([...log.marks, ...extra]);
+    }
     day = day.addDays(1);
     count++;
   }

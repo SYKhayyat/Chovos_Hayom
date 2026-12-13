@@ -1,0 +1,14 @@
+name: chv
+description: Command line for Chovos Hayom schedules — see the day, mark units, preview a plan.
+version: 0.1.0
+publish_to: none
+
+environment:
+  sdk: ^3.8.0
+
+dependencies:
+  chovos_model:
+    path: ../packages/chovos_model
+
+executables:
+  chv:

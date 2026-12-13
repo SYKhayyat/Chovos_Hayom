@@ -130,7 +130,15 @@ class DayLedger {
         if (ask is! AskCount || ask.units <= 0) break;
         final sefer = sefers.require(scope.seferId);
         final end = scope.endUnit ?? sefer.unitCount;
-        var unit = positionFor(plan: plan, scope: scope, log: log, asOf: day);
+        // The rows are **the day's list**, so they start where the plan stood when the day began:
+        // yesterday's position. Ticking an item then shows it done in place instead of yanking the
+        // list up by one under the user's finger, and a re-read of the day shows the same list.
+        var unit = positionFor(
+          plan: plan,
+          scope: scope,
+          log: log,
+          asOf: day.addDays(-1),
+        );
         var taken = 0;
         var occurrence = 0;
         while (taken < ask.units) {
