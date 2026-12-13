@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../common/unit_tick.dart';
+
 import '../../application/day_kinds.dart';
 import '../../application/plans.dart';
 import '../../application/providers.dart';
@@ -326,7 +328,6 @@ class DaySheet extends ConsumerWidget {
     if (units.isEmpty) return const [];
     final l10n = AppLocalizations.of(context);
     final catalog = ref.read(mergedCatalogProvider).asData?.value;
-    final logger = ref.read(loggingServiceProvider);
     final doneHere = DayLedger.doneOnDay(units);
 
     Widget rowFor(LedgerUnit u) {
@@ -374,30 +375,19 @@ class DaySheet extends ConsumerWidget {
         // A checkbox that is ticked by being looked at is a lie; it is written
         // to the log, and every other view reads it from there.
         onChanged: (v) async {
-          final navigator = Navigator.of(context);
-          if (!navigator.mounted) return;
-          // The day is the *plan's* day, not today: a tick made on Friday for
-          // last Thursday belongs to Thursday, which is the day whose ledger it
-          // is.
-          await guarded(
-            navigator.context,
+          // **One statement, one place** (step 3): this unit, this day, on this
+          // plan's behalf. The day is the *plan's* day, not today — a tick made
+          // on Friday for last Thursday belongs to Thursday, which is the day
+          // whose ledger this is — and the id is the plan's, so the mark counts
+          // for the plan that asked for it rather than for nobody.
+          await tickUnit(
+            context,
             ref,
-            () => v == true
-                ? logger.markDone(
-                    u.nodeId,
-                    u.unitIndex,
-                    occurredAt: day.midnight,
-                    planId: plan.id,
-                  )
-                : logger.markUndone(
-                    u.nodeId,
-                    u.unitIndex,
-                    // Named day, so the un-tick takes back *this* day's tick
-                    // rather than the most recent one — a tick made in the past
-                    // is the ordinary case, not the exotic one.
-                    occurredAt: day.midnight,
-                    planId: plan.id,
-                  ),
+            nodeId: u.nodeId,
+            unitIndex: u.unitIndex,
+            day: day,
+            to: v == true,
+            planId: plan.id,
             what: v == true
                 ? l10n.unitDoneSnackbar(label, dayText)
                 : l10n.unitUndoneSnackbar(label, dayText),

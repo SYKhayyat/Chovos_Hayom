@@ -674,7 +674,7 @@ Each step ships alone and is verifiable on its own; nothing depends on a step af
    plan's id (the day sheet already has it); the grid and the tree stay `null`. Then the day sheet
    gains the "recorded, not counted for this plan" state, and `LogFold` gains a by-plan index so the
    rate reads marks instead of coverage. Plus the creation choice in `R2a` ("start from daf 41").
-3. **One tick widget** — Today, day sheet, grid and cycles adopt it.
+3. **One tick widget** — Today, day sheet, grid and cycles adopt it. **Partly done:** `features/common/unit_tick.dart` holds `tickUnit`, the one statement (unit, day, on whose behalf), and the day sheet and Today screen call it. Grid and cycles still write through the logger directly.
 4. **Rows per item, with `from`/`to`** (`R16`) — replace per-plan `weekdayAmounts`/`dateAmounts`/
    `PlanOverride` with dated item rows, and add the one-day adjustment (`R17`). All of it is
    preferences JSON, so no rows on disk change.

@@ -1,10 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../application/stats.dart';
+import '../../core/day.dart';
+import '../common/unit_tick.dart';
+
 import '../../application/plans.dart';
-import '../../application/providers.dart';
 import '../../l10n/generated/app_localizations.dart';
-import '../common/guarded.dart';
 import '../common/naming.dart';
 
 class PlannerTodayScreen extends ConsumerWidget {
@@ -92,16 +94,15 @@ class _AssignmentTile extends ConsumerWidget {
   /// claims about the learner, not about a plan.
   Future<void> _log(BuildContext context, WidgetRef ref, int unit) async {
     final l10n = AppLocalizations.of(context);
-    final logger = ref.read(loggingServiceProvider);
     final name = nodeAndUnit(l10n, assignment.node, unit);
-    await guarded(
+    await tickUnit(
       context,
       ref,
-      () => logger.markDone(
-        assignment.unitNodeId,
-        unit,
-        planId: assignment.plan.id,
-      ),
+      nodeId: assignment.unitNodeId,
+      unitIndex: unit,
+      day: Day.of(ref.read(clockProvider)()),
+      to: true,
+      planId: assignment.plan.id,
       what: l10n.whatMarkingLearned(name),
     );
   }
