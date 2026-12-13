@@ -161,6 +161,30 @@ void main() {
     return doc.log.marks.any((m) => m.planId == null && m.seferId == 'bavaBasraShas');
   });
 
+  // ---------------------------------------------------------------- catalog
+  final catalog = File('${dir.path}/catalog.json')
+    ..writeAsStringSync('''
+{"catalogVersion": 1, "nodes": [
+  {"id": "tanach", "parentId": null, "name": "Tanach", "kind": "category"},
+  {"id": "berachosShas", "parentId": "zeraimShas", "name": "Berachos", "kind": "leaf",
+   "unitCount": 63, "unitOffset": 2, "unitLabel": "daf"},
+  {"id": "berachos", "parentId": "zeraim", "name": "Berachos", "kind": "leaf",
+   "unitCount": 9, "unitOffset": 1, "unitLabel": "perek"}
+]}
+''');
+  eq('a catalog is imported', run('catalog import ${catalog.path}'), 0);
+  check('a daf leaf becomes amudim', () {
+    final doc = DocumentCodec.decode(File(profile).readAsStringSync());
+    final berachos = doc.seferIndex['berachosShas'];
+    return berachos != null && berachos.unitCount == 126 && berachos.unitName == 'amud';
+  });
+  check('a perek leaf stays perakim', () {
+    final doc = DocumentCodec.decode(File(profile).readAsStringSync());
+    return doc.seferIndex['berachos']?.unitName == 'perek';
+  });
+  eq('importing again adds nothing', run('catalog import ${catalog.path}'), 0);
+  check('the second run says so', () => said().contains('added 0'));
+
   // ------------------------------------------------------------------ errors
   eq('an unknown command exits 2', run('frobnicate'), 2);
   eq('a bad date exits 2', run('day not-a-date'), 2);

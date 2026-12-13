@@ -3,6 +3,7 @@ import 'dart:io';
 import 'package:chovos_model/chovos_model.dart';
 
 import 'args.dart';
+import 'catalog.dart';
 import 'render.dart';
 import 'store.dart';
 
@@ -33,6 +34,7 @@ class Cli {
     'next': 'chv next [--minutes N]         what fits in the time you have',
     'export': 'chv export [file]              write the profile — this is the backup',
     'import-app': 'chv import-app <backup>        read a backup written by the app',
+    'catalog': 'chv catalog import <file>       the app\'s sefarim, as sefers',
   };
 
   int run(Opts opts) {
@@ -62,6 +64,8 @@ class Cli {
         return _export(opts);
       case 'import-app':
         return _importApp(opts);
+      case 'catalog':
+        return _catalog(opts);
       default:
         throw Usage('no such command: ${opts.command}');
     }
@@ -545,6 +549,25 @@ class Cli {
       warn('those marks came from plans this profile does not have (${plans.join(', ')}). '
           'They count as done everywhere and for no plan, which is what R2 says a foreign mark is.');
     }
+    return 0;
+  }
+
+  int _catalog(Opts opts) {
+    if (opts.rest.length < 2 || opts.rest.first != 'import') {
+      throw const Usage('chv catalog import <catalog.json>');
+    }
+    final file = File(opts.rest[1]);
+    if (!file.existsSync()) throw Usage('no file at ${opts.rest[1]}');
+    final imported = CatalogImport.fromJson(
+      DocumentCodec.decodeForeign(file.readAsStringSync()),
+    );
+    final doc = _store.read();
+    final merged = imported.mergedInto(doc.sefers);
+    _store.write(Store.replace(doc, sefers: merged));
+    final added = merged.length - doc.sefers.length;
+    say('read ${imported.sefers.length} sefers — ${imported.derived} with amudim derived from dapim, '
+        '${imported.skipped} nodes that are not sefers');
+    say('added $added, left ${imported.sefers.length - added} already in the profile untouched');
     return 0;
   }
 

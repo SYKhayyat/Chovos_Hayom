@@ -5,14 +5,15 @@ The command line for a Chovos Hayom profile. Same model as the app, one JSON fil
 ```bash
 dart pub get
 dart run bin/chv.dart --help
-dart run tool/cli_check.dart     # 49 end-to-end checks, no test package
+dart run tool/cli_check.dart     # 54 end-to-end checks, no test package
 ```
 
 A session, start to finish:
 
 ```bash
 chv init
-chv sefer add bavaBasraShas "Bava Basra" --units 176 --unit amud \
+chv catalog import assets/catalog/catalog.json     # 268 sefarim; dapim become amudim
+chv sefer add bavaBasraShas "Bava Basra" --units 350 --unit amud \
     --group perek:1,2,18,30,44,58,76,92,108,130,154
 chv plan new zman "Zman" --sefer bavaBasraShas --units 93-126 --per-day 2 \
     --finish 2026-03-01 --spill catch-up

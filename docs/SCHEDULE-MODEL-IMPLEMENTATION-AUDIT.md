@@ -54,11 +54,17 @@ lines while changing their semantics would have mixed a refactor with a redesign
 models exist until adoption, and the app is unchanged. Adoption is steps 1–3 of the plan and is the
 next piece of work, not a detail.
 
-### F2 — The unit maps have no data (High, open)
+### F2 — The unit maps have no data (High, **half closed**)
 
 `UnitMap`, the bigger-half rule and `boundaryRemaining` are implemented and tested against a fixture.
-The catalog is not: no sefer has `unitCount` in amudim, and Yerushalmi has no `perekStarts` arrays.
-Nothing in this package can invent those, and the plan says so (`L9`). Step 6 of the sequencing.
+
+`chv catalog import assets/catalog/catalog.json` now reads the app's own 268 leaves into sefers, and
+derives the primary unit the catalog lacks: **76 Bavli and Yerushalmi leaves get two amudim per daf**
+(Berachos 63 dapim → 126 amudim), 178 perakim leaves keep perakim, 14 siman leaves keep simanim.
+
+Still open: **where each perek begins, in amudim.** The catalog carries the count, not the map, so an
+imported `berachosYerushalmi` is 116 amudim with no perek boundaries. That is editorial (`L9`) and is
+left absent on purpose — an even split would put the wrong perek on the wrong amud and be believed.
 
 ### F3 — A review resolved its amount before asking whether it ran (Medium, fixed)
 
@@ -137,8 +143,8 @@ data file (it encodes the *reason* as well as the number), but it is not the art
 - **The app** (steps 1–7): the plan sequences day kinds first, then the doors, then the tick widget.
   Those are UI changes against a package that has just been written; doing them blind in the same
   branch would have hidden which layer a failure came from.
-- **The CLI** (step 10): it needs the document format, which now exists, and the preview, which now
-  exists. It is a thin shell and the next cheapest thing on the list.
+- ~~**The CLI** (step 10)~~ — built in `cli/`: fifteen commands, 54 end-to-end checks, and the
+  catalog import above. What it deliberately does not do is edit a mark or store a derived number.
 - **`package:test`**: the harness is deliberately dependency-free so a port can run it with nothing by
   the SDK. If the repo's CI wants `dart test`, the checks move behind a group wrapper without changing
   a single assertion.
