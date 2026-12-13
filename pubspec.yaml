@@ -38,6 +38,13 @@ dependencies:
   # The following adds the Cupertino Icons font to your application.
   # Use with the CupertinoIcons class for iOS style icons.
   cupertino_icons: ^1.0.8
+
+  # The schedule model: pure Dart, no Flutter, no I/O. The app owns the widgets
+  # and the storage; this package owns what a plan means. It is the same code the
+  # `chv` command line runs (see docs/SCHEDULE-MODEL.md §6), which is how the two
+  # hosts are guaranteed to agree.
+  chovos_model:
+    path: packages/chovos_model
   # Pinned to 8.x deliberately. file_picker 11's Android build.gradle assumes
   # "AGP 9 ⟹ built-in Kotlin is on", but Flutter 3.44 ships built-in Kotlin OFF
   # by default, so 11's Kotlin module never compiles and the Android build fails

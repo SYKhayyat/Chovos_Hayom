@@ -661,9 +661,15 @@ Each step ships alone and is verifiable on its own; nothing depends on a step af
 
 0. **Extract the model** — `lib/core` + `lib/domain` → `packages/chovos_model` (pure Dart), tests move
    with them, no behaviour change. Mechanical and boring on purpose: every later step lands in the
-   right home, and the CLI becomes possible the day it finishes.
+   right home, and the CLI becomes possible the day it finishes. ~~**Done**~~ — as a rewrite against
+   the document rather than a move, which is why the app still runs its own model until step 1
+   (`docs/SCHEDULE-MODEL-IMPLEMENTATION-AUDIT.md` `F1`).
 1. **Day kinds** — the first kind: a table, marking a day or a date range from the day sheet, and
    `daytype(x)` rows. This is the smallest complete instance of `§2.3` and it unblocks the bochur.
+   ~~**Done**~~ — `lib/application/day_kinds.dart` (the package's `Kind` types, not a copy),
+   `Plan.dayTypeAmounts`, the precedence chain in `DayAmount.of`, the day sheet's marking line and
+   range, and the plan editor's amounts; one `DayTypesOf` lookup reaches the ledger, the reflow, the
+   spillover walk and the rate, so no two screens can disagree about a day.
 2. **The doors write the plan** — `today_screen.dart:90` and `cycles_screen.dart:316` gain their
    plan's id (the day sheet already has it); the grid and the tree stay `null`. Then the day sheet
    gains the "recorded, not counted for this plan" state, and `LogFold` gains a by-plan index so the
@@ -685,6 +691,8 @@ Each step ships alone and is verifiable on its own; nothing depends on a step af
 10. **The CLI** — a thin shell over the package (`§6`): `today`, `mark`, `day --why`, `plan preview`,
     `due`, `next --minutes`, `kind mark`, `check`. Last because it needs the preview and the document
     format to be settled; and it is the only step that can be built without touching the app.
+    ~~**Done**~~ — `cli/`, package `chv`, plus `catalog import` (which is step 6's data job in its
+    first, derivable half) and `import-app` for the app's own backup format.
 
 ## 12. Non-goals, and what is still open
 

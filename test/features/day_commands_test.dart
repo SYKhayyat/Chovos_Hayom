@@ -86,6 +86,20 @@ void main() {
     return prefs;
   }
 
+  /// The day sheet's *Add work* button, scrolled to and tapped.
+  ///
+  /// The sheet is a ListView and it grew a day-type line, so the button can sit
+  /// below a 900x1600 viewport — and a tap on something off-screen is a tap in
+  /// the void, which fails as "no widget found" three assertions later rather
+  /// than here. Scrolling to it also matches what a user on a keypad phone does.
+  Future<void> tapDayAdd(WidgetTester tester) async {
+    final button = find.byKey(const ValueKey('day-add'));
+    await tester.ensureVisible(button);
+    await tester.pumpAndSettle();
+    await tester.tap(button);
+    await tester.pumpAndSettle();
+  }
+
   LearningPlan storedPlan(InMemoryPreferences prefs, String id) =>
       PlansConfig.fromJson(
         (jsonDecode(
@@ -103,8 +117,7 @@ void main() {
       final repo = memoryRepository();
       final prefs = await openSheet(tester, repo: repo);
 
-      await tester.tap(find.byKey(const ValueKey('day-add')));
-      await tester.pumpAndSettle();
+      await tapDayAdd(tester);
       await tester.tap(find.byKey(const ValueKey('add-to-daf-yomi')));
       await tester.pumpAndSettle();
 
@@ -129,8 +142,7 @@ void main() {
       final repo = memoryRepository();
       final prefs = await openSheet(tester, repo: repo, secondPlan: true);
 
-      await tester.tap(find.byKey(const ValueKey('day-add')));
-      await tester.pumpAndSettle();
+      await tapDayAdd(tester);
       await tester.tap(find.byKey(const ValueKey('add-to-other')));
       await tester.pumpAndSettle();
 
@@ -151,8 +163,7 @@ void main() {
       final repo = memoryRepository();
       final prefs = await openSheet(tester, repo: repo, secondPlan: true);
 
-      await tester.tap(find.byKey(const ValueKey('day-add')));
-      await tester.pumpAndSettle();
+      await tapDayAdd(tester);
       await tester.tap(find.byKey(const ValueKey('add-to-other')));
       await tester.pumpAndSettle();
 
@@ -237,8 +248,7 @@ void main() {
       final repo = memoryRepository();
       final prefs = await openSheet(tester, repo: repo);
 
-      await tester.tap(find.byKey(const ValueKey('day-add')));
-      await tester.pumpAndSettle();
+      await tapDayAdd(tester);
       await tester.tap(find.byKey(const ValueKey('add-to-daf-yomi')));
       await tester.pumpAndSettle();
 

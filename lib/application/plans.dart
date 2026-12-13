@@ -13,6 +13,7 @@ import '../domain/usecases/plan_position.dart';
 import '../domain/usecases/plan_rate.dart';
 import '../domain/usecases/plan_review.dart';
 import 'providers.dart';
+import 'day_kinds.dart';
 import 'stats.dart';
 
 class PlansConfig {
@@ -183,6 +184,7 @@ final planStandingProvider = Provider.autoDispose.family<PlanStanding?, String>(
       fold,
       Day.of(ref.watch(clockProvider)()),
       layers: ref.watch(layerRolesProvider),
+      dayTypes: ref.watch(dayKindsProvider).onDay,
     );
   },
 );

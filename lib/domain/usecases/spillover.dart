@@ -108,11 +108,12 @@ class PlanSchedule {
     required Day to,
     required int owedAtStart,
     required int Function(Day day) doneOn,
+    DayTypesOf dayTypes = noDayTypes,
   }) {
     final out = <ScheduledDay>[];
     var owed = owedAtStart < 0 ? 0 : owedAtStart;
     for (var day = from; day <= to; day += 1) {
-      final base = DayAmount.of(plan, info(day));
+      final base = DayAmount.of(plan, info(day), dayTypes: dayTypes(day));
       final amount = amountFor(mode: plan.spillover, base: base, owed: owed);
       final done = doneOn(day);
       // **Which of these two is right depends on the mode, and getting it wrong
@@ -162,6 +163,7 @@ class PlanSchedule {
     required Day from,
     required Day to,
     int owedAtStart = 0,
+    DayTypesOf dayTypes = noDayTypes,
   }) {
     if (remaining <= 0) return from;
     var covered = 0;
@@ -172,6 +174,7 @@ class PlanSchedule {
       to: to,
       owedAtStart: owedAtStart,
       doneOn: _none,
+      dayTypes: dayTypes,
     )) {
       covered += day.amount;
       if (covered >= remaining) return day.day;

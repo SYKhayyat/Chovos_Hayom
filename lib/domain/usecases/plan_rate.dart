@@ -217,6 +217,7 @@ class PlanRate {
     Day asOf, {
     LayerRoles? layers,
     int recentDays = recentWindow,
+    DayTypesOf dayTypes = noDayTypes,
   }) {
     final done = PlanRunProgress.doneUnits(
       plan,
@@ -258,8 +259,8 @@ class PlanRate {
     final recentFrom = asOf - recentDays;
     final recentSince = recentFrom < since ? since : recentFrom;
 
-    final asked = _askedOver(plan, since, asOf);
-    final recent = _askedOver(plan, recentSince, asOf);
+    final asked = _askedOver(plan, since, asOf, dayTypes);
+    final recent = _askedOver(plan, recentSince, asOf, dayTypes);
 
     return PlanStanding(
       done: done,
@@ -362,8 +363,9 @@ class PlanRate {
   static ({int days, int units}) _askedOver(
     LearningPlan plan,
     Day from,
-    Day until,
-  ) {
+    Day until, [
+    DayTypesOf dayTypes = noDayTypes,
+  ]) {
     var days = 0;
     var units = 0;
     for (var d = from; d < until; d += 1) {
@@ -373,7 +375,7 @@ class PlanRate {
       // asking for nothing — and only the second is a day that could have been
       // fallen behind on.
       if (PlannerSchedule.assignmentsOn(plan, info).isEmpty) continue;
-      final amount = DayAmount.of(plan, info);
+      final amount = DayAmount.of(plan, info, dayTypes: dayTypes(d));
       if (amount <= 0) continue;
       days++;
       units += amount;

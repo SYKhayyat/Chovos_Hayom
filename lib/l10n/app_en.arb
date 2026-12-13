@@ -1317,5 +1317,35 @@
   "errorShowDetails": "Show details",
   "errorHideDetails": "Hide details",
   "errorOpenCrashLog": "Open crash log",
-  "errorDetailsHint": "The full error is below, and is already in the crash log."
+  "errorDetailsHint": "The full error is below, and is already in the crash log.",
+
+  "@_DAY_TYPES": {},
+  "dayTypeTitle": "Day type",
+  "@dayTypeTitle": {
+    "description": "Heading of the sheet that names and marks kinds of day. A kind is a name the user owns (docs/SCHEDULE-MODEL.md §2.3), so nothing here is built in."
+  },
+  "dayTypeHelp": "A name you choose for a kind of day — bein hazmanim, Yom Tov, a fast day — and the days that carry it. A plan can then say what to do on one.",
+  "dayTypeNone": "No day types yet.",
+  "dayTypeNew": "New day type",
+  "dayTypePlanAmounts": "Day types",
+  "dayTypePlanAdd": "Add a day type",
+  "dayTypePlanHelp": "What this plan asks on a day marked with this type. A date beats a weekday, a weekday beats a day type, and a day type beats the everyday amount.",
+  "dayTypeMissing": "{name} (deleted)",
+  "@dayTypeMissing": {
+    "description": "A plan's amount for a kind whose name the profile no longer has. Shown so the row can be removed rather than silently doing nothing.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "@_DAY_TYPE_RANGE": {},
+  "dayTypeMarkRange": "Mark a range of days",
+  "@dayTypeMarkRange": {
+    "description": "Opens two date pickers and marks every day between them with one kind. A zman is a range, and a range should be one action."
+  },
+  "dayTypeMarkRangeHelp": "Every day from the first date to the second.",
+  "dayTypeRangeFrom": "First day",
+  "dayTypeRangeTo": "Last day",
+  "dayTypeRangeReversed": "The last day is before the first — nothing was marked."
 }

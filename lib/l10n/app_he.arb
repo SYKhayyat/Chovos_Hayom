@@ -759,5 +759,19 @@
   "errorShowDetails": "הצגת הפרטים",
   "errorHideDetails": "הסתרת הפרטים",
   "errorOpenCrashLog": "פתיחת יומן הקריסות",
-  "errorDetailsHint": "השגיאה המלאה מופיעה למטה, וכבר נרשמה ביומן הקריסות."
+  "errorDetailsHint": "השגיאה המלאה מופיעה למטה, וכבר נרשמה ביומן הקריסות.",
+
+  "dayTypeTitle": "סוג יום",
+  "dayTypeHelp": "שם שאתם בוחרים לסוג של יום — בין הזמנים, יום טוב, יום תענית — והימים שנושאים אותו. תוכנית יכולה לומר מה לעשות ביום כזה.",
+  "dayTypeNone": "עוד אין סוגי יום.",
+  "dayTypeNew": "סוג יום חדש",
+  "dayTypePlanAmounts": "סוגי יום",
+  "dayTypePlanAdd": "הוספת סוג יום",
+  "dayTypePlanHelp": "מה התוכנית דורשת ביום המסומן בסוג הזה. תאריך גובר על יום בשבוע, יום בשבוע גובר על סוג יום, וסוג יום גובר על הכמות הרגילה.",
+  "dayTypeMissing": "{name} (נמחק)",
+  "dayTypeMarkRange": "סימון טווח ימים",
+  "dayTypeMarkRangeHelp": "כל יום מהתאריך הראשון עד השני.",
+  "dayTypeRangeFrom": "היום הראשון",
+  "dayTypeRangeTo": "היום האחרון",
+  "dayTypeRangeReversed": "היום האחרון לפני הראשון — לא סומן דבר."
 }

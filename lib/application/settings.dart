@@ -325,6 +325,17 @@ class SettingsNotifier extends Notifier<SettingsState> {
             .read(appPreferencesProvider)
             .getString(PrefKeys.scoped(_profileId, PrefKeys.plans)) ??
         '',
+    // The kinds of day and the days that carry them. Like plans, these are not
+    // part of SettingsState — `DayKindsController` owns them — but they are
+    // per-profile preferences and they are **the user's own vocabulary**: a
+    // restored profile that lost "bein hazmanim" would leave every plan that
+    // speaks about it with a row nobody can read and no way to mark a day again
+    // under the name they already chose.
+    PrefKeys.dayKinds:
+        ref
+            .read(appPreferencesProvider)
+            .getString(PrefKeys.scoped(_profileId, PrefKeys.dayKinds)) ??
+        '',
   };
 
   /// Apply a serialised preferences map (from an imported backup) to the active

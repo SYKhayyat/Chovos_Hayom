@@ -140,8 +140,13 @@ class DayLedger {
     LogFold fold,
     Day day, {
     LayerRoles? layers,
+    DayTypesOf dayTypes = noDayTypes,
   }) {
-    final amount = DayAmount.of(plan, dayInfoFor(day));
+    final amount = DayAmount.of(
+      plan,
+      dayInfoFor(day),
+      dayTypes: dayTypes(day),
+    );
     if (amount <= 0) return const [];
 
     final out = <LedgerUnit>[];
@@ -210,11 +215,19 @@ class DayLedger {
     LogFold fold,
     Day day, {
     LayerRoles? layers,
+    DayTypesOf dayTypes = noDayTypes,
   }) => [
     for (final plan in plans)
       if (PlannerSchedule.assignmentsOn(plan, dayInfoFor(day)).isNotEmpty)
         () {
-          final units = unitsFor(plan, catalog, fold, day, layers: layers);
+          final units = unitsFor(
+            plan,
+            catalog,
+            fold,
+            day,
+            layers: layers,
+            dayTypes: dayTypes,
+          );
           return (plan: plan, units: units);
         }(),
   ].where((e) => e.units.isNotEmpty).toList();

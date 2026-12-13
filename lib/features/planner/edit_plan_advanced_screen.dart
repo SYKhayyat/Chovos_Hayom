@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:uuid/uuid.dart';
 
+import '../../application/day_kinds.dart';
 import '../../application/plans.dart';
 import '../../application/providers.dart';
 import '../../application/stats.dart';
@@ -66,6 +67,7 @@ class _AdvancedForm extends ConsumerStatefulWidget {
 class _AdvancedFormState extends ConsumerState<_AdvancedForm> {
   late Map<int, int> _weekdays;
   late Map<Day, int> _dates;
+  late Map<String, int> _dayTypes;
   late List<PlanItem> _items;
   late bool _flows;
   late bool _startToday;
@@ -91,6 +93,7 @@ class _AdvancedFormState extends ConsumerState<_AdvancedForm> {
     super.initState();
     _weekdays = {...widget.plan.weekdayAmounts};
     _dates = {...widget.plan.dateAmounts};
+    _dayTypes = {...widget.plan.dayTypeAmounts};
     _items = [...widget.plan.items];
     _flows = widget.plan.flowsToNextItem;
     _startToday = widget.plan.startDay == null;
@@ -115,6 +118,7 @@ class _AdvancedFormState extends ConsumerState<_AdvancedForm> {
       unitsPerDay: p.unitsPerDay,
       weekdayAmounts: _weekdays,
       dateAmounts: _dates,
+      dayTypeAmounts: _dayTypes,
       spillover: p.spillover,
       items: _items,
       flowsToNextItem: _flows,
@@ -213,6 +217,58 @@ class _AdvancedFormState extends ConsumerState<_AdvancedForm> {
     );
     if (amount == null) return;
     setState(() => _dates[picked] = amount);
+  }
+
+  /// Adds a kind of day this plan should speak about.
+  ///
+  /// The list is the profile's own kinds — the ones a user has already marked a
+  /// day with — rather than a text field. A kind that no day carries is a row
+  /// that can never fire, and offering to type one here would be offering to
+  /// write exactly that. When the profile has none, the button says where they
+  /// come from instead of opening an empty list.
+  Future<void> _addDayType() async {
+    final l10n = AppLocalizations.of(context);
+    final kinds = ref.read(dayKindsProvider).kinds;
+    final available = [
+      for (final kind in kinds)
+        if (!_dayTypes.containsKey(kind.id)) kind,
+    ];
+    if (available.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(l10n.dayTypeNone)),
+      );
+      return;
+    }
+    final chosen = await showModalBottomSheet<String>(
+      context: context,
+      builder: (sheetContext) => SafeArea(
+        child: ListView(
+          shrinkWrap: true,
+          children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
+              child: Text(
+                l10n.dayTypePlanAdd,
+                style: Theme.of(sheetContext).textTheme.titleMedium,
+              ),
+            ),
+            for (final kind in available)
+              ListTile(
+                title: Text(kind.name),
+                onTap: () => Navigator.of(sheetContext).pop(kind.id),
+              ),
+          ],
+        ),
+      ),
+    );
+    if (chosen == null || !mounted) return;
+    final amount = await _askAmount(
+      title: l10n.dayTypePlanAmounts,
+      help: l10n.dayTypePlanHelp,
+      initial: widget.plan.unitsPerDay,
+    );
+    if (amount == null) return;
+    setState(() => _dayTypes[chosen] = amount);
   }
 
   /// One prompt for an amount, so there is a single place that can refuse one.
@@ -387,6 +443,49 @@ class _AdvancedFormState extends ConsumerState<_AdvancedForm> {
               icon: const Icon(Icons.add),
               label: Text(l10n.plansDateAdd),
               onPressed: _addDate,
+            ),
+          ),
+          const Divider(height: 32),
+          _header(l10n.dayTypePlanAmounts),
+          if (_dayTypes.isEmpty)
+            _empty(l10n.dayTypePlanHelp)
+          else
+            for (final entry in _dayTypes.entries)
+              ListTile(
+                key: ValueKey('day-type-amount-${entry.key}'),
+                contentPadding: EdgeInsets.zero,
+                dense: true,
+                // A kind the profile has since deleted still has this row, and
+                // the row must say so: it fires on no day, and a plan screen that
+                // showed a bare id would look like a plan asking for something
+                // rather than one carrying a rule nobody can satisfy.
+                title: Text(
+                  ref.watch(dayKindsProvider).table[entry.key]?.name ??
+                      l10n.dayTypeMissing(entry.key),
+                ),
+                subtitle: Text(_amountText(l10n, entry.value)),
+                trailing: IconButton(
+                  icon: const Icon(Icons.close, size: 18),
+                  tooltip: l10n.tooltipRemove,
+                  onPressed: () => setState(() => _dayTypes.remove(entry.key)),
+                ),
+                onTap: () async {
+                  final amount = await _askAmount(
+                    title: l10n.dayTypePlanAmounts,
+                    help: l10n.dayTypePlanHelp,
+                    initial: entry.value,
+                  );
+                  if (amount != null) {
+                    setState(() => _dayTypes[entry.key] = amount);
+                  }
+                },
+              ),
+          Align(
+            alignment: Alignment.centerLeft,
+            child: TextButton.icon(
+              icon: const Icon(Icons.add),
+              label: Text(l10n.dayTypePlanAdd),
+              onPressed: _addDayType,
             ),
           ),
           const Divider(height: 32),

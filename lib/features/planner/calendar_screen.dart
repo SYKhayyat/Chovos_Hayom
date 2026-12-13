@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../application/day_kinds.dart';
 import '../../application/plans.dart';
 import '../../application/providers.dart';
 import '../../application/settings.dart';
@@ -286,6 +287,9 @@ class _PlannerCalendarScreenState extends ConsumerState<PlannerCalendarScreen> {
                 _isActive(config, plan, day, catalog, fold, layers),
           );
     final byDay = {for (final day in planned) day.day: day};
+    // Which kinds of day cover a date. Read once here rather than inside the cell
+    // builder: a month is 42 cells and a kind edit should repaint the grid once.
+    final dayTypes = ref.watch(dayKindsProvider).onDay;
     void onDay(Day day) => _openDay(context, ref, day, config);
 
     return switch (range) {
@@ -294,7 +298,7 @@ class _PlannerCalendarScreenState extends ConsumerState<PlannerCalendarScreen> {
         byDay: byDay,
         siyumByDay: siyumByDay,
         l10n: l10n,
-        dueOn: (day) => _dueOn(config, day),
+        dueOn: (day) => _dueOn(config, day, dayTypes),
         onDay: onDay,
       ),
       PlannerCalendarRange.week => _WeekList(
@@ -303,10 +307,11 @@ class _PlannerCalendarScreenState extends ConsumerState<PlannerCalendarScreen> {
         siyumByDay: siyumByDay,
         l10n: l10n,
         mode: mode,
-        dueOn: (day) => _dueOn(config, day),
+        dueOn: (day) => _dueOn(config, day, dayTypes),
         onDay: onDay,
       ),
       PlannerCalendarRange.day => _DayList(
+        dayTypes: dayTypes,
         day: window.first,
         config: config,
         l10n: l10n,
@@ -366,11 +371,11 @@ class _PlannerCalendarScreenState extends ConsumerState<PlannerCalendarScreen> {
   /// The **total**, not one plan's amount, because a day can have several plans
   /// firing and the cell has room for one number. "How much is due today" is
   /// the question a calendar answers; the per-plan breakdown is one tap away.
-  static int _dueOn(PlansConfig config, Day day) {
+  static int _dueOn(PlansConfig config, Day day, DayTypesOf dayTypes) {
     var total = 0;
     for (final plan in config.plans) {
       if (PlannerSchedule.assignmentsOn(plan, dayInfoFor(day)).isNotEmpty) {
-        total += DayAmount.of(plan, dayInfoFor(day));
+        total += DayAmount.of(plan, dayInfoFor(day), dayTypes: dayTypes(day));
       }
     }
     return total;
@@ -631,6 +636,7 @@ class _DayList extends StatelessWidget {
     required this.mode,
     required this.siyumim,
     required this.onDay,
+    required this.dayTypes,
   });
 
   final Day day;
@@ -639,6 +645,7 @@ class _DayList extends StatelessWidget {
   final CalendarMode mode;
   final List<ScheduledSiyum>? siyumim;
   final void Function(Day day) onDay;
+  final DayTypesOf dayTypes;
 
   @override
   Widget build(BuildContext context) {
@@ -691,7 +698,7 @@ class _DayList extends StatelessWidget {
   /// The same distinction the month cell and the day sheet make, in the same
   /// words: a day off is a deliberate zero and must never read as a blank.
   String _amount(LearningPlan plan, DayInfo info) {
-    final amount = DayAmount.of(plan, info);
+    final amount = DayAmount.of(plan, info, dayTypes: dayTypes(info.day));
     return amount == 0 ? '0 · ${l10n.plansDayOff}' : l10n.plansUnitsDue(amount);
   }
 }

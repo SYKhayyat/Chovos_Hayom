@@ -99,10 +99,11 @@ class Recompute {
     LearningPlan plan,
     Catalog catalog,
     LogFold fold,
-    Day from,
-  ) => ReflowResult(
+    Day from, {
+    DayTypesOf dayTypes = noDayTypes,
+  }) => ReflowResult(
     plan: plan,
-    shortfall: shortfallAsOf(plan, catalog, fold, from),
+    shortfall: shortfallAsOf(plan, catalog, fold, from, dayTypes: dayTypes),
     spreadOver: 0,
     newFinishDay: plan.pacing.finishDay,
   );
@@ -124,8 +125,9 @@ class Recompute {
     LogFold fold,
     Day from, {
     required ReflowSpread spread,
+    DayTypesOf dayTypes = noDayTypes,
   }) {
-    final owed = shortfallAsOf(plan, catalog, fold, from);
+    final owed = shortfallAsOf(plan, catalog, fold, from, dayTypes: dayTypes);
     if (owed <= 0) {
       // Nothing owed, nothing written. Not a spread of 0 across some days —
       // that would put date overrides on days that never had any, and a plan
@@ -138,7 +140,7 @@ class Recompute {
       );
     }
 
-    final window = _window(plan, spread, from);
+    final window = _window(plan, spread, from, dayTypes);
     if (window.isEmpty) {
       return ReflowResult(
         plan: plan,
@@ -200,9 +202,15 @@ class Recompute {
     LogFold fold,
     Day asOf, {
     Day? from,
+    DayTypesOf dayTypes = noDayTypes,
   }) {
     final done = PlanRunProgress.doneUnits(plan, catalog, fold, asOf + 1);
-    final asked = _askedBy(plan, asOf, from ?? plan.startDay ?? asOf);
+    final asked = _askedBy(
+      plan,
+      asOf,
+      from ?? plan.startDay ?? asOf,
+      dayTypes,
+    );
     final owed = asked - done;
     return owed < 0 ? 0 : owed;
   }
@@ -214,10 +222,15 @@ class Recompute {
   /// walking back from "now" instead would ask about every day since the epoch,
   /// which is both wrong and slow: the first version of this summed 36,500 days
   /// to answer "how far behind am I" and reported a shortfall of 182,505.
-  static int _askedBy(LearningPlan plan, Day asOf, Day from) {
+  static int _askedBy(
+    LearningPlan plan,
+    Day asOf,
+    Day from,
+    DayTypesOf dayTypes,
+  ) {
     var total = 0;
     for (var d = from; d <= asOf; d += 1) {
-      total += DayAmount.of(plan, dayInfoFor(d));
+      total += DayAmount.of(plan, dayInfoFor(d), dayTypes: dayTypes(d));
     }
     return total;
   }
@@ -226,7 +239,12 @@ class Recompute {
   ///
   /// Bounded three ways, all of them necessary: by how many the caller asked
   /// for, by the plan's finish date when there is one, and by [_horizon].
-  static List<Day> _window(LearningPlan plan, ReflowSpread spread, Day from) {
+  static List<Day> _window(
+    LearningPlan plan,
+    ReflowSpread spread,
+    Day from, [
+    DayTypesOf dayTypes = noDayTypes,
+  ]) {
     final wanted = switch (spread._kind) {
       _ReflowKind.days => spread.days ?? 0,
       _ReflowKind.all => _horizon,
@@ -265,7 +283,9 @@ class Recompute {
     for (var i = 0; out.length < wanted && i < _horizon; i++) {
       final day = from + i;
       if (bounded && day > finish) break;
-      if (DayAmount.of(plan, dayInfoFor(day)) > 0) out.add(day);
+      if (DayAmount.of(plan, dayInfoFor(day), dayTypes: dayTypes(day)) > 0) {
+        out.add(day);
+      }
     }
     return out;
   }

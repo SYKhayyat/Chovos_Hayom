@@ -67,6 +67,11 @@ class PrefKeys {
   /// The profile's learning plans and chains (JSON).
   static const plans = 'plans';
 
+  /// The profile's kinds of day: the table of names, and which days carry which.
+  /// Profile-scoped like [plans], because "bein hazmanim" means one person's
+  /// yeshiva's dates, not everyone's.
+  static const dayKinds = 'dayKinds';
+
   /// Set once the one-time move of the old device-wide settings into the active
   /// profile has run. See `SettingsNotifier`.
   static const settingsScopedMigrated = 'settingsScopedMigrated';
@@ -112,6 +117,7 @@ class PrefKeys {
     hiddenMeforishBars,
     cycles,
     plans,
+    dayKinds,
     backupReminderEnabled,
     backupIntervalDays,
     daySheetLayout,

@@ -129,6 +129,13 @@ packages:
       url: "https://pub.dev"
     source: hosted
     version: "2.0.4"
+  chovos_model:
+    dependency: "direct main"
+    description:
+      path: "packages/chovos_model"
+      relative: true
+    source: path
+    version: "0.1.0"
   cli_config:
     dependency: transitive
     description:

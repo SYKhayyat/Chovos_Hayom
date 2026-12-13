@@ -46,13 +46,35 @@ app**. They are findings F1 and F2, and they are the honest ceiling on this bran
 
 ## General audit — findings
 
-### F1 — The app still runs its own model (High, open)
+### F1 — The app still runs its own model (High, **step 1 landed**)
 
 Step 0 of the sequencing was *move* `lib/core` + `lib/domain` into the package. What was built is a
 **rewrite against the document**, not a move. That was the right call for this branch — moving 40k
 lines while changing their semantics would have mixed a refactor with a redesign — but it means two
 models exist until adoption, and the app is unchanged. Adoption is steps 1–3 of the plan and is the
 next piece of work, not a detail.
+
+**Step 1 (day kinds) is now in the app**, and it is the first place the two models meet:
+
+| Piece | Where |
+| --- | --- |
+| the package as a dependency | `pubspec.yaml` — `chovos_model` by path; still zero pub deps, zero Flutter |
+| the kind table and the days | `lib/application/day_kinds.dart` — `Kind`/`DayKindAssignment` are the *package's* types, so the app and the CLI mean the same thing by a kind id |
+| what a day asks for | `Plan.dayTypeAmounts` and `DayAmount.of(..., dayTypes:)`, precedence **date > weekday > kind of day > base** (`R3`) |
+| one lookup, every fold | `DayLedger`, `Reflow`, `Spillover`, `PlanRate` all take an optional `DayTypesOf`, so the calendar, the day sheet, the reflow and the projection cannot disagree |
+| marking | the day sheet's *Day type* line: name a kind (it marks that day), toggle it, or mark a range |
+| a plan's amount on a kind of day | the advanced plan editor, beside weekday and date overrides |
+| surviving a backup | `PrefKeys.dayKinds` is per-profile, exported in `toBackup`, cleared with the rest |
+
+Two boundaries are deliberate. The app keeps its own `Day`; both are an ordinal since 1970-01-01, so
+the crossing is `Day(ordinal)` and back — one line each way and no calendar in between. And the app's
+old folds (rate, reflow, ledger) keep their signatures, gaining an **optional** lookup that defaults
+to "no kinds": the behaviour of a profile with no kinds marked is bit-for-bit what it was, which is
+what lets this ship without touching the engine underneath.
+
+Still open from these steps: the write doors (`today_screen`, `cycles_screen`) do not yet stamp the
+plan id (`F14`), the grid and the tree still write `null`, and the pickers have not adopted the
+package's units (`R18`).
 
 ### F2 — The unit maps have no data (High, **half closed**)
 
@@ -131,18 +153,36 @@ Guard 8 in the plan asks for `test/conformance/*.json`. What exists is `tool/sel
 named checks, dependency-free, runnable with the SDK alone. It is a stronger harness for a port than a
 data file (it encodes the *reason* as well as the number), but it is not the artefact the guard names.
 
+### F14 — The non-day-sheet write doors still write no plan id (High, next)
+
+`R2` makes provenance membership: a plan's ledger counts a unit only on a mark carrying *that plan's
+id*. The day sheet stamps it. Three other doors do not — `today_screen.dart:90`,
+`cycles_screen.dart:316` — and the unit grid and the bulk sheet write `null` by design (`R2`). So a
+user who ticks on the Today screen, or inside a cycle, gets a mark that counts everywhere except
+towards the plan, and the day sheet afterwards says "recorded, not counted for this plan" about work
+they did for that plan.
+
+That is F1's remaining half and the reason the day sheet's `recordedNotCounted` state exists. It is
+step 2 of the sequencing: stamp the id at the two doors, then the reconcile row becomes rare instead
+of routine.
+
 ## Verification
 
 - `dart analyze --fatal-infos` — clean.
-- `dart run tool/self_check.dart` — **88 checks, 0 failed**.
+- `dart run tool/self_check.dart` — **95 checks, 0 failed**.
 - `grep -rn "package:flutter" lib tool` — no hits.
-- Not verified: anything on a device, any real catalog data, the app, the CLI.
+- `cd cli && dart run tool/cli_check.dart` — **54 checks, 0 failed**.
+- Step 1 in the app: `flutter analyze lib` clean, `flutter test` green except the device-harness test,
+  which needs `flutter devices` on `PATH`, and 25 new checks — 22 in
+  `test/application/day_kinds_test.dart`, 3 in `test/features/day_types_screen_test.dart`.
+- Not verified: anything on a device or an emulator (no `flutter devices` here), and the 240x324
+  keypad layout of the new sheet.
 
 ## What I did not do, and why
 
-- **The app** (steps 1–7): the plan sequences day kinds first, then the doors, then the tick widget.
-  Those are UI changes against a package that has just been written; doing them blind in the same
-  branch would have hidden which layer a failure came from.
+- **The rest of the app** (steps 2–9): step 1 is in (`F1`), the doors are `F14`, and the tick widget,
+  the dated rows, the pacing solver, the review windows and the cycles-as-plans come after. Each is a
+  UI change against a model that now exists, so a failure has somewhere to be.
 - ~~**The CLI** (step 10)~~ — built in `cli/`: fifteen commands, 54 end-to-end checks, and the
   catalog import above. What it deliberately does not do is edit a mark or store a derived number.
 - **`package:test`**: the harness is deliberately dependency-free so a port can run it with nothing by

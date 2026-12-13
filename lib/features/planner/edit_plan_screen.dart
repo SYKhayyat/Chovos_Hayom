@@ -162,6 +162,7 @@ class _PlanFormState extends ConsumerState<_PlanForm> {
       displayCalendar: existing?.displayCalendar ?? RuleCalendar.gregorian,
       unitsPerDay: perDay,
       weekdayAmounts: existing?.weekdayAmounts ?? const {},
+      dayTypeAmounts: existing?.dayTypeAmounts ?? const {},
       dateAmounts: existing?.dateAmounts ?? const {},
       spillover: _spillover,
       items: existing?.items ?? const [],

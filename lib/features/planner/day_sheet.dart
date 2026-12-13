@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../application/day_kinds.dart';
 import '../../application/plans.dart';
 import '../../application/providers.dart';
 import '../../application/settings.dart';
@@ -18,6 +19,7 @@ import '../common/guarded.dart';
 import '../common/naming.dart';
 import '../common/node_picker.dart';
 import '../common/text_prompt.dart';
+import 'day_type_sheet.dart';
 import 'reflow_sheet.dart';
 
 /// A day: what each plan asks of it, every unit it owes, and a way to change
@@ -64,6 +66,10 @@ class DaySheet extends ConsumerWidget {
               style: Theme.of(context).textTheme.titleMedium,
             ),
           ),
+          // **What kind of day this is, one tap from the day itself.** The kinds
+          // are the profile's, not the app's (`R15`): a user marks bein hazmanim
+          // here, and every plan that speaks about it then answers for this day.
+          _DayTypeTile(day: day, mode: mode),
           if (firing.isEmpty)
             Padding(
               padding: const EdgeInsets.all(16),
@@ -192,7 +198,11 @@ class DaySheet extends ConsumerWidget {
   /// rather than a claim about what was learned.
   Widget _amountRow(BuildContext context, WidgetRef ref, LearningPlan plan) {
     final l10n = AppLocalizations.of(context);
-    final amount = DayAmount.of(plan, dayInfoFor(day));
+    final amount = DayAmount.of(
+      plan,
+      dayInfoFor(day),
+      dayTypes: ref.watch(dayKindsProvider).onDay(day),
+    );
     return ListTile(
       key: ValueKey('amount-${plan.id}'),
       title: Text(plan.name),
@@ -223,7 +233,8 @@ class DaySheet extends ConsumerWidget {
       title: l10n.plansDaySheetSetFor(plan.name),
       body: l10n.plansDateAmountHelp,
       label: l10n.plansUnitsPerDay,
-      initialValue: '${DayAmount.of(plan, dayInfoFor(day))}',
+      initialValue:
+          '${DayAmount.of(plan, dayInfoFor(day), dayTypes: ref.read(dayKindsProvider).onDay(day))}',
       keyboardType: TextInputType.number,
       confirmLabel: l10n.plansSave,
       cancelLabel: l10n.plansCancel,
@@ -282,6 +293,7 @@ class DaySheet extends ConsumerWidget {
       fold,
       day,
       layers: ref.watch(layerRolesProvider),
+      dayTypes: ref.watch(dayKindsProvider).onDay,
     );
   }
 
@@ -668,6 +680,37 @@ class DaySheet extends ConsumerWidget {
               choice.plan.name,
               DayAmount.of(next, dayInfoFor(day)),
             ),
+    );
+  }
+}
+
+/// The day-type line on the day sheet: what this day is, and the way to say so.
+///
+/// It shows **the names the user gave**, never a built-in calendar fact: the app
+/// has no idea which week was bein hazmanim, and a line that guessed would be
+/// wrong for everyone whose yeshiva keeps a different zman.
+class _DayTypeTile extends ConsumerWidget {
+  const _DayTypeTile({required this.day, required this.mode});
+
+  final Day day;
+  final CalendarMode mode;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = AppLocalizations.of(context);
+    final state = ref.watch(dayKindsProvider);
+    final names = dayTypeNames(state, day);
+    return ListTile(
+      key: const ValueKey('day-types'),
+      leading: const Icon(Icons.event_available),
+      title: Text(l10n.dayTypeTitle),
+      subtitle: Text(names.isEmpty ? l10n.dayTypeNone : names),
+      onTap: () => showDayTypesSheet(
+        context,
+        ref,
+        day,
+        DateDisplay.format(day.midnight, mode),
+      ),
     );
   }
 }

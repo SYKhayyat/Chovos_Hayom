@@ -364,6 +364,7 @@ class LearningPlan {
     this.unitsPerDay = 1,
     this.weekdayAmounts = const {},
     this.dateAmounts = const {},
+    this.dayTypeAmounts = const {},
     this.spillover = SpilloverMode.ignore,
     this.items = const [],
     this.flowsToNextItem = false,
@@ -406,6 +407,25 @@ class LearningPlan {
   /// a day that is both "off" and "asking for units" with no way to tell which
   /// one won.
   final Map<Day, int> dateAmounts;
+
+  /// A kind of day's id -> amount, for a plan that speaks about "bein hazmanim"
+  /// or "a Yom Tov" itself rather than about named dates.
+  ///
+  /// **A day type is user data, so the key is a name the user chose**, not an
+  /// enum the app ships (`docs/SCHEDULE-MODEL.md` §2.3). Nothing here knows what
+  /// a "bein hazmanim" is: the profile says which days carry it, and the plan
+  /// says what to do on one.
+  ///
+  /// Precedence sits **below** a weekday and **above** the base amount: a named
+  /// date is the most specific statement a user can make, a weekday next, then a
+  /// kind of day, then the everyday figure. Two kinds on one day that both carry
+  /// an amount is resolved by the plan's own order — the last entry in this map
+  /// that is in force wins — because a plan already answers "which of my rows
+  /// speaks for this day" by listing them in the order the user wrote them.
+  ///
+  /// A value of `0` is legal and means "nothing on this kind of day", exactly as
+  /// it does for a weekday and a date.
+  final Map<String, int> dayTypeAmounts;
 
   /// What this plan does about a day it does not finish. See [SpilloverMode].
   final SpilloverMode spillover;
@@ -470,6 +490,7 @@ class LearningPlan {
       'weekdayAmounts': {
         for (final e in weekdayAmounts.entries) '${e.key}': e.value,
       },
+    if (dayTypeAmounts.isNotEmpty) 'dayTypeAmounts': {...dayTypeAmounts},
     if (dateAmounts.isNotEmpty)
       'dateAmounts': {
         // Keyed by ISO `YYYY-MM-DD`, the same shape `PlanOverride` uses and
@@ -536,6 +557,7 @@ class LearningPlan {
             ),
       weekdayAmounts: _weekdayAmountsFrom(json['weekdayAmounts']),
       dateAmounts: _dateAmountsFrom(json['dateAmounts']),
+      dayTypeAmounts: _dayTypeAmountsFrom(json['dayTypeAmounts']),
     );
   }
 
@@ -568,6 +590,21 @@ class LearningPlan {
     return out;
   }
 
+  /// Kind ids are the user's own names, so they are carried through as written
+  /// rather than validated against a list: a plan may name a kind before the
+  /// profile has any day marked with it, and refusing to load that plan would
+  /// turn "not yet marked" into "your plan is broken".
+  static Map<String, int> _dayTypeAmountsFrom(Object? raw) {
+    if (raw == null) return const {};
+    final out = <String, int>{};
+    for (final entry in (raw as Map<dynamic, dynamic>).entries) {
+      final id = entry.key as String;
+      if (id.isEmpty) throw const FormatException('a day type needs a name');
+      out[id] = _amount(entry.value, 'day type amount');
+    }
+    return out;
+  }
+
   static int _amount(Object? raw, String what) {
     final value = (raw as num).toInt();
     if (value < 0) throw FormatException('$what must not be negative');
@@ -589,6 +626,7 @@ class LearningPlan {
       _sameItems(items, other.items) &&
       mapEquals(other.weekdayAmounts, weekdayAmounts) &&
       mapEquals(other.dateAmounts, dateAmounts) &&
+      mapEquals(other.dayTypeAmounts, dayTypeAmounts) &&
       _sameAssignments(assignments, other.assignments) &&
       _sameOverrides(overrides, other.overrides);
 
@@ -607,6 +645,9 @@ class LearningPlan {
     ),
     Object.hashAllUnordered(
       dateAmounts.entries.map((e) => Object.hash(e.key, e.value)),
+    ),
+    Object.hashAllUnordered(
+      dayTypeAmounts.entries.map((e) => Object.hash(e.key, e.value)),
     ),
     Object.hashAll(assignments),
     Object.hashAll(overrides),
@@ -634,6 +675,7 @@ class LearningPlan {
     unitsPerDay: unitsPerDay,
     weekdayAmounts: weekdayAmounts,
     dateAmounts: amounts,
+    dayTypeAmounts: dayTypeAmounts,
     spillover: spillover,
     items: items,
     flowsToNextItem: flowsToNextItem,
