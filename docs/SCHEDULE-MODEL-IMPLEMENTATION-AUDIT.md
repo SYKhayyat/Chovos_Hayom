@@ -231,11 +231,22 @@ it is not something to discover in production.
 - `dart run tool/self_check.dart` — **95 checks, 0 failed**.
 - `grep -rn "package:flutter" lib tool` — no hits.
 - `cd cli && dart run tool/cli_check.dart` — **54 checks, 0 failed**.
-- Step 1 in the app: `flutter analyze lib` clean, `flutter test` green except the device-harness test,
-  which needs `flutter devices` on `PATH`, and 25 new checks — 22 in
+- Step 1 in the app: `flutter analyze lib` clean, `flutter test` green, 25 new checks — 22 in
   `test/application/day_kinds_test.dart`, 3 in `test/features/day_types_screen_test.dart`.
-- Not verified: anything on a device or an emulator (no `flutter devices` here), and the 240x324
-  keypad layout of the new sheet.
+- ~~Not verified: anything on a device or an emulator, and the 240x324~~ — **partly
+  closed.** The 240×324 surface is now measured rather than assumed:
+  `test/features/unit_tick_size_test.dart` builds `UnitTick` at that size and reads the real
+  geometry. A short label renders 90.3×48, a long one fills 240×48 with the text wrapping
+  to two lines at 192×40, an absent label still renders 64×48 (the theme minimum, still
+  tappable), and none of the three raises an overflow. Still unverified: the same on a real
+  XP5s screen, the D-pad and T9 paths, and the keypad layout of the new sheet.
+
+**A correction worth recording.** The one test that stayed red all session —
+`device_harness_coverage_test.dart` — was never a missing device. It shells out to plain
+`flutter devices --machine`, and `flutter` is not on `PATH` on this machine; run with
+`PATH=$HOME/flutter-3.44.4/bin:$PATH` it passes, and the whole suite is **1381 passed, 0
+failed**. The red line was a toolchain-path bug in this environment, reported honestly but
+not diagnosed for far too long.
 
 ## What I did not do, and why
 
