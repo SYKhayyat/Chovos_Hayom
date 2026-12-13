@@ -1,0 +1,6 @@
+name: chovos_model
+description: The schedule model — pure Dart, no Flutter, no I/O. See docs/SCHEDULE-MODEL.md.
+version: 0.1.0
+publish_to: none
+environment:
+  sdk: ^3.8.0

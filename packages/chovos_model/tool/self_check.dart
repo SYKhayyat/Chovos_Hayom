@@ -1,0 +1,521 @@
+// A dependency-free conformance run for the schedule model.
+//
+// This is the file a port must satisfy: it walks the rulings in docs/SCHEDULE-MODEL.md and asserts
+// the behaviour they promise. It is deliberately not `package:test` so it runs with nothing but the
+// SDK (`dart run tool/self_check.dart`), which is also what makes `chv check` trivial.
+import 'dart:io';
+
+import 'package:chovos_model/chovos_model.dart';
+
+int _checks = 0;
+int _failures = 0;
+
+void check(String name, bool Function() body) {
+  _checks++;
+  try {
+    if (body()) {
+      stdout.writeln('  ok   $name');
+    } else {
+      _failures++;
+      stderr.writeln('  FAIL $name');
+    }
+  } on Object catch (e, st) {
+    _failures++;
+    stderr.writeln('  THROW $name\n        $e\n        ${st.toString().split('\n').take(3).join('\n        ')}');
+  }
+}
+
+void eq(String name, Object? actual, Object? expected) =>
+    check('$name == $expected', () => actual == expected);
+
+void eqList(String name, List<Object?> actual, List<Object?> expected) => check(
+      '$name == $expected',
+      () =>
+          actual.length == expected.length &&
+          Iterable<int>.generate(actual.length).every((i) => actual[i] == expected[i]),
+    );
+
+void eqSet(String name, Set<Object?> actual, Set<Object?> expected) => check(
+      '$name == $expected',
+      () =>
+          actual.length == expected.length &&
+          actual.every(expected.contains),
+    );
+
+void throws(String name, void Function() body) {
+  _checks++;
+  try {
+    body();
+    _failures++;
+    stderr.writeln('  FAIL $name (did not throw)');
+  } on Object {
+    stdout.writeln('  ok   $name throws');
+  }
+}
+
+void section(String name) => stdout.writeln('\n$name');
+
+// --- fixtures ---------------------------------------------------------------------------------
+
+Sefer bavaBasra() => Sefer(
+      id: 'bavaBasraShas',
+      name: 'Bava Basra',
+      unitName: 'amud',
+      unitCount: 126,
+      groupingName: 'perek',
+      grouping: UnitMap(const [1, 13, 25, 41, 57, 73, 89, 101, 117, 125]),
+    );
+
+Sefer sukkah() => Sefer(
+      id: 'sukkahShas',
+      name: 'Sukkah',
+      unitName: 'amud',
+      unitCount: 66,
+    );
+
+Sefer berachosShas() => Sefer(
+      id: 'berachosShas',
+      name: 'Berachos',
+      unitName: 'amud',
+      unitCount: 126,
+    );
+
+Sefer berachosMishnayos() => Sefer(
+      id: 'berachos',
+      name: 'Berachos',
+      unitName: 'perek',
+      unitCount: 9,
+    );
+
+final Day jan21 = Day.parse('2026-01-21');
+final Day jan24 = Day.parse('2026-01-24'); // Shabbos
+final Day jan04 = Day.parse('2026-01-04');
+
+Plan zmanPlan() => Plan(
+      id: 'zman',
+      name: 'Zman — Bava Basra',
+      pacing: FinishBy(Day.parse('2026-02-02')),
+      spillover: Spillover.ignore,
+      items: [
+        Item(
+          id: 'i1',
+          scope: const NodeScope(seferId: 'bavaBasraShas', startUnit: 87, endUnit: 126),
+          pacing: FinishBy(Day.parse('2026-01-05')),
+        ),
+        Item(
+          id: 'i2',
+          scope: const NodeScope(seferId: 'sukkahShas', startUnit: 1, endUnit: 66),
+        ),
+        Item(
+          id: 'i3',
+          scope: const ReviewScope(ofPlanId: 'zman', windows: [7, 30]),
+        ),
+      ],
+      rows: [
+        Row(
+          id: 'r1',
+          itemId: 'i1',
+          when: const AnyDay(),
+          amount: const CountAmount(4),
+          op: RowOp.set,
+          from: Day.parse('2025-11-24'),
+        ),
+        Row(
+          id: 'r2',
+          itemId: 'i1',
+          when: const OnWeekday(6),
+          amount: const CountAmount(0),
+          op: RowOp.set,
+          from: Day.parse('2025-11-24'),
+        ),
+        Row(
+          id: 'r3',
+          itemId: 'i1',
+          when: const OnDayKind('k1'),
+          amount: const CountAmount(2),
+          op: RowOp.set,
+          from: Day.parse('2025-11-24'),
+        ),
+        Row(
+          id: 'r4',
+          itemId: 'i2',
+          when: const AnyDay(),
+          amount: const CountAmount(2),
+          op: RowOp.set,
+          from: Day.parse('2026-01-06'),
+        ),
+        Row(
+          id: 'r5',
+          itemId: 'i3',
+          when: const OnWeekday(6),
+          op: RowOp.set,
+          from: Day.parse('2025-11-24'),
+        ),
+        Row(
+          id: 'r6',
+          itemId: 'i1',
+          when: OnDate(Day.parse('2025-12-31')),
+          amount: const CountAmount(1),
+          op: RowOp.add,
+          from: Day.parse('2025-12-31'),
+          to: Day.parse('2025-12-31'),
+          adjustment: true,
+        ),
+      ],
+    );
+
+DayKinds kinds() => DayKinds([
+      DayKindAssignment(
+        kindId: 'k1',
+        from: Day.parse('2026-01-20'),
+        to: Day.parse('2026-01-27'),
+      ),
+    ]);
+
+KindTable kindTable() => KindTable([
+      const Kind(id: 'k1', name: 'Bein hazmanim', target: KindTarget.day),
+    ]);
+
+/// Six units of the plan, learned on 4 January (20 days before the Shabbos we ask about).
+Log logWithSix() => Log([
+      for (var u = 87; u <= 92; u++)
+        Mark(
+          id: 'm$u',
+          seq: u,
+          seferId: 'bavaBasraShas',
+          unit: u,
+          day: jan04,
+          kind: MarkKind.done,
+          planId: 'zman',
+        ),
+    ]);
+
+Ask askDay(Plan plan, String itemId, Day day, {Log? log, DayKinds? dk, List<Plan>? all}) {
+  final l = log ?? Log.empty;
+  return askFor(
+    plan: plan,
+    item: plan.itemById(itemId)!,
+    day: day,
+    kinds: dk ?? kinds(),
+    log: l,
+    sefers: SeferIndex([bavaBasra(), sukkah(), berachosMishnayos()]),
+    plans: PlanIndex(all ?? [plan]),
+  );
+}
+
+int askUnits(Ask ask) => ask is AskCount ? ask.units : -1;
+
+void main() {
+  section('day');
+  eq('2026-01-24 is Shabbos', jan24.weekday, 6);
+  eq('20 days between 04 and 24 Jan', jan24 - jan04, 20);
+  eq('parse/format round trip', Day.parse(jan21.toString()), jan21);
+  eq('Sunday is 0', Day.parse('2026-01-25').weekday, 0);
+
+  section('units (R18)');
+  final bb = bavaBasra();
+  eq('amud 87 is daf 44', bb.dafOf(87), 44);
+  eq('amud 88 is daf 44', bb.dafOf(88), 44);
+  eq('daf 44 is amud 87..88', bb.primaryRangeOfDaf(44), (87, 88));
+  eq('amud 93 sits in perek 7', bb.grouping!.ofUnit(93), 7);
+  eq('perek 7 ends at amud 100', bb.grouping!.lastOf(7, 126), 100);
+  eq('boundary remaining from 93', bb.boundaryRemaining('perek', 93), 8);
+  eq('daf boundary from amud 93 is the rest of the daf', bb.boundaryRemaining('daf', 93), 2);
+  eq('mishnayos unit is perek', berachosMishnayos().unitCount, 9);
+  throws('a map not starting at 1', () => UnitMap(const [2, 5]));
+  throws('a map that does not ascend', () => UnitMap(const [1, 1]));
+  throws('a map past the count', () => UnitMap(const [1, 200]).validate(126));
+  throws('a daf from a perek-only sefer', () => berachosMishnayos().dafOf(1));
+
+  section('ask (R3, R4, R14, R15, R25)');
+  final plan = zmanPlan();
+  eq('bein hazmanim asks 2 (not the base 4)', askUnits(askDay(plan, 'i1', jan21)), 2);
+  final winner = askDay(plan, 'i1', jan21) as AskCount;
+  eq('the day names the row that decided', winner.byRow, 'r3');
+  eq('Shabbos asks nothing, and that is 0 not none', askUnits(askDay(plan, 'i1', jan24)), 0);
+  eq('a later item waits its turn', askDay(plan, 'i2', jan21), const AskNone('waiting for an earlier item'));
+  check('a review does not run on a Wednesday',
+      () => askDay(plan, 'i3', jan21) is AskNone);
+
+  final withDate = Plan(
+    id: 'p2',
+    name: 'precedence',
+    items: [Item(id: 'a', scope: const NodeScope(seferId: 'bavaBasraShas', startUnit: 1, endUnit: 10))],
+    rows: [
+      Row(id: 'x1', itemId: 'a', when: const AnyDay(), amount: const CountAmount(1), op: RowOp.set, from: Day.parse('2026-01-01')),
+      Row(id: 'x2', itemId: 'a', when: const OnDayKind('k1'), amount: const CountAmount(2), op: RowOp.set, from: Day.parse('2026-01-01')),
+      Row(id: 'x3', itemId: 'a', when: const OnWeekday(3), amount: const CountAmount(3), op: RowOp.set, from: Day.parse('2026-01-01')),
+      Row(id: 'x4', itemId: 'a', when: OnDate(jan21), amount: const CountAmount(4), op: RowOp.set, from: Day.parse('2026-01-01')),
+    ],
+  );
+  eq('date beats daytype (4 > 2)', askUnits(askDay(withDate, 'a', jan21)), 4);
+  eq('daytype beats weekday (2 > 1)', askUnits(askDay(withDate, 'a', jan21.addDays(-1))), 2);
+  eq('weekday beats any', askUnits(askDay(withDate, 'a', Day.parse('2026-01-28'))), 3);
+  eq('nothing scheduled is none, not zero', askUnits(askDay(plan, 'i2', Day.parse('2025-12-01'))), -1);
+
+  final withAdd = Plan(
+    id: 'p3',
+    name: 'add',
+    items: [Item(id: 'a', scope: const NodeScope(seferId: 'bavaBasraShas', startUnit: 1, endUnit: 10))],
+    rows: [
+      Row(id: 'y1', itemId: 'a', when: const AnyDay(), amount: const CountAmount(2), op: RowOp.set, from: Day.parse('2026-01-01')),
+      Row(id: 'y2', itemId: 'a', when: const OnDayKind('k1'), amount: const CountAmount(1), op: RowOp.add, from: Day.parse('2026-01-01')),
+    ],
+  );
+  eq('add sums onto the winner (2+1)', askUnits(askDay(withAdd, 'a', jan21)), 3);
+
+  final withBoundary = Plan(
+    id: 'p4',
+    name: 'boundary',
+    items: [Item(id: 'a', scope: const NodeScope(seferId: 'bavaBasraShas', startUnit: 1, endUnit: 126))],
+    rows: [
+      Row(id: 'z1', itemId: 'a', when: const AnyDay(), amount: const BoundaryAmount('perek'), op: RowOp.set, from: Day.parse('2026-01-01')),
+    ],
+  );
+  eq('a perek a day is the rest of the perek', askUnits(askDay(withBoundary, 'a', jan21)), 12);
+
+  section('review (R5, R20, R21)');
+  final reviewItem = plan.itemById('i3')!;
+  final due24 = askFor(
+    plan: plan,
+    item: reviewItem,
+    day: jan24,
+    kinds: kinds(),
+    log: logWithSix(),
+    sefers: SeferIndex([bavaBasra()]),
+    plans: PlanIndex([plan]),
+  );
+  eq('six units 20 days old are due', askUnits(due24), 6);
+  final jan10 = Day.parse('2026-01-10'); // the next Shabbos
+  eq('six days old is not due yet', reviewDue(ofPlanId: 'zman', log: logWithSix(), day: jan10, windows: const [7, 30]).length, 0);
+  final reviewed = logWithSix().append(Mark(id: 'mr', seq: 999, seferId: 'bavaBasraShas', unit: 87, day: jan24, kind: MarkKind.reviewed, planId: 'zman'));
+  eq(
+    'a review restarts the clock: the reviewed unit is not 30-due at 20 days',
+    reviewDue(ofPlanId: 'zman', log: reviewed, day: jan24.addDays(20), windows: const [30]).length,
+    5,
+  );
+  eq(
+    'but the same unit is 7-due again',
+    reviewDue(ofPlanId: 'zman', log: reviewed, day: jan24.addDays(8), windows: const [7]).length,
+    6,
+  );
+  throws(
+    'a review row cannot carry an amount',
+    () => Plan(id: 'bad', name: 'bad', items: [Item(id: 'i', scope: const ReviewScope(ofPlanId: 'x', windows: [7]))], rows: [
+      Row(id: 'q', itemId: 'i', when: const AnyDay(), amount: const CountAmount(1), op: RowOp.set, from: jan21),
+    ]),
+  );
+
+  section('ledger and provenance (R2, R9, R13)');
+  final ledger = DayLedger.build(
+    plan: plan,
+    day: jan21,
+    kinds: kinds(),
+    log: logWithSix(),
+    sefers: SeferIndex([bavaBasra(), sukkah()]),
+    plans: PlanIndex([plan]),
+  );
+  eq('two units asked', ledger.totalAsked, 2);
+  eq('nothing done for the plan today', ledger.totalDone, 0);
+  eq('the ledger starts where the plan holds', ledger.itemsFirstUnit, 93);
+
+  final manual = logWithSix().append(Mark(id: 'mm', seq: 1000, seferId: 'bavaBasraShas', unit: 93, day: jan21, kind: MarkKind.done));
+  check('a manual mark is learning', () => manual.isDone('bavaBasraShas', 93));
+  check('a manual mark does not clear the plan', () => !manual.isDoneFor('zman', 'bavaBasraShas', 93));
+  final ledger2 = DayLedger.build(plan: plan, day: jan21, kinds: kinds(), log: manual, sefers: SeferIndex([bavaBasra(), sukkah()]), plans: PlanIndex([plan]));
+  eq('the row says recorded, not counted', ledger2.items.first.rows.first.state, LedgerState.recordedNotCounted);
+
+  final planMark = logWithSix().append(Mark(id: 'pm', seq: 1001, seferId: 'bavaBasraShas', unit: 93, day: jan21, kind: MarkKind.done, planId: 'zman'));
+  check('a plan mark does clear the plan', () => planMark.isDoneFor('zman', 'bavaBasraShas', 93));
+  // A row can be "done elsewhere" when the day being looked at is in the past: unit 93 was learned
+  // on the 21st, so on the 20th it is done, but not here.
+  final elsewhere = logWithSix().append(Mark(id: 'pe', seq: 1002, seferId: 'bavaBasraShas', unit: 93, day: jan21, kind: MarkKind.done, planId: 'zman'));
+  final ledger3 = DayLedger.build(plan: plan, day: jan21.addDays(-1), kinds: kinds(), log: elsewhere, sefers: SeferIndex([bavaBasra(), sukkah()]), plans: PlanIndex([plan]));
+  eq('a plan mark on another day is done elsewhere', ledger3.items.first.rows.first.state, LedgerState.doneElsewhere);
+
+  section('rate (unit-days)');
+  final twice = logWithSix().append(Mark(id: 'dup', seq: 1003, seferId: 'bavaBasraShas', unit: 87, day: jan04, kind: MarkKind.done, planId: 'zman'));
+  final standing = standingFor(
+    plan: plan,
+    log: twice,
+    sefers: SeferIndex([bavaBasra(), sukkah()]),
+    kinds: kinds(),
+    asOf: jan21,
+  );
+  eq('six unit-days, not seven', standing.unitDays, 6);
+  eq('total is the chain, reviews add none', standing.totalUnits, 106);
+  eq('done units', standing.doneUnits, 6);
+  check('a rate is reported', () => standing.ratePerDay != null);
+
+  section('preview (R12)');
+  final pv = preview(
+    plan: plan,
+    from: jan21,
+    log: logWithSix(),
+    kinds: kinds(),
+    sefers: SeferIndex([bavaBasra(), sukkah()]),
+    plans: PlanIndex([plan]),
+  );
+  check('horizon reaches the plan target',
+      () => pv.days.last.day >= Day.parse('2026-02-02'));
+  final d21 = pv.days.firstWhere((d) => d.day == jan21);
+  eq('21 Jan asks 2', d21.total, 2);
+  check('21 Jan is exact (rows only)', () => d21.exact);
+  final d24 = pv.days.firstWhere((d) => d.day == jan24);
+  eq('24 Jan asks the review set', d24.total, 6);
+  check('24 Jan is projected (a review contributed)', () => !d24.exact);
+
+  section('kinds (R15)');
+  eqSet('a day can carry a kind', kinds().of(jan21), {'k1'});
+  eqSet('a kind is a range', kinds().of(Day.parse('2026-02-01')), <String>{});
+  eqSet('collapse removes the assignments', kinds().withoutKind('k1').of(jan21), <String>{});
+  eq('without the kind the base row wins', askUnits(askDay(plan, 'i1', jan21, dk: kinds().withoutKind('k1'))), 4);
+
+  section('adjustments (R17)');
+  throws('an adjustment lasts one day', () => Row(id: 'adj', itemId: 'i1', when: const AnyDay(), op: RowOp.add, from: jan21, to: jan24, adjustment: true));
+  final adjust = Plan(
+    id: 'p5',
+    name: 'adjustment',
+    items: [Item(id: 'a', scope: const NodeScope(seferId: 'bavaBasraShas', startUnit: 1, endUnit: 10))],
+    rows: [
+      Row(id: 'a1', itemId: 'a', when: const AnyDay(), amount: const CountAmount(2), op: RowOp.set, from: Day.parse('2026-01-01')),
+      Row(id: 'a2', itemId: 'a', when: OnDate(jan21), amount: const CountAmount(1), op: RowOp.add, from: jan21, to: jan21, adjustment: true),
+    ],
+  );
+  eq('an adjustment adds on its day', askUnits(askDay(adjust, 'a', jan21)), 3);
+  eq('and only its day', askUnits(askDay(adjust, 'a', jan21.addDays(1))), 2);
+
+  section('spillover (R8, catch-up)');
+  final catchPlan = Plan(
+    id: 'catch',
+    name: 'catch',
+    spillover: Spillover.catchUp,
+    items: [Item(id: 'c', scope: const NodeScope(seferId: 'bavaBasraShas', startUnit: 1, endUnit: 40))],
+    rows: [Row(id: 'c1', itemId: 'c', when: const AnyDay(), amount: const CountAmount(4), op: RowOp.set, from: Day.parse('2026-01-01'))],
+  );
+  eq(
+    'two missed days roll into today',
+    askUnits(askDay(catchPlan, 'c', Day.parse('2026-01-03'), log: Log.empty, dk: const DayKinds())),
+    12,
+  );
+  eq(
+    'ignore keeps today at its own ask',
+    askUnits(askDay(withDate, 'a', jan21.addDays(-1))),
+    2,
+  );
+
+  section('health (R24)');
+  final orphan = Plan(
+    id: 'orphan',
+    name: 'orphan',
+    items: [Item(id: 'o', scope: const NodeScope(seferId: 'gone', startUnit: 1, endUnit: 5))],
+    rows: [Row(id: 'o1', itemId: 'o', when: const AnyDay(), amount: const CountAmount(1), op: RowOp.set, from: jan21)],
+  );
+  eq(
+    'a missing sefer covers nothing',
+    healthOf(plan: orphan, from: jan21, log: Log.empty, kinds: const DayKinds(), sefers: SeferIndex([bavaBasra()]), plans: PlanIndex([orphan])),
+    PlanHealth.coversNothing,
+  );
+  final silent = Plan(
+    id: 'silent',
+    name: 'silent',
+    items: [Item(id: 's', scope: const NodeScope(seferId: 'bavaBasraShas', startUnit: 1, endUnit: 10))],
+    rows: [Row(id: 's1', itemId: 's', when: const AnyDay(), amount: const CountAmount(0), op: RowOp.set, from: jan21)],
+  );
+  eq(
+    'a plan asking 0 for a month asks nothing',
+    healthOf(plan: silent, from: jan21, log: Log.empty, kinds: const DayKinds(), sefers: SeferIndex([bavaBasra()]), plans: PlanIndex([silent])),
+    PlanHealth.asksNothing,
+  );
+
+  section('the target is a check (R8)');
+  final st2 = standingFor(plan: plan, log: logWithSix(), sefers: SeferIndex([bavaBasra(), sukkah()]), kinds: kinds(), asOf: jan21);
+  check('a target yields the rate it would take', () => (st2.requiredPerDay ?? 0) > 0);
+  check('and a projection', () => st2.projectedFinish != null);
+  check('which is behind the target, as the data says', () => st2.onTrack == false);
+
+  section('templates (R23)');
+  final copy = plan.duplicate(newId: 'zman2', shiftDays: 365);
+  eq('a copy keeps its items', copy.items.length, plan.items.length);
+  eq('a copy shifts its dates', copy.rows.first.from, plan.rows.first.from.addDays(365));
+  eq('a copy re-keys its rows to its own items', copy.rows.first.itemId, copy.items.first.id);
+  final copyReview =
+      copy.items.where((i) => i.scope is ReviewScope).first.scope as ReviewScope;
+  eq('a copy reviews itself, not the original', copyReview.ofPlanId, 'zman2');
+
+  section('two plans, two books (R19)');
+  final pA = Plan(
+    id: 'a',
+    name: 'A',
+    items: [Item(id: 'ia', scope: const NodeScope(seferId: 'bavaBasraShas', startUnit: 1, endUnit: 5))],
+    rows: [Row(id: 'ra', itemId: 'ia', when: const AnyDay(), amount: const CountAmount(1), op: RowOp.set, from: jan21)],
+  );
+  final pB = pA.duplicate(newId: 'b');
+  eq('the copy is its own plan', pB.id, 'b');
+  final oneMath = Log([Mark(id: 'm1', seq: 1, seferId: 'bavaBasraShas', unit: 1, day: jan21, kind: MarkKind.done, planId: 'a')]);
+  check('a mark answers exactly one plan', () => oneMath.isDoneFor('a', 'bavaBasraShas', 1) && !oneMath.isDoneFor('b', 'bavaBasraShas', 1));
+
+  section('preview truncation (R12)');
+  final short = preview(
+    plan: plan,
+    from: jan21,
+    log: Log.empty,
+    kinds: kinds(),
+    sefers: SeferIndex([bavaBasra(), sukkah()]),
+    plans: PlanIndex([plan]),
+    cap: 5,
+  );
+  check('a capped preview says it was cut', () => short.truncated);
+
+  section('cycles (R7)');
+  final dafPlan = Plan(
+    id: 'dafYomi',
+    name: 'Daf Yomi',
+    items: [Item(id: 'dy', scope: const CycleScope(cycleId: 'dafYomi', seferId: 'berachosShas'))],
+    rows: [Row(id: 'd1', itemId: 'dy', when: const AnyDay(), amount: const CountAmount(2), op: RowOp.set, from: jan21)],
+  );
+  final cycleLog = Log([Mark(id: 'cm', seq: 1, seferId: 'berachosShas', unit: 17, day: jan21, kind: MarkKind.done, planId: 'dafYomi')]);
+  final cyc = DayLedger.build(
+    plan: dafPlan,
+    day: jan21,
+    kinds: const DayKinds(),
+    log: cycleLog,
+    sefers: SeferIndex([bavaBasra(), berachosShas()]),
+    plans: PlanIndex([dafPlan]),
+    cycleUnit: (id, d) => 17,
+  );
+  eq('a cycle asks a daf = two amudim', cyc.totalAsked, 2);
+  eq('and names the unit the calendar gave', cyc.items.first.rows.first.unit, 17);
+  eq('the mark clears it', cyc.items.first.rows.first.state, LedgerState.doneHere);
+
+  section('wrapping (R6)');
+  final wrap = Plan(
+    id: 'w',
+    name: 'wrap',
+    items: [Item(id: 'wi', scope: const NodeScope(seferId: 'sukkahShas', startUnit: 65, endUnit: 66, wraps: true))],
+    rows: [Row(id: 'w1', itemId: 'wi', when: const AnyDay(), amount: const CountAmount(3), op: RowOp.set, from: jan21)],
+  );
+  final wl = DayLedger.build(plan: wrap, day: jan21, kinds: const DayKinds(), log: Log.empty, sefers: SeferIndex([sukkah()]), plans: PlanIndex([wrap]));
+  eqList('a wrapping item asks the same units again', wl.items.first.rows.map((r) => r.unit).toList(), [65, 66, 65]);
+  eqList('and numbers the pass', wl.items.first.rows.map((r) => r.occurrence).toList(), [0, 0, 1]);
+
+  section('document (v2)');
+  final doc = Document(
+    kinds: kindTable(),
+    dayKinds: kinds(),
+    sefers: [bavaBasra(), sukkah(), berachosMishnayos()],
+    plans: [plan, withDate],
+    log: logWithSix(),
+  );
+  final round = DocumentCodec.decode(DocumentCodec.encode(doc));
+  eq('round trip keeps the version', round.version, Document.currentVersion);
+  eq('round trip keeps the plan', round.plans.first.name, 'Zman — Bava Basra');
+  eq('round trip keeps a mark', round.log.marks.length, 6);
+  eqSet('round trip keeps the kinds', round.dayKinds.of(jan21), {'k1'});
+  check('round trip is byte-stable',
+      () => DocumentCodec.encode(round) == DocumentCodec.encode(doc));
+  throws('a newer document is refused', () => Document.fromJson({'version': 99}));
+
+  stdout.writeln('\n$_checks checks, $_failures failed');
+  if (_failures != 0) exit(1);
+}
