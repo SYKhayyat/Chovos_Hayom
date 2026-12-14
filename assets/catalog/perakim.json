@@ -1,0 +1,384 @@
+{
+ "source": "Otzaria seforim.db, alt_toc_structure key=Chapters (Sefaria-derived). Each entry is the printed reference the perek starts at, as read from the book's own toc, not recalled.",
+ "unit": "printed daf and amud: '17b' is daf 17, second amud. Not a catalog unit index — the catalog counts dapim, and a perek that begins mid-daf has no daf of its own (see F12).",
+ "sefers": {
+  "berachosShas": [
+   "2a",
+   "13a",
+   "17b",
+   "26a",
+   "30b",
+   "35a",
+   "45a",
+   "51b",
+   "54a"
+  ],
+  "shabbosShas": [
+   "2a",
+   "20b",
+   "36b",
+   "47b",
+   "51b",
+   "57a",
+   "67b",
+   "76b",
+   "82a",
+   "90b",
+   "96a",
+   "102b",
+   "105a",
+   "107a",
+   "111b",
+   "115a",
+   "122b",
+   "126b",
+   "130a",
+   "137b",
+   "141b",
+   "143b",
+   "148a",
+   "153a"
+  ],
+  "eruvinShas": [
+   "2a",
+   "17b",
+   "26b",
+   "41b",
+   "52b",
+   "61b",
+   "76a",
+   "82a",
+   "89a",
+   "95a"
+  ],
+  "pesachimShas": [
+   "2a",
+   "21a",
+   "42a",
+   "50a",
+   "58a",
+   "65b",
+   "74a",
+   "87a",
+   "92b",
+   "99b"
+  ],
+  "yomaShas": [
+   "2a",
+   "22a",
+   "28a",
+   "39a",
+   "47a",
+   "62a",
+   "68b",
+   "73b"
+  ],
+  "sukkahShas": [
+   "2a",
+   "20b",
+   "29b",
+   "42b",
+   "50a"
+  ],
+  "beitzaShas": [
+   "2a",
+   "15b",
+   "23b",
+   "29b",
+   "35b"
+  ],
+  "roshHashanaShas": [
+   "2a",
+   "22a",
+   "25b",
+   "29b"
+  ],
+  "taanisShas": [
+   "2a",
+   "15a",
+   "18b",
+   "26a"
+  ],
+  "megillaShas": [
+   "2a",
+   "17a",
+   "21a",
+   "25b"
+  ],
+  "moedKatanShas": [
+   "2a",
+   "11b",
+   "13b"
+  ],
+  "chagigaShas": [
+   "2a",
+   "11b",
+   "20b"
+  ],
+  "yevamosShas": [
+   "2a",
+   "17a",
+   "26a",
+   "35b",
+   "50a",
+   "53b",
+   "66a",
+   "70a",
+   "84a",
+   "87b",
+   "97a",
+   "101a",
+   "107a",
+   "112b",
+   "114b",
+   "119a"
+  ],
+  "kesuvosShas": [
+   "2a",
+   "15b",
+   "29a",
+   "41b",
+   "54b",
+   "65b",
+   "70a",
+   "78a",
+   "83a",
+   "90a",
+   "95b",
+   "101b",
+   "104b"
+  ],
+  "nedarimShas": [
+   "2a",
+   "13b",
+   "20b",
+   "32b",
+   "45b",
+   "49a",
+   "54a",
+   "60a",
+   "64a",
+   "66b",
+   "79a"
+  ],
+  "nazirShas": [
+   "2a",
+   "9a",
+   "16a",
+   "20b",
+   "30b",
+   "34a",
+   "47a",
+   "57a",
+   "61a"
+  ],
+  "sotahShas": [
+   "2a",
+   "14a",
+   "19a",
+   "23b",
+   "27b",
+   "31a",
+   "32a",
+   "42a",
+   "44b"
+  ],
+  "gittinShas": [
+   "2a",
+   "15a",
+   "24a",
+   "32a",
+   "48b",
+   "62b",
+   "67b",
+   "77a",
+   "82a"
+  ],
+  "kiddushinShas": [
+   "2a",
+   "41a",
+   "58b",
+   "69a"
+  ],
+  "bavaKamaShas": [
+   "2a",
+   "17a",
+   "27a",
+   "36a",
+   "46a",
+   "55b",
+   "62b",
+   "83b",
+   "93b",
+   "111b"
+  ],
+  "bavaMetziaShas": [
+   "2a",
+   "21a",
+   "33b",
+   "44a",
+   "60b",
+   "75b",
+   "83a",
+   "94a",
+   "103a",
+   "116b"
+  ],
+  "bavaBasraShas": [
+   "2a",
+   "17a",
+   "28a",
+   "61a",
+   "73a",
+   "92a",
+   "102b",
+   "108a",
+   "139b",
+   "160a"
+  ],
+  "sanhedrinShas": [
+   "2a",
+   "18a",
+   "23a",
+   "32a",
+   "40a",
+   "42b",
+   "49b",
+   "68b",
+   "75a",
+   "84b",
+   "90a"
+  ],
+  "makkosShas": [
+   "2a",
+   "7a",
+   "13a"
+  ],
+  "shevuosShas": [
+   "2a",
+   "14a",
+   "19b",
+   "30a",
+   "36b",
+   "38b",
+   "44b",
+   "49a"
+  ],
+  "avodahZarahShas": [
+   "2a",
+   "22a",
+   "40b",
+   "49b",
+   "62a"
+  ],
+  "horayosShas": [
+   "2a",
+   "6b",
+   "9b"
+  ],
+  "zevachimShas": [
+   "2a",
+   "15b",
+   "31b",
+   "36b",
+   "47a",
+   "58a",
+   "66a",
+   "70b",
+   "83a",
+   "89a",
+   "92a",
+   "98b",
+   "106a",
+   "112a"
+  ],
+  "menachosShas": [
+   "2a",
+   "13a",
+   "17a",
+   "38a",
+   "52b",
+   "63b",
+   "72b",
+   "76b",
+   "83b",
+   "87a",
+   "94a",
+   "100b",
+   "104b"
+  ],
+  "chullinShas": [
+   "2a",
+   "27a",
+   "42a",
+   "68a",
+   "78a",
+   "83b",
+   "89b",
+   "103b",
+   "117b",
+   "130a",
+   "135a",
+   "138b"
+  ],
+  "bechorosShas": [
+   "2a",
+   "13a",
+   "19b",
+   "26b",
+   "31a",
+   "37a",
+   "43a",
+   "46a",
+   "53a"
+  ],
+  "erchinShas": [
+   "2a",
+   "7b",
+   "13b",
+   "17a",
+   "19a",
+   "21b",
+   "24a",
+   "27a",
+   "29b"
+  ],
+  "temurahShas": [
+   "2a",
+   "14a",
+   "17b",
+   "21b",
+   "24b",
+   "28a",
+   "31a"
+  ],
+  "kerisosShas": [
+   "2a",
+   "8b",
+   "11b",
+   "17a",
+   "20b",
+   "23b"
+  ],
+  "meilahShas": [
+   "2a",
+   "8a",
+   "10b",
+   "15a",
+   "18a",
+   "20a"
+  ],
+  "niddahShas": [
+   "2a",
+   "13a",
+   "21a",
+   "31b",
+   "40a",
+   "48a",
+   "54b",
+   "57b",
+   "59b",
+   "64b"
+  ]
+ }
+}

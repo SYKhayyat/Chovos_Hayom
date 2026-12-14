@@ -24,14 +24,12 @@ void check(String name, bool Function() body) {
   }
 }
 
-void eq(String name, Object? actual, Object? expected) => check(
-      '$name == $expected',
-      () {
-        final same = actual == expected;
-        if (!same) stderr.writeln('    got: $actual');
-        return same;
-      },
-    );
+void eq(String name, Object? actual, Object? expected) =>
+    check('$name == $expected', () {
+      final same = actual == expected;
+      if (!same) stderr.writeln('    got: $actual');
+      return same;
+    });
 
 void main() {
   final dir = Directory.systemTemp.createTempSync('chv-check');
@@ -68,27 +66,53 @@ void main() {
   // ----------------------------------------------------------------- sefers
   eq(
     'a sefer is added',
-    run('sefer add bavaBasraShas "Bava Basra" --units 176 --unit amud --group perek:1,2,18,30,44,58,76,92,108,130,154'),
+    run(
+      'sefer add bavaBasraShas "Bava Basra" --units 176 --unit amud --group perek:1,2,18,30,44,58,76,92,108,130,154',
+    ),
     0,
   );
   eq('a sefer lists with its groups', run('sefer ls'), 0);
   check('the perek map is counted', () => said().contains('11 perek'));
-  eq('the same sefer twice is refused', run('sefer add bavaBasraShas "Bava Basra" --units 176'), 1);
+  eq(
+    'the same sefer twice is refused',
+    run('sefer add bavaBasraShas "Bava Basra" --units 176'),
+    1,
+  );
 
   // ------------------------------------------------------------------ plans
   eq(
     'a plan is created',
-    run('plan new zman "Zman" --sefer bavaBasraShas --units 93-126 --per-day 2 --spill catch-up'),
+    run(
+      'plan new zman "Zman" --sefer bavaBasraShas --units 93-126 --per-day 2 --spill catch-up',
+    ),
     0,
   );
-  eq('the same plan id twice is refused', run('plan new zman "Zman" --sefer bavaBasraShas --units 93-94'), 1);
-  eq('a plan for a missing sefer is a usage error', run('plan new x "X" --sefer nope --units 1-2'), 2);
+  eq(
+    'the same plan id twice is refused',
+    run('plan new zman "Zman" --sefer bavaBasraShas --units 93-94'),
+    1,
+  );
+  eq(
+    'a plan for a missing sefer is a usage error',
+    run('plan new x "X" --sefer nope --units 1-2'),
+    2,
+  );
   eq('today asks two units', run('today'), 0);
-  check('and names them as dapim', () => said().contains('48a') || said().contains('47a'));
-  check('with the rule that decided it', () => run('today --why') == 0 && said().contains('rule: r1'));
+  check(
+    'and names them as dapim',
+    () => said().contains('48a') || said().contains('47a'),
+  );
+  check(
+    'with the rule that decided it',
+    () => run('today --why') == 0 && said().contains('rule: r1'),
+  );
 
   // ------------------------------------------------------------------ marks
-  eq('a mark is recorded', run('mark bavaBasraShas 93 --plan zman --min 12'), 0);
+  eq(
+    'a mark is recorded',
+    run('mark bavaBasraShas 93 --plan zman --min 12'),
+    0,
+  );
   eq('today after the mark', run('today'), 0);
   check('shows one done', () => said().contains('[x]'));
   check('and stops asking the unit again', () => !said().contains('47a  '));
@@ -99,7 +123,11 @@ void main() {
   check('and nothing reads as done', () => !said().contains('[x]'));
 
   eq('outside the sefer is refused', run('mark bavaBasraShas 900'), 2);
-  eq('a future day is refused', run('mark bavaBasraShas 93 --date 2030-01-01'), 2);
+  eq(
+    'a future day is refused',
+    run('mark bavaBasraShas 93 --date 2030-01-01'),
+    2,
+  );
 
   // a mark with no plan counts everywhere and for no plan (R2)
   eq('a grid mark', run('mark bavaBasraShas 93'), 0);
@@ -109,22 +137,32 @@ void main() {
   // ------------------------------------------------------------- projection
   eq('preview', run('plan preview zman --days 4'), 0);
   check('a catch-up plan stays flat when the ask is met', () {
-    final totals = RegExp(r'^\S+ \d{4}-\d\d-\d\d\s+\w{3}\s+(\d+)', multiLine: true)
-        .allMatches(said())
-        .map((m) => int.parse(m.group(1)!))
-        .toList();
+    final totals = RegExp(
+      r'^\S+ \d{4}-\d\d-\d\d\s+\w{3}\s+(\d+)',
+      multiLine: true,
+    ).allMatches(said()).map((m) => int.parse(m.group(1)!)).toList();
     return totals.isNotEmpty && totals.every((t) => t == totals.first);
   });
 
   // ------------------------------------------------------------------ kinds
-  eq('a kind is marked', run('kind mark bein-hazmanim 2026-01-18..2026-01-25'), 0);
+  eq(
+    'a kind is marked',
+    run('kind mark bein-hazmanim 2026-01-18..2026-01-25'),
+    0,
+  );
   eq('kinds list', run('kind ls'), 0);
   check('the kind is there', () => said().contains('bein-hazmanim'));
   eq('today shows the kind', run('today'), 0);
   check('on the day line', () => said().contains('(bein-hazmanim)'));
 
   // ----------------------------------------------------------------- review
-  eq('a plan with a review window', run('plan new chazara "Chazara" --sefer bavaBasraShas --units 1-9 --per-day 1 --review zman@1,30'), 0);
+  eq(
+    'a plan with a review window',
+    run(
+      'plan new chazara "Chazara" --sefer bavaBasraShas --units 1-9 --per-day 1 --review zman@1,30',
+    ),
+    0,
+  );
   eq('due lists nothing the day it was made', run('due --days 1'), 0);
   eq('due a month out', run('due --days 40', today: '2026-02-25'), 0);
   check('finds work to review', () => said().contains('to review'));
@@ -135,8 +173,11 @@ void main() {
   check('the export exists', () => written.existsSync());
   check('and reads back as the same document', () {
     final a = DocumentCodec.decode(written.readAsStringSync());
-    final b = DocumentCodec.decode(DocumentCodec.encode(Document.fromJson(jsonOf(profile))));
-    return a.plans.length == b.plans.length && a.log.marks.length == b.log.marks.length;
+    final b = DocumentCodec.decode(
+      DocumentCodec.encode(Document.fromJson(jsonOf(profile))),
+    );
+    return a.plans.length == b.plans.length &&
+        a.log.marks.length == b.log.marks.length;
   });
 
   final backup = File('${dir.path}/app-backup.json')
@@ -153,12 +194,20 @@ void main() {
 }
 ''');
   eq('import-app reads a backup', run('import-app ${backup.path}'), 0);
-  check('it reports what it imported', () => said().contains('imported 2 marks'));
-  check('and warns about inventing a sefer', () => warned().contains('invented a sefer'));
+  check(
+    'it reports what it imported',
+    () => said().contains('imported 2 marks'),
+  );
+  check(
+    'and warns about inventing a sefer',
+    () => warned().contains('invented a sefer'),
+  );
   eq('imported marks are in the log', run('plan ls'), 0);
   check('a mark with no plan is not counted for one', () {
     final doc = DocumentCodec.decode(File(profile).readAsStringSync());
-    return doc.log.marks.any((m) => m.planId == null && m.seferId == 'bavaBasraShas');
+    return doc.log.marks.any(
+      (m) => m.planId == null && m.seferId == 'bavaBasraShas',
+    );
   });
 
   // ---------------------------------------------------------------- catalog
@@ -176,14 +225,54 @@ void main() {
   check('a daf leaf becomes amudim', () {
     final doc = DocumentCodec.decode(File(profile).readAsStringSync());
     final berachos = doc.seferIndex['berachosShas'];
-    return berachos != null && berachos.unitCount == 126 && berachos.unitName == 'amud';
+    return berachos != null &&
+        berachos.unitCount == 126 &&
+        berachos.unitName == 'amud';
   });
   check('a perek leaf stays perakim', () {
     final doc = DocumentCodec.decode(File(profile).readAsStringSync());
     return doc.seferIndex['berachos']?.unitName == 'perek';
   });
+  check('with no perakim.json, the import says what is missing', () {
+    return said().contains('no perakim.json');
+  });
   eq('importing again adds nothing', run('catalog import ${catalog.path}'), 0);
   check('the second run says so', () => said().contains('added 0'));
+
+  // The perek map is editorial data, so it travels in a sibling file — in **printed** refs, since
+  // a perek can begin on the second amud of a daf and the catalog counts dapim. Imported here for
+  // the same Berachos leaf, with the nine starts a Gemara has.
+  File('${dir.path}/perakim.json').writeAsStringSync('''
+{"sefers": {"berachosShas": ["2a", "13a", "17b", "26a", "30b", "35a", "45a", "51b", "54a"]}}
+''');
+  final fresh = '${dir.path}${Platform.pathSeparator}second.json';
+  final cli2 = Cli(
+    say: out.add,
+    warn: err.add,
+    today: '2026-01-21',
+    profile: fresh,
+  );
+  out.clear();
+  check('a fresh profile imports the catalog', () {
+    cli2.run(Opts.parse(['init']));
+    return cli2.run(Opts.parse(['catalog', 'import', catalog.path])) == 0;
+  });
+  check('and counts the sefers that know their perakim', () {
+    return said().contains('1 sefers know their perakim');
+  });
+  check('the map lands in amudim, perek by perek', () {
+    final doc = DocumentCodec.decode(File(fresh).readAsStringSync());
+    final berachos = doc.seferIndex['berachosShas']!;
+    return berachos.groupingName == 'perek' && berachos.grouping!.count == 9;
+  });
+  eq('the first perek runs to amud 22 — so 22 units of it remain', () {
+    final doc = DocumentCodec.decode(File(fresh).readAsStringSync());
+    return doc.seferIndex['berachosShas']!.boundaryRemaining('perek', 1);
+  }(), 22);
+  eq('and from the second amud of perek two, eight remain', () {
+    final doc = DocumentCodec.decode(File(fresh).readAsStringSync());
+    return doc.seferIndex['berachosShas']!.boundaryRemaining('perek', 24);
+  }(), 8);
 
   // ------------------------------------------------------------------ errors
   eq('an unknown command exits 2', run('frobnicate'), 2);

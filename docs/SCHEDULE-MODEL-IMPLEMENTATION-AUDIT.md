@@ -13,8 +13,9 @@ replayed vectors), `dart analyze --fatal-infos` is clean, and every ruling in th
 in code. Two things are *not* done, and neither is a code problem: the **catalog data** the unit maps
 need, and **adoption by the app** — F1 and F2, the honest ceiling on this branch.
 
-The findings that are left are all one of those two: `F2` (no `perekStarts`), the `F15` remainder in
-the editor, and whatever the app has yet to adopt. Everything else — `F3`–`F14`, `F16`–`F24` — is
+The findings that are left are all one of those two: `F2`'s **Yerushalmi** half (the Bavli maps now
+exist, `assets/catalog/perakim.json`), the `F15` remainder in the editor, and whatever the app has yet
+to adopt. Everything else — `F3`–`F14`, `F16`–`F24` — is
 closed, and four of those (`F21`–`F24`) are closed *because* the conformance vectors were written:
 the artefact found the defects that the runner alone had never asked about.
 
@@ -81,17 +82,42 @@ Still open from these steps: the write doors (`today_screen`, `cycles_screen`) d
 plan id (`F14`), the grid and the tree still write `null`, and the pickers have not adopted the
 package's units (`R18`).
 
-### F2 — The unit maps have no data (High, **half closed**)
+### F2 — The unit maps have no data (High, **closed for the Bavli**)
 
 `UnitMap`, the bigger-half rule and `boundaryRemaining` are implemented and tested against a fixture.
 
-`chv catalog import assets/catalog/catalog.json` now reads the app's own 268 leaves into sefers, and
+`chv catalog import assets/catalog/catalog.json` reads the app's own 268 leaves into sefers, and
 derives the primary unit the catalog lacks: **76 Bavli and Yerushalmi leaves get two amudim per daf**
 (Berachos 63 dapim → 126 amudim), 178 perakim leaves keep perakim, 14 siman leaves keep simanim.
 
-Still open: **where each perek begins, in amudim.** The catalog carries the count, not the map, so an
-imported `berachosYerushalmi` is 116 amudim with no perek boundaries. That is editorial (`L9`) and is
-left absent on purpose — an even split would put the wrong perek on the wrong amud and be believed.
+**The map itself now exists**, for **36 of the 40 Shas masechtos, 306 perakim**, in
+`assets/catalog/perakim.json`. It is not recalled or derived — `tool/extract_perakim.py` reads it out of
+a local Otzaria library (`seforim.db`, whose `alt_toc_structure(key='Chapters')` carries the same
+per-book table of contents Sefaria's export has, and whose line refs are printed references like
+`ברכות, יג., טז`). `chv catalog import` picks the file up from beside the catalog and answers "a perek
+a day" for those sefers; `test/data/perakim_test.dart` pins the shape, the absences, and Berachos' nine
+perakim written out by hand from a printed Gemara.
+
+**The refs are `daf + amud`, not daf numbers, and that is the whole subtlety**: 127 of the 306 perakim
+begin on the *second* amud of a daf, and the bundled catalog counts dapim — a daf-space map would move
+a third of the boundaries an amud early and be believed. Storing `17b` keeps the fact, and the CLI
+converts into amud indices where the sefer is amud-indexed (`R18`). The extractor's own first run had
+this wrong (it read the amud marker off the line number field and produced `17a`), which is what the
+hand-written Berachos assertion exists to catch.
+
+**Four are absent, each for a stated reason**, because an absent map is a sefer that cannot be asked
+for "a perek a day" and a guessed one is a wrong answer:
+
+* `Shekalim`, `Kinnim`, `Middos` — the library has no Bavli base book for them; the cycle takes
+  Shekalim from Yerushalmi and the other two from Mishnayos, so their pagination is the cycle's, not
+  the Bavli's.
+* `Tamid` — the library's book starts at daf 25 and the catalog starts the sefer at 26 (the shared
+  Kodashim run, `F19`), so its perakim do not land in the catalog's own units.
+
+Still open: **the Yerushalmi maps.** `F19`'s sibling question — a Vilna-amud Yerushalmi leaf needs the
+same treatment from the same source, and the library does have those books (`תלמוד ירושלמי ...`), but
+their perakim are Mishnaic chapters over Vilna amudim, which is the bigger-half rule `R18` describes
+and has not been exercised on real data yet. That is the next piece, not a missing decision.
 
 ### F3 — A review resolved its amount before asking whether it ran (Medium, fixed)
 
