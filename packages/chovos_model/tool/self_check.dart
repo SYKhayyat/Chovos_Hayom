@@ -238,6 +238,26 @@ void main() {
   throws('a map past the count', () => UnitMap(const [1, 200]).validate(126));
   throws('a daf from a perek-only sefer', () => berachosMishnayos().dafOf(1));
 
+  // **A sefer's `unitName` is the scheme its stored units are in** (`F12`), not a label over them. A
+  // daf-primary sefer answers its own unit and invents no conversion; converting the bundled Shas to
+  // amudim would re-interpret every mark already written against it, which is why the scheme lives on
+  // the sefer and `dafOf` only ever widens a *finer* primary to a coarser word.
+  final bavliDapim = Sefer(
+    id: 'berachos-daf',
+    name: 'Berachos',
+    unitName: 'daf',
+    unitCount: 63,
+  );
+  eq('a daf-primary sefer is its own daf', bavliDapim.dafOf(24), 24);
+  eq('and one daf is one unit of it', bavliDapim.primaryRangeOfDaf(24), (
+    24,
+    24,
+  ));
+  throws(
+    'a perek-only sefer has no daf to show',
+    () => berachosMishnayos().primaryRangeOfDaf(3),
+  );
+
   section('ask (R3, R4, R14, R15, R25)');
   final plan = zmanPlan();
   eq(

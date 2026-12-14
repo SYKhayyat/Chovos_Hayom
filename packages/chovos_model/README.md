@@ -9,7 +9,7 @@ invented; every number the UI shows is a fold over those.
 ```bash
 dart pub get
 dart analyze --fatal-infos
-dart run tool/self_check.dart      # 117 checks, no test package needed
+dart run tool/self_check.dart      # 120 checks, no test package needed
 dart run tool/conformance.dart     # the 18 vectors alone, with names
 ```
 

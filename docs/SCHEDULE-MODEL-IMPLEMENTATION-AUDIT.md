@@ -186,10 +186,30 @@ scope, so the cost stays with the marks rather than with the sefer.
 Pinned by four model conformance checks and two app checks (`test/domain/recompute_test.dart`, "a tick
 taken back").
 
-### F12 — The display scheme is absent (Low, out of scope)
+### F12 — The display scheme is absent (Low, **closed as a decision**)
 
-R18's "show me dapim" is a presentation choice; the package deals in primary units only. The app must
-carry the preference and convert — `Sefer.dafOf` and `primaryRangeOfDaf` are the conversion.
+R18's "show me dapim" is a presentation choice; the package deals in primary units only, and `Sefer`
+carries no *preference* — `dafOf` and `primaryRangeOfDaf` widen a unit for display, which is the whole
+conversion a scheme needs.
+
+**The trap is one line away, and it is worth the paragraph.** A sefer's `unitName` is not a label over
+its units: it is **the scheme the stored units are in**. The bundled Shas counts **dapim** today
+(`Berachos`, 63; `unitOffset: 2`), so `unitIndex == daf`. Making those sefers amud-primary — which is
+what R18 calls the finest unit for Bavli — would not be a display change at all: it would re-interpret
+every mark ever written against them (`amud 24` is not `daf 24`), and the log is never re-tagged. So:
+
+* **The scheme lives on the sefer, and old marks keep their meaning.** A sefer authored as amudim is
+  amud-primary from its first mark; changing an existing one is a data decision the product has not
+  taken, and `Sefer.fromJson` reads the scheme it is given.
+* **`dafOf`/`primaryRangeOfDaf` only widen.** They convert a *finer* primary to a coarser word (amud →
+  daf, exactly `2d-1`/`2d`), and **refuse** on a sefer whose primary is already coarser (a perek-only
+  sefer has no daf), which is the difference between a display word and an invented one.
+* **The preference has nothing to act on yet**, so it is not built: no screen shows a scheme the
+  catalog cannot produce, and a switch that changes no pixel is the "invisible mass" `§2` warns about.
+
+Pinned by three checks in `self_check` (`a daf-primary sefer is its own daf`, `one daf is one unit of
+it`, `a perek-only sefer has no daf to show`), so the rule is not an assumption about the bundled
+data.
 
 ### F13 — Conformance vectors are a runner, not a file (Low, **fixed**)
 
@@ -201,8 +221,8 @@ directory with nothing in it to judge a port by.
 **Both now, and neither alone.** Two vector files (`core.json`, `spillover.json`, 18 cases) are a
 document plus questions with hand-derived answers, replayed by `tool/conformance.dart`.
 `tool/self_check.dart` calls the same replay and folds it into its totals, so a vector that stops being
-run fails `self_check` — the failure mode every vector file eventually has. `self_check` is now **117
-checks** (99 + 18), and the format is in `test/conformance/README.md` with the six ops a port must
+run fails `self_check` — the failure mode every vector file eventually has. `self_check` is now **120
+checks** (102 + 18), and the format is in `test/conformance/README.md` with the six ops a port must
 implement.
 
 **The vectors paid for themselves in the same change**: writing them found four defects

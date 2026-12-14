@@ -343,6 +343,11 @@ mesechta — is a **derived grouping** over the fine ones, described by a bounda
 - **The display scheme is the user's language**, per profile or per plan: "show me dapim" renders amud
   87–88 as *daf 44*, and a ledger row reads "daf 45 · second amud". Truth is one number; the words are
   the user's.
+- **A sefer's `unitName` is its scheme, and changing it is not a display change.** The units already
+  stored are in that unit; switching a sefer from dapim to amudim re-interprets every mark written
+  against it, and the log is never re-tagged (`F12`). So the scheme is fixed when the sefer is
+  authored, `dafOf` only *widens* a finer primary to a coarser word, and it refuses on a sefer whose
+  primary is already coarser.
 
 *Why (audit `S2`):* the model has been saying "daf" wherever it means "unit". The catalog's leaves are
 `berachosShas` 63 dapim, `berachos` 9 perakim, `berachosYerushalmi` 58 perakim, `berachosRambam` 11 —
