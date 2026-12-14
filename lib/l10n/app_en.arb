@@ -609,6 +609,7 @@
   "calculatorModeByDate": "By date",
   "calculatorAmountPerDay": "Amount per day",
   "calculatorAmountShabbos": "Amount on Shabbos (optional)",
+  "calculatorAmountShabbosHelper": "0 means nothing on Shabbos — a rest day is pushed out, not counted as work",
   "calculatorCycleAmounts": "Cycle amounts (comma-separated, one per day)",
   "calculatorCycleAmountsHelper": "e.g. “5, 5, 5, 5, 5, 0, 10” is a 7-day cycle",
   "calculatorCycleDay": "Which cycle-day is today?",

@@ -303,6 +303,7 @@
   "calculatorModeByDate": "לפי תאריך",
   "calculatorAmountPerDay": "כמות ליום",
   "calculatorAmountShabbos": "כמות בשבת (רשות)",
+  "calculatorAmountShabbosHelper": "0 פירושו כלום בשבת — יום מנוחה נדחה ולא נחשב לעבודה",
   "calculatorCycleAmounts": "כמויות המחזור (מופרדות בפסיק, אחת לכל יום)",
   "calculatorCycleAmountsHelper": "לדוגמה ״5, 5, 5, 5, 5, 0, 10״ הוא מחזור של 7 ימים",
   "calculatorCycleDay": "באיזה יום במחזור אתה היום?",

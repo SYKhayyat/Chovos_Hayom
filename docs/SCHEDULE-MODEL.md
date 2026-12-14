@@ -710,8 +710,16 @@ Each step ships alone and is verifiable on its own; nothing depends on a step af
    than zero, so a plan nobody has started is not reported as behind.
    **`slide` unblocked:** `Spillover.slidFinish` now computes where a slid plan ends — over open days,
    not calendar ones, which is the only thing that ever separated `slide` from `catchUp` (`F10`).
-   **Not done:** the calculator surface (`R8`'s "the calculator is a scratchpad"), and showing a
-   slid finish on a screen.
+   **The calculator is the model's face:** its rate boxes are a plan in miniature —
+   `CalculatorDraft` builds a base amount plus one weekday row for Saturday, and the date comes
+   from `PlanSchedule.projectedFinishDay` walking those rows, the same walk the calendar and the
+   plan screens use. The Shabbos-aware formula that used to sit in `Predictor` is deleted: it was the
+   third arithmetic for one question, and the three disagreed by a day at the edges. **Two modes
+   still are not the model's, and both say why:** a *cycle*'s amount depends on the day's position
+   in the cycle, which no `WhenRow` kind can say until step 8 gives it a form; and *By date* keeps
+   `Predictor.requiredPerDay` because the **goal line** one button below reports the same figure and
+   the same fraction — moving that answer onto the model means moving goals in the same breath.
+   **Not done:** showing a slid finish on a screen.
 6. **Units** in the catalog (`R18`, `R25`) — one scheme per node (its finest pagination), the daf map
    (arithmetic, no table), the `perekStarts` arrays, and the display scheme. The editor takes dapim and
    stores amudim; a boundary amount reads the same map. **This is the biggest data job in the plan and

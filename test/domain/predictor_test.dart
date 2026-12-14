@@ -86,34 +86,6 @@ void main() {
     });
   });
 
-  group('Predictor (Shabbos-aware)', () {
-    test('equal weekday/Shabbos amounts reduce to a flat pace', () {
-      final from = Day.of(DateTime(2026, 1, 1));
-      // 10 units at 2/day -> 5 learning days -> finishes on day index 4.
-      expect(
-        Predictor.finishDateWithShabbos(
-          remaining: 10,
-          weekdayAmount: 2,
-          shabbosAmount: 2,
-          from: from,
-        ),
-        Day.of(DateTime(2026, 1, 5)),
-      );
-    });
-
-    test('returns null when nothing is ever learned', () {
-      expect(
-        Predictor.finishDateWithShabbos(
-          remaining: 10,
-          weekdayAmount: 0,
-          shabbosAmount: 0,
-          from: Day.of(DateTime(2026, 1, 1)),
-        ),
-        isNull,
-      );
-    });
-  });
-
   group('Predictor (custom cycle)', () {
     final from = Day.of(DateTime(2026, 1, 1));
 
@@ -286,10 +258,11 @@ void main() {
       );
     });
 
-    test('the flat, Shabbos-aware and cycle forms agree about "never"', () {
-      // Three methods, one question. They used to answer it three ways: the flat
-      // form had no horizon at all and would project the year 3027, the Shabbos
-      // form gave up at 50,000 days and the cycle form at 200,000.
+    test('the flat and cycle forms agree about "never"', () {
+      // Two methods, one question. They used to answer it two ways: the flat form
+      // had no horizon at all and would project the year 3027 while the cycle form
+      // gave up at 200,000 days. (There was a third, Shabbos-aware form; it is a
+      // row read by the model now, and its own "never" is the model's horizon.)
       const remaining = 12092;
       const tooSlow = 0.05;
       expect(
@@ -305,29 +278,7 @@ void main() {
         ),
         isNull,
       );
-      expect(
-        Predictor.finishDateWithShabbos(
-          remaining: remaining,
-          weekdayAmount: tooSlow,
-          shabbosAmount: tooSlow,
-          from: from,
-        ),
-        isNull,
-      );
     });
 
-    test('a Shabbos cycle is aligned to the day it starts on', () {
-      // 1 January 2026 is a Thursday, so day 2 of the walk is the Shabbos. With
-      // nothing learned on weekdays, the finish can only land on a Saturday.
-      final date = Predictor.finishDateWithShabbos(
-        remaining: 3,
-        weekdayAmount: 0,
-        shabbosAmount: 3,
-        from: from,
-      );
-
-      expect(date, Day.of(DateTime(2026, 1, 3)));
-      expect(date!.weekday, DateTime.saturday);
-    });
   });
 }

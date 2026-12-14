@@ -186,6 +186,46 @@ void main() {
       expect(find.textContaining('You will finish on'), findsOneWidget);
     });
 
+    testWidgets('a rest day on Shabbos pushes the date it projects', (
+      tester,
+    ) async {
+      // The two rate boxes are a plan's base amount and a row about Saturday, so
+      // the answer comes from walking days — not from dividing. That is what makes
+      // this assertion possible at all: a rest day costs a day of work, and a
+      // divisor would never notice.
+      await tester.pumpWidget(
+        section(
+          const CalculatorSection(),
+          memoryRepository(),
+          now: DateTime(2026, 1, 1, 12),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      /// The "about N days" figure in the answer card.
+      int projectedDays() {
+        final text = tester
+            .widgetList<Text>(find.textContaining('You will finish on'))
+            .first
+            .data!;
+        return int.parse(
+          RegExp(r'about (\d+) days').firstMatch(text)!.group(1)!,
+        );
+      }
+
+      final flat = projectedDays();
+      // The second box is the Shabbos amount; 0 is a real answer — rest.
+      await tester.enterText(find.byType(TextField).at(1), '0');
+      await tester.pumpAndSettle();
+
+      final resting = projectedDays();
+      expect(
+        resting,
+        greaterThan(flat),
+        reason: 'the Saturdays it now rests on have to be made up somewhere',
+      );
+    });
+
     testWidgets(
       '"By date" keeps its answer as a goal, and says it already has',
       (tester) async {

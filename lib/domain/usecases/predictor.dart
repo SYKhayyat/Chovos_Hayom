@@ -49,9 +49,13 @@ class Predictor {
   /// Projected finish date at a flat [perDay] pace.
   ///
   /// [from] counts as the first learning day — the same convention as
-  /// [finishDateWithCycle] and [finishDateWithShabbos] — so a flat pace and an
-  /// equivalent length-1 cycle predict the *same* date (they previously differed
-  /// by a day, giving the Calculator and Dashboard two answers for one pace).
+  /// [finishDateWithCycle] — so a flat pace and an equivalent length-1 cycle
+  /// predict the *same* date (they previously differed by a day, giving the
+  /// Calculator and Dashboard two answers for one pace).
+  ///
+  /// The Shabbos-aware form that used to sit beside this one is gone: a
+  /// different amount on Saturday is a row now (`CalculatorDraft`), read and
+  /// walked by the model rather than by a third copy of this arithmetic.
   static Day? finishDate({
     required int remaining,
     required double perDay,
@@ -78,33 +82,6 @@ class Predictor {
     final days = target.difference(from);
     if (days < 0) return double.infinity;
     return remaining / (days + 1);
-  }
-
-  /// Weekday/Shabbos-aware finish date: [weekdayAmount] on Sun–Fri,
-  /// [shabbosAmount] on Shabbos (Saturday), starting on [from] (the first
-  /// learning day).
-  ///
-  /// This *is* a 7-day cycle, so it is one — built aligned to [from]'s weekday
-  /// and handed to [finishDateWithCycle]. It used to be a second day-by-day walk
-  /// with its own cap and its own off-by-one risk; two implementations of one
-  /// calculation is how they came to disagree about when a pace never finishes.
-  static Day? finishDateWithShabbos({
-    required int remaining,
-    required double weekdayAmount,
-    required double shabbosAmount,
-    required Day from,
-  }) {
-    return finishDateWithCycle(
-      remaining: remaining,
-      amounts: [
-        for (var i = 0; i < 7; i++)
-          (from + i).weekday == DateTime.saturday
-              ? shabbosAmount
-              : weekdayAmount,
-      ],
-      startIndex: 0,
-      from: from,
-    );
   }
 
   /// Finish date under a repeating [amounts] cycle of any length, where

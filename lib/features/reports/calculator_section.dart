@@ -10,6 +10,7 @@ import '../../core/day.dart';
 import '../../core/parse.dart';
 import '../../core/breakpoints.dart';
 import '../../domain/entities/progress_node.dart';
+import '../../domain/usecases/calculator_draft.dart';
 import '../../domain/usecases/predictor.dart';
 import '../../l10n/generated/app_localizations.dart';
 import '../common/guarded.dart';
@@ -182,6 +183,9 @@ class _CalculatorSectionState extends ConsumerState<CalculatorSection>
           TextField(
             controller: _dailyCtrl,
             keyboardType: TextInputType.number,
+            // The model's amounts are whole units — a daf, a perek, a siman
+            // (`R25`) — so the box that feeds it does not take a fraction it
+            // would have to round silently.
             decoration: InputDecoration(labelText: l10n.calculatorAmountPerDay),
             onChanged: (_) => setState(() {}),
           ),
@@ -191,6 +195,7 @@ class _CalculatorSectionState extends ConsumerState<CalculatorSection>
             keyboardType: TextInputType.number,
             decoration: InputDecoration(
               labelText: l10n.calculatorAmountShabbos,
+              helperText: l10n.calculatorAmountShabbosHelper,
             ),
             onChanged: (_) => setState(() {}),
           ),
@@ -244,6 +249,23 @@ class _CalculatorSectionState extends ConsumerState<CalculatorSection>
     }
   }
 
+  /// The pace the rate boxes describe, or null while they do not describe one.
+  ///
+  /// **A half-typed box is a normal state, not an error.** This readout recomputes
+  /// on every keystroke, so "5" on the way to "50" must not flash a warning; it
+  /// must simply not have an answer yet, and the caller says which box to fill.
+  CalculatorDraft? _draft() {
+    final perDay = positiveInt(_dailyCtrl.text);
+    if (perDay == null) return null;
+    final raw = _shabbosCtrl.text.trim();
+    if (raw.isEmpty) return CalculatorDraft(perDay: perDay);
+    // `0` is a real answer here — "nothing on Shabbos" — so this reads a
+    // non-negative integer rather than the positive one used for the base.
+    final shabbos = nonNegativeInt(raw);
+    if (shabbos == null) return null;
+    return CalculatorDraft(perDay: perDay, shabbos: shabbos);
+  }
+
   String _compute(
     AppLocalizations l10n,
     ProgressNode selected,
@@ -256,23 +278,20 @@ class _CalculatorSectionState extends ConsumerState<CalculatorSection>
 
     switch (_mode) {
       case _CalcMode.rate:
-        final daily = double.tryParse(_dailyCtrl.text.trim()) ?? 0;
-        if (daily <= 0) return l10n.calculatorEnterDailyAmount;
-        final shabbos = double.tryParse(_shabbosCtrl.text.trim());
-        final date = shabbos == null
-            ? Predictor.finishDateWithCycle(
-                remaining: remaining,
-                amounts: [daily],
-                startIndex: 0,
-                from: today,
-              )
-            : Predictor.finishDateWithShabbos(
-                remaining: remaining,
-                weekdayAmount: daily,
-                shabbosAmount: shabbos,
-                from: today,
-              );
-        return _finishText(l10n, date, mode, today);
+        // **The model's question, not the calculator's own arithmetic** (`R8`).
+        // These two boxes are a plan's base amount and a row speaking about
+        // Saturday; the date they produce comes from walking those rows day by
+        // day, which is what the calendar and the plan screens do too. The old
+        // path had a flat-pace formula and a Shabbos-aware one, and the two
+        // disagreed by a day at the edges.
+        final draft = _draft();
+        if (draft == null) return l10n.calculatorEnterDailyAmount;
+        return _finishText(
+          l10n,
+          draft.finishFor(remaining: remaining, from: today),
+          mode,
+          today,
+        );
 
       case _CalcMode.cycle:
         final amounts = _cycleCtrl.text
@@ -284,6 +303,11 @@ class _CalculatorSectionState extends ConsumerState<CalculatorSection>
         // recomputes on every keystroke, so a half-typed box is a normal state
         // and not an error to report.
         final startDay = positiveInt(_cycleStartCtrl.text) ?? 1;
+        // **The one mode that is not the model's, and the reason is a row kind
+        // that does not exist yet.** A cycle's amount depends on the day's
+        // position in the cycle, so a five-day cycle drifts across the week and
+        // cannot be written as weekday or date rows until step 8 gives it a form.
+        // See [CalculatorDraft] — the other two modes go through it.
         final date = Predictor.finishDateWithCycle(
           remaining: remaining,
           amounts: amounts,
@@ -295,6 +319,14 @@ class _CalculatorSectionState extends ConsumerState<CalculatorSection>
             l10n.calculatorCycleLength(amounts.length);
 
       case _CalcMode.target:
+        // **Deliberately still [Predictor]'s arithmetic, and it is the goal line
+        // that keeps it here.** *Save as goal* sits one button below this answer
+        // and the goal line then reports the same quantity; a test asserts the two
+        // are the same number rather than two spellings of it. The goal is its own
+        // object (`R22`'s neighbour), so moving this answer onto the model means
+        // moving the goal line in the same breath — which is that step's work, not
+        // this one's. Reporting a whole-unit rate here while the goal said a
+        // fractional one would be exactly the disagreement the test exists for.
         final rate = Predictor.requiredPerDay(
           remaining: remaining,
           from: today,
