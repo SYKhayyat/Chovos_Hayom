@@ -11,8 +11,10 @@ import '../../core/daf_yomi.dart';
 import '../../core/bar_actions.dart';
 import '../../core/breakpoints.dart';
 import '../../l10n/generated/app_localizations.dart';
+import '../../core/day.dart';
 import '../common/guarded.dart';
 import '../common/naming.dart';
+import '../common/unit_tick.dart';
 import '../common/node_picker.dart';
 
 /// Learning cycles: what each of your cycles calls for today, with one tap to
@@ -308,12 +310,19 @@ class _UnitRow extends ConsumerWidget {
               // failed write was reported to the user as a success. The guard
               // awaits it, and the message is now the *consequence* of the write
               // rather than something shown alongside it.
-              onPressed: () => guarded(
+              //
+              // **The write itself is [tickUnit]** (step 3), the same statement
+              // the day sheet and the Today list make. A cycle is not a plan, so
+              // the mark carries **no plan id** — a claim about the learner must
+              // not count towards a plan — and the day is the clock's, because a
+              // cycle row has no date of its own to belong to.
+              onPressed: () => tickUnit(
                 context,
                 ref,
-                () => ref
-                    .read(loggingServiceProvider)
-                    .markDone(node.id, day.unit),
+                nodeId: node.id,
+                unitIndex: day.unit,
+                day: Day.of(ref.read(clockProvider)()),
+                to: true,
                 what: l10n.whatLogging(title),
                 success: l10n.cycleLogged(title),
               ),

@@ -1,6 +1,8 @@
 import 'package:chovos_hayom/application/providers.dart';
 import 'package:chovos_hayom/application/stats.dart';
 import 'package:chovos_hayom/core/daf_yomi.dart';
+import 'package:chovos_hayom/core/day.dart';
+import 'package:chovos_hayom/domain/entities/enums.dart';
 import 'package:chovos_hayom/core/preferences.dart';
 import 'package:chovos_hayom/domain/repositories/progress_repository.dart';
 import 'package:chovos_hayom/features/cycles/cycles_screen.dart';
@@ -117,6 +119,40 @@ void main() {
     // the heading and the line below it were the same string rendered twice.
     expect(find.text('שבת · דף $daf'), findsOneWidget);
     expect(find.text('Shabbos · daf $daf'), findsNothing);
+  });
+
+  testWidgets('logging a cycle unit writes a mark that belongs to no plan', (
+    tester,
+  ) async {
+    // `R2` + step 3: the cycles screen makes **the same statement** as the day
+    // sheet and the Today list — one write path — and the difference it keeps is
+    // the plan id: a cycle is not a plan, so its mark counts for the learner and
+    // for no plan. The day is the clock's, because a cycle row has no date of
+    // its own to belong to.
+    final repo = memoryRepository();
+    await tester.pumpWidget(screen(locale: const Locale('en'), repo: repo));
+    await tester.pumpAndSettle();
+
+    // The log button's icon, not `byType(FilledButton)`: `FilledButton.icon`
+    // builds a private subclass, and `byType` matches the runtime type exactly.
+    final log = find.byIcon(Icons.check);
+    await tester.ensureVisible(log);
+    await tester.pumpAndSettle();
+    await tester.tap(log);
+    await tester.pumpAndSettle();
+
+    final events = await repo.getEvents('default');
+    expect(events, hasLength(1));
+    final mark = events.single;
+    expect(mark.action, EventAction.done);
+    expect(mark.nodeId, 'shas.moed.shabbos');
+    expect(mark.unitIndex, daf);
+    expect(mark.planId, isNull, reason: 'a cycle is not a plan');
+    expect(
+      Day.of(mark.occurredAt),
+      Day.of(date),
+      reason: 'the tick belongs to the day it was made on',
+    );
   });
 
   testWidgets(

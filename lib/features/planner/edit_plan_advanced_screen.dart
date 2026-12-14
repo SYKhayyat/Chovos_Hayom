@@ -384,6 +384,8 @@ class _AdvancedFormState extends ConsumerState<_AdvancedForm> {
     if (typed == null) return;
     final windows = _windowList(typed);
     if (windows == null) return;
+    final ofPlanId = await _pickReviewSource();
+    if (ofPlanId == null) return;
     setState(() {
       _items = [
         ..._items,
@@ -393,7 +395,7 @@ class _AdvancedFormState extends ConsumerState<_AdvancedForm> {
         // loop.
         PlanItem.review(
           id: const Uuid().v4(),
-          ofPlanId: widget.plan.id,
+          ofPlanId: ofPlanId,
           windows: windows,
         ),
       ];
@@ -415,6 +417,46 @@ class _AdvancedFormState extends ConsumerState<_AdvancedForm> {
       out.add(n);
     }
     return out;
+  }
+
+  /// Which plan the new step goes over.
+  ///
+  /// **Its own plan is the default and the common case**, and it is the only one
+  /// that exists for a user with a single plan — who is most users — so the
+  /// picker does not open at all when there is nothing else to choose. The other
+  /// plans are listed because `R20` allows them and `R5` makes them safe: a
+  /// review reads marks, never asks, so two plans cannot review each other into
+  /// a loop.
+  Future<String?> _pickReviewSource() async {
+    final l10n = AppLocalizations.of(context);
+    final others = [
+      for (final p in ref.read(plansConfigProvider).plans)
+        if (p.id != widget.plan.id) p,
+    ];
+    if (others.isEmpty) return widget.plan.id;
+
+    return showDialog<String>(
+      context: context,
+      // Not a catalog picker: the list is the user's *plans*, which is not a
+      // tree and has no qualifier, indent or unit count to inherit.
+      builder: (dialogContext) => SimpleDialog( // node-picker: ok — plans
+
+        title: Text(l10n.plansReviewSourceTitle),
+        children: [
+          SimpleDialogOption(
+            key: const ValueKey('review-source-self'),
+            onPressed: () => Navigator.pop(dialogContext, widget.plan.id),
+            child: Text(l10n.plansReviewThisPlan),
+          ),
+          for (final p in others)
+            SimpleDialogOption(
+              key: ValueKey('review-source-${p.id}'),
+              onPressed: () => Navigator.pop(dialogContext, p.id),
+              child: Text(p.name),
+            ),
+        ],
+      ),
+    );
   }
 
   @override
@@ -1173,7 +1215,7 @@ class _AdvancedFormState extends ConsumerState<_AdvancedForm> {
       ),
       subtitle: item.isReview
           ? Text(
-              l10n.plansReviewAtLeast(item.windows.join(', ')),
+              _reviewSubtitle(l10n, item),
               style: Theme.of(context).textTheme.bodySmall,
             )
           : _rangeSubtitle(l10n, item),
@@ -1204,6 +1246,23 @@ class _AdvancedFormState extends ConsumerState<_AdvancedForm> {
         ],
       ),
     );
+  }
+
+  /// What a review step's line says: its windows, and whose work they are.
+  ///
+  /// **Whose work only when it is not this plan's.** "Reviews this plan" printed
+  /// on the plan's own screen is a sentence that says nothing, and the default
+  /// case is the one most plans are in.
+  String _reviewSubtitle(AppLocalizations l10n, PlanItem item) {
+    final windows = l10n.plansReviewAtLeast(item.windows.join(', '));
+    if (item.reviewOf == widget.plan.id) return windows;
+    final source = ref
+        .read(plansConfigProvider)
+        .plans
+        .where((p) => p.id == item.reviewOf)
+        .firstOrNull;
+    if (source == null) return windows;
+    return '${l10n.plansReviewOfPlan(source.name)} · $windows';
   }
 
   /// One line saying what the range currently is, so it is visible without

@@ -1,5 +1,6 @@
 import 'package:chovos_hayom/application/providers.dart';
 import 'package:chovos_hayom/features/unit_grid/unit_grid_screen.dart';
+import 'package:chovos_hayom/domain/entities/enums.dart';
 import 'package:chovos_hayom/domain/repositories/progress_repository.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -58,6 +59,28 @@ void main() {
     // Offset 2, three units: 2, 3, 4 — and nothing beyond.
     expect(find.text('4'), findsOneWidget);
     expect(find.text('5'), findsNothing);
+  });
+
+  testWidgets('tapping a cell makes the same mark as the day sheet', (
+    tester,
+  ) async {
+    // Step 3: one statement, four surfaces. The grid's difference is what it
+    // *omits*, and both omissions are rules rather than accidents — the day is
+    // the clock's (a cell has no day of its own) and the plan is nobody's (R2:
+    // a claim about the learner counts towards no plan).
+    final repo = memoryRepository();
+    await tester.pumpWidget(grid(repo));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('2'));
+    await tester.pumpAndSettle();
+
+    final marks = await repo.getEvents('default');
+    expect(marks, hasLength(1));
+    expect(marks.single.action, EventAction.done);
+    expect(marks.single.nodeId, 'shas.moed.shabbos');
+    expect(marks.single.unitIndex, 2);
+    expect(marks.single.planId, isNull);
   });
 
   testWidgets(

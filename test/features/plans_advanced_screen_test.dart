@@ -910,6 +910,43 @@ void main() {
       expect(config().plans.single.items, isEmpty);
     });
 
+    testWidgets('and it can be pointed at another plan', (tester) async {
+      // `R20` allows it and `R5` makes it safe: a review reads marks, never asks,
+      // so two plans cannot review each other into a loop.
+      await prefs.setString(
+        PrefKeys.scoped('default', PrefKeys.plans),
+        jsonEncode(
+          PlansConfig(
+            plans: [
+              seed(),
+              const LearningPlan(
+                id: 'other',
+                name: 'Navi',
+                unitsPerDay: 2,
+                assignments: [PlanAssignment(id: 'a', rule: DailyRule())],
+              ),
+            ],
+          ).toJson(),
+        ),
+      );
+      await pump(tester);
+      await scrollAndTap(
+        tester,
+        find.byKey(const ValueKey('add-review-step')),
+      );
+      await tester.enterText(find.byType(TextField).last, '7, 30');
+      await tester.pumpAndSettle();
+      await scrollAndTap(tester, find.widgetWithText(FilledButton, 'Save'));
+
+      // With more than one plan to choose from, the step asks which.
+      await scrollAndTap(tester, find.byKey(const ValueKey('review-source-other')));
+      await scrollAndTap(tester, find.text('Save'));
+
+      final edited = config().plans.firstWhere((p) => p.id == 'p');
+      expect(edited.items.single.reviewOf, 'other');
+      expect(config().plans, hasLength(2), reason: 'the other plan is untouched');
+    });
+
     testWidgets('a review step has no range controls', (tester) async {
       // Its bounds are derived every day; a range field would invite a bound
       // the plan cannot honour.

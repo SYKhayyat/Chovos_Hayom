@@ -15,6 +15,7 @@ import '../common/goal_status.dart';
 import '../common/guarded.dart';
 import '../common/missing_item.dart';
 import '../common/naming.dart';
+import '../common/unit_tick.dart';
 import 'bulk_actions_sheet.dart';
 import 'log_unit_sheet.dart';
 import 'mefarshim_config_sheet.dart';
@@ -192,14 +193,19 @@ class _UnitGrid extends ConsumerWidget {
               await showUnitLayersSheet(context, ref, node: node, unit: unit);
               return;
             }
-            final logger = ref.read(loggingServiceProvider);
             final heading = nodeAndUnit(l10n, node, unit);
-            await guarded(
+            // **The shared statement** (step 3), with the two things the grid
+            // alone has to say: the day is today's, because a cell has no day
+            // of its own, and the mark carries **no plan** — a grid tick is a
+            // claim about the learner, and `R2` says it must count towards no
+            // plan and take nothing back from one.
+            await tickUnit(
               context,
               ref,
-              () => isDone
-                  ? logger.markUndone(node.id, unit)
-                  : logger.markDone(node.id, unit),
+              nodeId: node.id,
+              unitIndex: unit,
+              day: Day.of(ref.read(clockProvider)()),
+              to: !isDone,
               what: isDone
                   ? l10n.whatUnmarking(heading)
                   : l10n.whatMarkingLearned(heading),
@@ -217,7 +223,6 @@ class _UnitGrid extends ConsumerWidget {
     int unit,
     bool isDone,
   ) async {
-    final logger = ref.read(loggingServiceProvider);
     final l10n = AppLocalizations.of(context);
     final heading = nodeAndUnit(l10n, node, unit);
     await showModalBottomSheet<void>(
@@ -259,10 +264,13 @@ class _UnitGrid extends ConsumerWidget {
                 title: Text(l10n.cellMenuUnmark),
                 onTap: () {
                   Navigator.pop(sheetContext);
-                  guarded(
+                  tickUnit(
                     context,
                     ref,
-                    () => logger.markUndone(node.id, unit),
+                    nodeId: node.id,
+                    unitIndex: unit,
+                    day: Day.of(ref.read(clockProvider)()),
+                    to: false,
                     what: l10n.whatUnmarking(heading),
                   );
                 },
@@ -273,10 +281,13 @@ class _UnitGrid extends ConsumerWidget {
                 title: Text(l10n.cellMenuMarkLearned),
                 onTap: () {
                   Navigator.pop(sheetContext);
-                  guarded(
+                  tickUnit(
                     context,
                     ref,
-                    () => logger.markDone(node.id, unit),
+                    nodeId: node.id,
+                    unitIndex: unit,
+                    day: Day.of(ref.read(clockProvider)()),
+                    to: true,
                     what: l10n.whatMarkingLearned(heading),
                   );
                 },

@@ -1398,7 +1398,13 @@
   "plansReviewWindowsHelp": "How many days back to look. 7, 30 reviews anything this plan last touched at least a week ago, and anything at least a month old. A review you skip is still owed tomorrow.",
   "plansReviewWindowsLabel": "Days back",
   "plansReviewWindowsInvalid": "Use day counts, like 7, 30.",
+  "plansReviewSourceTitle": "Which plan's work should this step go over?",
+  "plansReviewThisPlan": "This plan's own work",
+  "plansReviewOfPlan": "Reviews {plan}",
   "plansReviewAtLeast": "Anything at least {days} days old",
+  "@plansReviewOfPlan": {
+    "placeholders": { "plan": { "type": "String" } }
+  },
   "@plansReviewAtLeast": {
     "placeholders": { "days": { "type": "String" } }
   }

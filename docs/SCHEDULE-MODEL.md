@@ -674,7 +674,21 @@ Each step ships alone and is verifiable on its own; nothing depends on a step af
    plan's id (the day sheet already has it); the grid and the tree stay `null`. Then the day sheet
    gains the "recorded, not counted for this plan" state, and `LogFold` gains a by-plan index so the
    rate reads marks instead of coverage. Plus the creation choice in `R2a` ("start from daf 41").
-3. **One tick widget** — Today, day sheet, grid and cycles adopt it. **Partly done:** `features/common/unit_tick.dart` holds `tickUnit`, the one statement (unit, day, on whose behalf), and the day sheet and Today screen call it. Grid and cycles still write through the logger directly.
+3. **One tick widget** — Today, day sheet, grid and cycles adopt it. **Done, with one deliberate
+   exception.** `features/common/unit_tick.dart` holds `tickUnit`, the one statement (unit, day, on
+   whose behalf, which pass), and the day sheet, the Today list and the cycles screen all call it —
+   a cycle's mark carrying **no plan id**, because a cycle is not a plan and a claim about the
+   learner must not count towards one (`R2`).
+   **The grid adopts it for whole units and not for mefarshim.** A grid cell's tap and its long-press
+   menu are the same statement as the day sheet's — unit, today, on nobody's behalf — so they call
+   `tickUnit` and gain the explicit day they used to leave to "now". What stays in
+   `unit_layers_sheet.dart` is a **different statement**: it ticks one optional commentary at a time
+   (`layers:`), and a unit is learned when its required set is complete. Teaching `tickUnit` a second
+   subject to save nothing would have been the wrong trade.
+   **One whole-unit write is deliberately left alone:** `unit_details_sheet.dart` un-marks after
+   closing itself, and `tickUnit` reports through the caller's context — a defunct context is the
+   kind of failure that shows up as a missing message rather than an error. It is named here so the
+   exception is a decision rather than an oversight.
 4. **Rows per item, with `from`/`to`** (`R16`) — replace per-plan `weekdayAmounts`/`dateAmounts`/
    `PlanOverride` with dated item rows, and add the one-day adjustment (`R17`). All of it is
    preferences JSON, so no rows on disk change. **Done, with one deliberate exception.**
