@@ -1391,5 +1391,15 @@
   "dayTypeMarkRangeHelp": "Every day from the first date to the second.",
   "dayTypeRangeFrom": "First day",
   "dayTypeRangeTo": "Last day",
-  "dayTypeRangeReversed": "The last day is before the first — nothing was marked."
+  "dayTypeRangeReversed": "The last day is before the first — nothing was marked.",
+  "plansReviewAdd": "Add a review step",
+  "plansReviewStep": "Review",
+  "plansReviewWindowsTitle": "What to review",
+  "plansReviewWindowsHelp": "How many days back to look. 7, 30 reviews anything this plan last touched at least a week ago, and anything at least a month old. A review you skip is still owed tomorrow.",
+  "plansReviewWindowsLabel": "Days back",
+  "plansReviewWindowsInvalid": "Use day counts, like 7, 30.",
+  "plansReviewAtLeast": "Anything at least {days} days old",
+  "@plansReviewAtLeast": {
+    "placeholders": { "days": { "type": "String" } }
+  }
 }

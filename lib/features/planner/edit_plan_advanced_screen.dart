@@ -360,6 +360,63 @@ class _AdvancedFormState extends ConsumerState<_AdvancedForm> {
     });
   }
 
+  /// Adds a **review step** (`R20`): a step that covers no sefer and has no
+  /// amount — it asks for whatever this plan last touched long enough ago.
+  ///
+  /// The windows are typed as a list rather than picked from presets because the
+  /// spacing is the user's to choose (`R16`): "7, 30" and "3, 10, 30" are both
+  /// real answers, and a preset menu would be the app deciding how often a person
+  /// forgets.
+  Future<void> _addReview() async {
+    final l10n = AppLocalizations.of(context);
+    final typed = await promptForText(
+      context,
+      title: l10n.plansReviewWindowsTitle,
+      body: l10n.plansReviewWindowsHelp,
+      label: l10n.plansReviewWindowsLabel,
+      initialValue: '7, 30',
+      confirmLabel: l10n.plansSave,
+      cancelLabel: l10n.plansCancel,
+      validate: (v) => _windowList(v) == null
+          ? l10n.plansReviewWindowsInvalid
+          : null,
+    );
+    if (typed == null) return;
+    final windows = _windowList(typed);
+    if (windows == null) return;
+    setState(() {
+      _items = [
+        ..._items,
+        // The plan reviews **itself**, which is the only case a user can create
+        // without a second object to point at, and the one `R5` makes safe: a
+        // review reads marks, never asks, so a plan cannot review itself into a
+        // loop.
+        PlanItem.review(
+          id: const Uuid().v4(),
+          ofPlanId: widget.plan.id,
+          windows: windows,
+        ),
+      ];
+    });
+  }
+
+  /// "7, 30" or "7 30" or "7,30" as a list of days, or null when it is not one.
+  ///
+  /// **Null rather than a partial list.** A typed "7, x" that quietly became
+  /// `[7]` is a review the user believes happens monthly and does not; the
+  /// prompt stays open instead.
+  static List<int>? _windowList(String raw) {
+    final parts = raw.split(RegExp(r'[,\s]+')).where((p) => p.isNotEmpty);
+    if (parts.isEmpty) return null;
+    final out = <int>[];
+    for (final part in parts) {
+      final n = positiveInt(part);
+      if (n == null) return null;
+      out.add(n);
+    }
+    return out;
+  }
+
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
@@ -527,12 +584,26 @@ class _AdvancedFormState extends ConsumerState<_AdvancedForm> {
           ],
           Align(
             alignment: Alignment.centerLeft,
-            child: TextButton.icon(
-              icon: const Icon(Icons.add),
-              label: Text(l10n.plansSequenceAdd),
-              // Disabled rather than silently inert: a button that does nothing
-              // on tap is the defect this replaced.
-              onPressed: catalog == null ? null : () => _addItem(catalog),
+            child: Wrap(
+              spacing: 8,
+              children: [
+                TextButton.icon(
+                  key: const ValueKey('add-review-step'),
+                  icon: const Icon(Icons.replay),
+                  label: Text(l10n.plansReviewAdd),
+                  // No catalog needed: a review step covers no sefer, so it is
+                  // the one thing on this screen that can be added before the
+                  // catalog has loaded.
+                  onPressed: _addReview,
+                ),
+                TextButton.icon(
+                  icon: const Icon(Icons.add),
+                  label: Text(l10n.plansSequenceAdd),
+                  // Disabled rather than silently inert: a button that does
+                  // nothing on tap is the defect this replaced.
+                  onPressed: catalog == null ? null : () => _addItem(catalog),
+                ),
+              ],
             ),
           ),
           SwitchListTile(
@@ -1093,8 +1164,19 @@ class _AdvancedFormState extends ConsumerState<_AdvancedForm> {
         index: i,
         child: const Icon(Icons.drag_handle),
       ),
-      title: Text(node == null ? item.nodeId : nodeName(l10n, node)),
-      subtitle: _rangeSubtitle(l10n, item),
+      title: Text(
+        item.isReview
+            ? (item.label ?? l10n.plansReviewStep)
+            : node == null
+            ? item.nodeId
+            : nodeName(l10n, node),
+      ),
+      subtitle: item.isReview
+          ? Text(
+              l10n.plansReviewAtLeast(item.windows.join(', ')),
+              style: Theme.of(context).textTheme.bodySmall,
+            )
+          : _rangeSubtitle(l10n, item),
       trailing: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
@@ -1162,7 +1244,11 @@ class _AdvancedFormState extends ConsumerState<_AdvancedForm> {
           style: Theme.of(context).textTheme.bodySmall,
         ),
         const SizedBox(height: 8),
-        for (final item in _items) _rangeRow(l10n, item),
+        // A review step has no range to edit: it covers no sefer, and its
+        // bounds are derived every day from the log. Showing the controls would
+        // invite a bound that cannot be honoured.
+        for (final item in _items)
+          if (!item.isReview) _rangeRow(l10n, item),
       ],
     );
   }

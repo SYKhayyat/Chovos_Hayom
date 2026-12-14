@@ -151,6 +151,15 @@ class LogFold {
   Map<String, Map<int, DateTime>> touchedByPlan(String planId) =>
       touchedAtByPlan[planId] ?? const {};
 
+  /// Everything [planId] has ticked, as nodeId -> unit -> day -> passes.
+  ///
+  /// The ledger needs the whole map for one question: **a day's list is fixed**
+  /// (`R9`), so a unit whose only mark is today's must stay on it, and the
+  /// day-start due set no longer names it. "This plan ticked it today" is
+  /// written down here and nowhere else.
+  Map<String, Map<int, Map<Day, int>>> tickedByPlan(String planId) =>
+      doneCountByPlan[planId] ?? const {};
+
   /// How many passes of this unit [planId] counted on [day].
   int passesOnFor(String planId, String nodeId, int unitIndex, Day day) =>
       doneCountByPlan[planId]?[nodeId]?[unitIndex]?[day] ?? 0;

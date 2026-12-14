@@ -261,7 +261,7 @@ the doors stamped an id carries `null`** — so on the day it lands, every exist
 progress until the user adopts the work. That is `R2` read literally, it is what the plan accepts, and
 it is not something to discover in production.
 
-### F16 — "How much does the plan want today" has two answers (Medium, open)
+### F16 — "How much does the plan want today" has two answers (Medium, **narrowed**)
 
 `DayAmount.of(plan, …)` returns the plan's own table (a chain of four sefarim at "ten a day" is ten);
 `DayAmount.forPlan(plan, …)` sums the items (that same chain is forty). Both are documented as
@@ -276,6 +276,15 @@ day's amount by walking `PlanRange.rangesOf` in order, so a multi-item plan work
 sefer until its amount is met and never reaches the second. Splitting a day across items is what
 `forPlan` describes, and it is step 9's subject. Until then: one reading, `of`, everywhere a day's
 amount is counted.
+
+**Step 7 narrowed it, and showed which half is real.** A review step is the first item whose amount
+*is not the plan's rate*, so the ledger now has exactly one place where an item speaks for itself:
+`unitsFor` appends each review step's due set **after** the sefer work and outside the `amount`
+gate. That is composition by exception, and it is the right shape for a derived scope — a review is
+work over units the plan already covered, so it cannot be part of the plan's count of them. What it
+does **not** do is divide a day between two *sefer* items, which stays step 9's question and stays
+`of`'s answer today. `DayAmount.forItem` now returns 0 for a review step so no file can state an
+amount a derived scope does not have.
 
 ## Verification
 

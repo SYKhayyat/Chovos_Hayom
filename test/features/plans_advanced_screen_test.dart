@@ -854,4 +854,84 @@ void main() {
       );
     });
   });
+
+  group('a review step (R20)', () {
+    Future<void> addReview(WidgetTester tester, String windows) async {
+      await scrollAndTap(
+        tester,
+        find.byKey(const ValueKey('add-review-step')),
+      );
+      await tester.enterText(find.byType(TextField).last, windows);
+      await tester.pumpAndSettle();
+      await scrollAndTap(tester, find.widgetWithText(FilledButton, 'Save'));
+    }
+
+    testWidgets('typing the windows adds the step and saves it', (tester) async {
+      await put(seed());
+      await pump(tester);
+      await addReview(tester, '7, 30');
+
+      expect(find.text('Anything at least 7, 30 days old'), findsOneWidget);
+      await scrollAndTap(tester, find.text('Save'));
+
+      final step = config().plans.single.items.single;
+      expect(step.isReview, isTrue);
+      expect(step.windows, [7, 30]);
+      expect(
+        step.reviewOf,
+        'p',
+        reason: 'the plan reviews itself, which R5 makes safe',
+      );
+    });
+
+    testWidgets('and a space works as well as a comma', (tester) async {
+      await put(seed());
+      await pump(tester);
+      await addReview(tester, '7 30');
+      await scrollAndTap(tester, find.text('Save'));
+      expect(config().plans.single.items.single.windows, [7, 30]);
+    });
+
+    testWidgets('but a half-typed list keeps the prompt open', (tester) async {
+      // "7, x" becoming [7] would be a review the user believes happens monthly
+      // and does not.
+      await put(seed());
+      await pump(tester);
+      await scrollAndTap(
+        tester,
+        find.byKey(const ValueKey('add-review-step')),
+      );
+      await tester.enterText(find.byType(TextField).last, '7, x');
+      await tester.pumpAndSettle();
+      await scrollAndTap(tester, find.widgetWithText(FilledButton, 'Save'));
+
+      expect(find.text('Use day counts, like 7, 30.'), findsOneWidget);
+      await scrollAndTap(tester, find.text('Cancel'));
+      expect(config().plans.single.items, isEmpty);
+    });
+
+    testWidgets('a review step has no range controls', (tester) async {
+      // Its bounds are derived every day; a range field would invite a bound
+      // the plan cannot honour.
+      await put(
+        LearningPlan(
+          id: 'p',
+          name: 'Yoma',
+          unitsPerDay: 10,
+          assignments: const [PlanAssignment(id: 'a', rule: DailyRule())],
+          items: [
+            PlanItem.review(id: 'rev', ofPlanId: 'p', windows: const [7]),
+          ],
+        ),
+      );
+      await pump(tester);
+      expect(find.byKey(const ValueKey('add-review-step')), findsOneWidget);
+      expect(
+        find.text('Anything at least 7 days old'),
+        findsOneWidget,
+        reason: 'the step lists itself in the sequence',
+      );
+      expect(find.text('No end'), findsNothing);
+    });
+  });
 }

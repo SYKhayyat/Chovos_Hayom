@@ -5,6 +5,7 @@ import 'package:chovos_hayom/domain/entities/enums.dart';
 import 'package:chovos_hayom/domain/entities/learning_event.dart';
 import 'package:chovos_hayom/domain/usecases/day_ledger.dart';
 import 'package:chovos_hayom/domain/usecases/fold_log.dart';
+import 'package:chovos_hayom/domain/usecases/item_when.dart';
 import 'package:chovos_hayom/domain/usecases/learning_plan.dart';
 import 'package:chovos_hayom/domain/usecases/recurrence.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -28,6 +29,22 @@ LearningEvent done(
   nodeId: node,
   unitIndex: unit,
   action: EventAction.done,
+  occurredAt: day,
+  loggedAt: day,
+  planId: planId,
+);
+
+LearningEvent reviewed(
+  String node,
+  int unit,
+  DateTime day, {
+  String? planId = 'daf-yomi',
+}) => LearningEvent(
+  id: 'e${_seq++}',
+  profileId: 'p',
+  nodeId: node,
+  unitIndex: unit,
+  action: EventAction.reviewed,
   occurredAt: day,
   loggedAt: day,
   planId: planId,
@@ -257,6 +274,109 @@ void main() {
       );
       expect(ledgers, hasLength(1), reason: 'the day off has nothing to show');
       expect(ledgers.single.plan.id, 'daf-yomi');
+    });
+  });
+
+  group('a review step on the day', () {
+    // A plan that learns three a day and, beside it, goes over whatever this
+    // plan has not touched for a week.
+    LearningPlan withReview({List<int> windows = const [7]}) => LearningPlan(
+      id: 'daf-yomi',
+      name: 'Daf Yomi',
+      unitsPerDay: 3,
+      assignments: const [PlanAssignment(id: 'a', rule: DailyRule())],
+      items: [
+        const PlanItem(id: 'i1', nodeId: 'shabbos'),
+        PlanItem.review(id: 'rev', ofPlanId: 'daf-yomi', windows: windows),
+      ],
+      pacing: const AmountPerDay(3),
+    );
+    final tenDaysAgo = thursday.subtract(const Duration(days: 10));
+    List<LedgerUnit> ledger(List<LearningEvent> events) =>
+        DayLedger.unitsFor(withReview(), catalog, FoldLog.fold(events), day);
+
+    test('the due set is added after the sefer work, not counted in the rate',
+        () {
+      // Five dapim and a chazara is not six dapim: the review is derived work
+      // over what the plan already covered, so the rate stays three.
+      final units = ledger([done('shabbos', 2, tenDaysAgo)]);
+      expect(units, hasLength(4));
+      expect(units.take(3).map((u) => u.isReview), [false, false, false]);
+      final last = units.last;
+      expect(last.isReview, isTrue);
+      expect(last.unitIndex, 2);
+    });
+
+    test('a pass today keeps the row and shows it done', () {
+      // **The day's list is fixed** (`R9`): ticking a review must not delete the
+      // row. And it is the same mark as any other tick — the chazara pass on this
+      // plan — so there is no second write path and no separate write door.
+      final units = ledger([
+        done('shabbos', 2, tenDaysAgo),
+        done('shabbos', 2, thursday),
+      ]);
+      expect(units.last.isReview, isTrue);
+      expect(units.last.doneHere, isTrue);
+    });
+
+    test('a pass for another plan does not tick this one', () {
+      // `R2`: provenance is membership, and a review row is owed by *this* plan.
+      final units = ledger([
+        done('shabbos', 2, tenDaysAgo),
+        done('shabbos', 2, thursday, planId: 'other'),
+      ]);
+      expect(units.last.doneHere, isFalse);
+    });
+
+    test('a chazara recorded from the chazara screen is not owed here', () {
+      // A `reviewed` mark on the plan restarts its clock, so the unit leaves the
+      // due set — the work is on the page, recorded where it was done, and the
+      // day sheet does not ask for it a second time.
+      final units = ledger([
+        done('shabbos', 2, tenDaysAgo),
+        reviewed('shabbos', 2, thursday),
+      ]);
+      expect(units.where((u) => u.isReview), isEmpty);
+    });
+
+    test('no windows, no rows — the step has not said what it wants', () {
+      final units = DayLedger.unitsFor(
+        withReview(windows: const []),
+        catalog,
+        FoldLog.fold([done('shabbos', 2, tenDaysAgo)]),
+        day,
+      );
+      expect(units.where((u) => u.isReview), isEmpty);
+    });
+
+    test('and a day off for the step rests the chazara, not the sefer', () {
+      // The step's own rows speak for it; with none it takes the plan's day,
+      // with rows it takes its own — so a review can rest on a day the learning
+      // does not, and the other way round.
+      final resting = LearningPlan(
+        id: 'daf-yomi',
+        name: 'Daf Yomi',
+        unitsPerDay: 3,
+        assignments: const [PlanAssignment(id: 'a', rule: DailyRule())],
+        items: [
+          const PlanItem(id: 'i1', nodeId: 'shabbos'),
+          PlanItem.review(
+            id: 'rev',
+            ofPlanId: 'daf-yomi',
+            windows: const [7],
+            when: WhenTable.ofParts(dates: {day: 0}),
+          ),
+        ],
+        pacing: const AmountPerDay(3),
+      );
+      final units = DayLedger.unitsFor(
+        resting,
+        catalog,
+        FoldLog.fold([done('shabbos', 2, tenDaysAgo)]),
+        day,
+      );
+      expect(units, hasLength(3), reason: 'the sefer work carries on');
+      expect(units.where((u) => u.isReview), isEmpty);
     });
   });
 }

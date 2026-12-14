@@ -8,6 +8,8 @@ import 'fold_log.dart';
 import 'layer_roles.dart';
 import 'learning_plan.dart';
 import 'plan_run.dart';
+import 'recurrence.dart';
+import 'review_due.dart';
 
 /// One unit a day's ledger offers, and what the log says about it.
 ///
@@ -30,6 +32,7 @@ class LedgerUnit {
     this.doneToday = 0,
     this.occurrence = 0,
     this.recordedNotCounted = false,
+    this.isReview = false,
   });
 
   /// The leaf the unit belongs to.
@@ -85,6 +88,16 @@ class LedgerUnit {
   /// Always false for a plan-less ledger, where the question cannot arise.
   final bool recordedNotCounted;
 
+  /// **This row is a chazara, not a learn** (`R20`).
+  ///
+  /// It comes from a review step, so the tick that satisfies it writes a
+  /// `reviewed` mark for the plan rather than a `done` one — a review is its own
+  /// act, it restarts that plan's clock for the unit, and writing it as a learn
+  /// would double the plan's learning count and leave the unit in tomorrow's due
+  /// set. The row looks the same on screen and is a different statement in the
+  /// log.
+  final bool isReview;
+
   @override
   bool operator ==(Object other) =>
       other is LedgerUnit &&
@@ -95,7 +108,8 @@ class LedgerUnit {
       other.recordedNotCounted == recordedNotCounted &&
       other.doneCount == doneCount &&
       other.doneToday == doneToday &&
-      other.doneOn == doneOn;
+      other.doneOn == doneOn &&
+      other.isReview == isReview;
 
   @override
   int get hashCode => Object.hash(
@@ -107,12 +121,14 @@ class LedgerUnit {
     doneToday,
     doneOn,
     recordedNotCounted,
+    isReview,
   );
 
   @override
   String toString() =>
       'LedgerUnit($nodeId $unitIndex'
       '${occurrence == 0 ? '' : ' #$occurrence'}, '
+      '${isReview ? 'review, ' : ''}'
       'here: $doneHere, count: $doneCount, on: $doneOn)';
 }
 
@@ -157,14 +173,12 @@ class DayLedger {
     LayerRoles? layers,
     DayTypesOf dayTypes = noDayTypes,
   }) {
-    final amount = DayAmount.of(
-      plan,
-      dayInfoFor(day),
-      dayTypes: dayTypes(day),
-    );
+    final amount = DayAmount.of(plan, dayInfoFor(day), dayTypes: dayTypes(day));
     if (amount <= 0) return const [];
 
     final out = <LedgerUnit>[];
+    final info = dayInfoFor(day);
+    final types = dayTypes(day);
     // **Passes of each unit, not rows.** Two units on the same day are both
     // their first occurrence; only a unit coming round again is its second. The
     // row's own index would have made Daf Yomi's first three dapim read as three
@@ -185,8 +199,83 @@ class DayLedger {
         );
       }
     }
+    // **The review steps come after the sefer work**, and they are not counted
+    // against [amount]: a review is derived work over what the plan has already
+    // covered (`R21`), not part of the plan's rate. Adding it to the rate would
+    // make "five dapim and a chazara" ask for six dapim.
+    for (final item in plan.items) {
+      if (!item.isReview) continue;
+      if (!_reviewAsksOn(item, plan, info, types)) continue;
+      final due = ReviewDue.of(
+        planId: item.reviewOf!,
+        fold: fold,
+        day: day,
+        windows: item.windows,
+      );
+      final planId = item.reviewOf!;
+      final added = <(String, int)>{};
+      for (final unit in due) {
+        added.add((unit.nodeId, unit.unitIndex));
+        out.add(
+          _unit(
+            unit.nodeId,
+            unit.unitIndex,
+            fold,
+            day,
+            layers,
+            0,
+            planId: planId,
+            isReview: true,
+          ),
+        );
+      }
+      // **A review ticked today stays on the list.** The due set is what was
+      // owed this morning, so today's own pass has already taken the unit out of
+      // it — and a day's list that shrinks as you work is the one thing `R9`
+      // forbids. The add-back is exactly "this plan ticked it today", never
+      // "this unit changed today", so a fresh learn of something not due cannot
+      // slip in: it would have to be in the due set already.
+      fold.tickedByPlan(planId).forEach((nodeId, byUnit) {
+        byUnit.forEach((unit, byDay) {
+          if ((byDay[day] ?? 0) <= 0) return;
+          if (!added.add((nodeId, unit))) return;
+          out.add(
+            _unit(
+              nodeId,
+              unit,
+              fold,
+              day,
+              layers,
+              0,
+              planId: planId,
+              isReview: true,
+            ),
+          );
+        });
+      });
+    }
     return out;
   }
+
+  /// Whether a review step asks on this day.
+  ///
+  /// A review step has no rate, so the plan's own amount cannot speak for it —
+  /// but a *day off* still can: a step with rows asks only when its own rows say
+  /// so, and a step with no rows asks whenever the plan asks anything at all.
+  ///
+  /// **The fallback is 0, not the plan's rate.** With rows, the table is the
+  /// whole statement, so `when: dateAmount(Shabbos) = 0` rests the chazara while
+  /// the sefer work carries on. Taking the plan's rate as the base would make a
+  /// step that names one day a week ask on all seven.
+  static bool _reviewAsksOn(
+    PlanItem item,
+    LearningPlan plan,
+    DayInfo info,
+    Set<String> dayTypes,
+  ) => item.when.rows.isEmpty
+      ? DayAmount.of(plan, info, dayTypes: dayTypes) > 0
+      : item.when.amountFor(info.day, dayTypes, fallback: 0) > 0;
+
 
   /// One range's units, **round again** when it [wraps] and the day's amount is
   /// not yet met.
@@ -263,6 +352,7 @@ class DayLedger {
     LayerRoles? layers,
     int occurrence, {
     String? planId,
+    bool isReview = false,
   }) {
     final required = layers?.requiredFor(nodeId) ?? {mainLayerId};
     final learned = required.every(fold.completedLayers(nodeId, unit).contains);
@@ -287,6 +377,7 @@ class DayLedger {
         nodeId: nodeId,
         unitIndex: unit,
         occurrence: occurrence,
+        isReview: isReview,
         doneHere: learned && todayForPlan > occurrence,
         doneCount: learned ? passesForPlan : 0,
         doneToday: learned ? todayForPlan : 0,
@@ -301,6 +392,7 @@ class DayLedger {
       nodeId: nodeId,
       unitIndex: unit,
       occurrence: occurrence,
+      isReview: isReview,
       doneHere: learned && passesToday > occurrence,
       doneCount: learned ? fold.doneCount(nodeId, unit) : 0,
       doneToday: learned ? passesToday : 0,

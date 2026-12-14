@@ -725,7 +725,18 @@ Each step ships alone and is verifiable on its own; nothing depends on a step af
    (arithmetic, no table), the `perekStarts` arrays, and the display scheme. The editor takes dapim and
    stores amudim; a boundary amount reads the same map. **This is the biggest data job in the plan and
    the only one that needs an editor's eyes rather than a programmer's.**
-7. **Review items with windows** (`R20`, `R21`).
+7. **Review items with windows** (`R20`, `R21`). **Done, and it is a scope rather than the
+   scheduler it replaced.** `PlanItem.review` names a plan to review and the window sizes to review it
+   by; `ReviewDue.of` reads the plan's own marks and answers what is due, oldest first.
+   `LogFold.touchedAtByPlan` is the index it reads — *last touched, learning or reviewing* — kept
+   beside `doneAtByPlan` because the two answer different questions and a review must restart the
+   first without moving the second. Windows are a **minimum age**, never a band: a review you skipped
+   is still owed tomorrow. The ledger appends a review step's due set after the sefer work and does
+   not count it in the plan's rate, so "five dapim and a chazara" stays five; and a review ticked
+   today stays on the list (`R9`), because the day-start due set no longer names it.
+   **What the deleted scheduler had and this does not:** any stored next-review date, any policy
+   about how long until next time, and any state that could go stale. The windows are on the step and
+   readable on the screen.
 8. **Cycles → built-in plans** (Daf Yomi first), with the import mapping in `L8`; **goals → query**,
    then delete the map, the evaluator and the tab; delete the screens and routes.
 9. Re-baseline the coverage floors and add the conformance vectors.
