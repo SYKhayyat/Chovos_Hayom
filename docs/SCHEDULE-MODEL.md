@@ -759,13 +759,17 @@ Each step ships alone and is verifiable on its own; nothing depends on a step af
    scope, and pretending otherwise in a table would have been a schedule wearing a table's clothes.
 8. **Cycles → built-in plans** (Daf Yomi first), with the import mapping in `L8`; **goals → query**,
    then delete the map, the evaluator and the tab; delete the screens and routes.
-   **Daf Yomi is blocked on data, and measured.** The plan shape is ready in one line — one item over
-   the whole Bavli, `wrapsRange`, `any → 2`, start unit from the cycle's position that day — but the
-   catalog is not the cycle: 37 leaves against the cycle's 38 (`Shekalim`, 22 dapim, is absent), its
-   order puts `Rosh Hashana` before `Yoma` where the cycle puts it after `Beitza`, and its leaves sum
-   to 2684 against 2711. A built-in plan on that data is wrong by a known amount on a known day, which
-   is the failure this redesign exists to prevent, so it waits for a verified table (F19). The rest of
-   step 8 — goals → a query — does not touch it.
+   **The data it needs is now in the catalog.** This half was blocked, and measurably so: the catalog
+   carried 37 Shas leaves against the cycle's 40, `Shekalim` was absent, its order put `Rosh Hashana`
+   before `Yoma`, and the leaves summed to 2684 against 2711. `assets/catalog/catalog.json` now holds
+   the published cycle — 40 leaves in cycle order, 2,711 dapim, `Kinnim` and `Middos` added, `Tamid`
+   corrected to 8, and the four Masechtos that share `Meilah`'s pagination carrying running
+   `unitOffset`s (2, 23, 26, 34) instead of four restarts (F19). `test/data/daf_yomi_catalog_test.dart`
+   pins the table.
+   What is left is one line of code rather than research: a built-in plan — one item over `shas`,
+   `wrapsRange`, `any → 1`, and a start unit taken from the cycle's *own* arithmetic (`kosher_dart`'s
+   `getDafYomiBavli`, which already knows about the Shekalim count change), mapped to a catalog unit by
+   the cumulative counts. The mapping is the part to get right, and it is a test, not a judgement call.
 9. Re-baseline the coverage floors and add the conformance vectors.
 10. **The CLI** — a thin shell over the package (`§6`): `today`, `mark`, `day --why`, `plan preview`,
     `due`, `next --minutes`, `kind mark`, `check`. Last because it needs the preview and the document

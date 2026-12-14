@@ -353,7 +353,7 @@ a review today." (there is no schedule to be off any more, only a scope that say
 enough), and "Learned {date}" became "Last learned or reviewed {date}" (the clock a window counts from
 is the *touched* clock, so a review moves it).
 
-### F19 — Daf Yomi cannot be derived from the catalog as it stands (Medium, **open — needs data**)
+### F19 — Daf Yomi cannot be derived from the catalog as it stands (Medium, **fixed in the data**)
 
 Step 8's first half is "cycles become built-in plans, Daf Yomi first". The plan shape is ready: one item
 over the whole Bavli, `wrapsRange`, `any -> 2`, and a start unit taken from the cycle's position on the
@@ -376,8 +376,25 @@ edition, not from my recollection and not from an even split. Until it exists, a
 is a plan that is wrong by a known amount on a known day, which is the one failure mode this whole
 redesign is against.
 
-Nothing here blocks the rest of step 8: the cycle *screen* and `SequentialCycle` still work by their
-own arithmetic, and goals → a query does not touch this at all.
+**Fixed in the data, from the published cycle.** `assets/catalog/catalog.json` now carries 40 Shas
+leaves in the cycle's order summing to 2,711: `Shekalim` (21) added between `Pesachim` and `Yoma`,
+`Kinnim` (3) and `Middos` (4) added after `Meilah`, `Tamid` corrected from 9 to 8, and `Rosh Hashana`
+moved after `Beitza`. The three small masechtos of Kodashim share one printed pagination run with
+`Meilah`, so their `unitOffset`s continue it — `2, 23, 26, 34` rather than four restarts at 2 — which
+is the difference between a daf number and a page number no edition has.
+
+**Two caveats worth keeping.** `Shekalim` is 21 dapim in the edition the current cycles use; a catalog
+edited against an older printing would say 22 and should be argued with rather than changed quietly.
+And the counts are the *printed* ones, which is what this catalog means by a unit — daf, not amud,
+matching `unitOffset: 2` and `name`-level labels everywhere else under `shas`.
+
+`test/data/daf_yomi_catalog_test.dart` pins the whole table (order, per-masechta counts, the 2,711 sum
+and the shared offsets), so the next catalog edit that moves a daf fails a test instead of surfacing a
+year later as a wrong page on a real day.
+
+The rest of step 8 is unchanged and now unblocked: goals → a query does not touch this, and the
+built-in *plan* — one wrapping item over `shas`, `any → 1`, start unit from the cycle's own arithmetic
+in `kosher_dart` — is the next line of code rather than a research task.
 
 ## Verification
 

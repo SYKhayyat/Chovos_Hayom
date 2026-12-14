@@ -1,6 +1,6 @@
 {
   "catalogVersion": 1,
-  "source": "Ported from legacy TasksSetup.java; half-daf counted as full.",
+  "source": "Ported from legacy TasksSetup.java; half-daf counted as full. Daf Yomi order and daf counts verified against the published cycle schedule (2,711 dafim): Shekalim (21) added, Kinnim (3) and Middos (4) added, Tamid corrected to 8.",
   "nodes": [
     {
       "id": "all",
@@ -1400,15 +1400,15 @@
       "nameHebrew": "פסחים"
     },
     {
-      "id": "roshHashanaShas",
-      "parentId": "moedShas",
-      "name": "Rosh Hashana",
+      "id": "shekalimShas",
       "kind": "leaf",
+      "name": "Shekalim",
+      "nameHebrew": "שקלים",
+      "parentId": "moedShas",
       "sortOrder": 3,
-      "unitCount": 34,
-      "unitOffset": 2,
+      "unitCount": 21,
       "unitLabel": "daf",
-      "nameHebrew": "ראש השנה"
+      "unitOffset": 2
     },
     {
       "id": "yomaShas",
@@ -1444,11 +1444,22 @@
       "nameHebrew": "ביצה"
     },
     {
+      "id": "roshHashanaShas",
+      "parentId": "moedShas",
+      "name": "Rosh Hashana",
+      "kind": "leaf",
+      "sortOrder": 7,
+      "unitCount": 34,
+      "unitOffset": 2,
+      "unitLabel": "daf",
+      "nameHebrew": "ראש השנה"
+    },
+    {
       "id": "taanisShas",
       "parentId": "moedShas",
       "name": "Taanis",
       "kind": "leaf",
-      "sortOrder": 7,
+      "sortOrder": 8,
       "unitCount": 30,
       "unitOffset": 2,
       "unitLabel": "daf",
@@ -1459,7 +1470,7 @@
       "parentId": "moedShas",
       "name": "Megilla",
       "kind": "leaf",
-      "sortOrder": 8,
+      "sortOrder": 9,
       "unitCount": 31,
       "unitOffset": 2,
       "unitLabel": "daf",
@@ -1470,7 +1481,7 @@
       "parentId": "moedShas",
       "name": "Moed Katan",
       "kind": "leaf",
-      "sortOrder": 9,
+      "sortOrder": 10,
       "unitCount": 28,
       "unitOffset": 2,
       "unitLabel": "daf",
@@ -1481,7 +1492,7 @@
       "parentId": "moedShas",
       "name": "Chagiga",
       "kind": "leaf",
-      "sortOrder": 10,
+      "sortOrder": 11,
       "unitCount": 26,
       "unitOffset": 2,
       "unitLabel": "daf",
@@ -1741,15 +1752,37 @@
       "nameHebrew": "מעילה"
     },
     {
+      "id": "kinnimShas",
+      "kind": "leaf",
+      "name": "Kinnim",
+      "nameHebrew": "קינים",
+      "parentId": "kodshimShas",
+      "sortOrder": 8,
+      "unitCount": 3,
+      "unitLabel": "daf",
+      "unitOffset": 23
+    },
+    {
       "id": "tamidShas",
       "parentId": "kodshimShas",
       "name": "Tamid",
       "kind": "leaf",
-      "sortOrder": 8,
-      "unitCount": 9,
-      "unitOffset": 2,
+      "sortOrder": 9,
+      "unitCount": 8,
+      "unitOffset": 26,
       "unitLabel": "daf",
       "nameHebrew": "תמיד"
+    },
+    {
+      "id": "middosShas",
+      "kind": "leaf",
+      "name": "Middos",
+      "nameHebrew": "מידות",
+      "parentId": "kodshimShas",
+      "sortOrder": 10,
+      "unitCount": 4,
+      "unitLabel": "daf",
+      "unitOffset": 34
     },
     {
       "id": "niddahShas",
