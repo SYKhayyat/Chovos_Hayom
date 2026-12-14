@@ -947,6 +947,30 @@ void main() {
       expect(config().plans, hasLength(2), reason: 'the other plan is untouched');
     });
 
+    testWidgets('tapping the step changes its windows', (tester) async {
+      await put(
+        LearningPlan(
+          id: 'p',
+          name: 'Yoma',
+          unitsPerDay: 10,
+          assignments: const [PlanAssignment(id: 'a', rule: DailyRule())],
+          items: [
+            PlanItem.review(id: 'rev', ofPlanId: 'p', windows: const [7]),
+          ],
+        ),
+      );
+      await pump(tester);
+      await scrollAndTap(tester, find.byKey(const ValueKey('item-rev')));
+      await tester.enterText(find.byType(TextField).last, '3, 10');
+      await tester.pumpAndSettle();
+      await scrollAndTap(tester, find.widgetWithText(FilledButton, 'Save'));
+      await scrollAndTap(tester, find.text('Save'));
+
+      final step = config().plans.single.items.single;
+      expect(step.windows, [3, 10]);
+      expect(step.id, 'rev', reason: 'same step, edited — not a new one');
+    });
+
     testWidgets('a review step has no range controls', (tester) async {
       // Its bounds are derived every day; a range field would invite a bound
       // the plan cannot honour.

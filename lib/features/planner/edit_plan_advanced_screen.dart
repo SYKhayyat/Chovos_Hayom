@@ -419,6 +419,35 @@ class _AdvancedFormState extends ConsumerState<_AdvancedForm> {
     return out;
   }
 
+  /// Change an existing review step's windows.
+  ///
+  /// A review step's windows **are** its schedule, so this is the edit it has:
+  /// there is no range and no amount to change, and re-adding the step would
+  /// move it to the end of the sequence for a change that does not.
+  Future<void> _editReviewWindows(PlanItem item) async {
+    final l10n = AppLocalizations.of(context);
+    final typed = await promptForText(
+      context,
+      title: l10n.plansReviewWindowsTitle,
+      body: l10n.plansReviewWindowsHelp,
+      label: l10n.plansReviewWindowsLabel,
+      initialValue: item.windows.join(', '),
+      confirmLabel: l10n.plansSave,
+      cancelLabel: l10n.plansCancel,
+      validate: (v) => _windowList(v) == null
+          ? l10n.plansReviewWindowsInvalid
+          : null,
+    );
+    if (typed == null) return;
+    final windows = _windowList(typed);
+    if (windows == null) return;
+    setState(() {
+      final i = _items.indexWhere((it) => it.id == item.id);
+      if (i < 0) return;
+      _items = [..._items]..[i] = item.withWindows(windows);
+    });
+  }
+
   /// Which plan the new step goes over.
   ///
   /// **Its own plan is the default and the common case**, and it is the only one
@@ -1219,6 +1248,11 @@ class _AdvancedFormState extends ConsumerState<_AdvancedForm> {
               style: Theme.of(context).textTheme.bodySmall,
             )
           : _rangeSubtitle(l10n, item),
+      // A review step's only editable fact is its windows, and its tile is where
+      // they are shown — so that is where they are changed. A range step opens
+      // nothing: its controls sit in the section below, where the bounds of
+      // every sefer in the chain are edited side by side.
+      onTap: item.isReview ? () => _editReviewWindows(item) : null,
       trailing: Row(
         mainAxisSize: MainAxisSize.min,
         children: [

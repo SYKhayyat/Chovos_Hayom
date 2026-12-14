@@ -253,6 +253,23 @@ class PlanItem {
     windows: windows,
   );
 
+  /// This item with different review windows.
+  ///
+  /// A review step's windows are the whole of its schedule, so editing them is
+  /// the edit a review step has — there is no range and no amount to change.
+  PlanItem withWindows(List<int> days) => PlanItem(
+    id: id,
+    nodeId: nodeId,
+    label: label,
+    startUnit: startUnit,
+    endUnit: endUnit,
+    wrapsRange: wrapsRange,
+    when: when,
+    finishBy: finishBy,
+    reviewOf: reviewOf,
+    windows: List.unmodifiable(days),
+  );
+
   /// This item with a target, or with none when [day] is null.
   ///
   /// The null case is a real edit — "this step does not have its own deadline
