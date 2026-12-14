@@ -766,10 +766,17 @@ Each step ships alone and is verifiable on its own; nothing depends on a step af
    corrected to 8, and the four Masechtos that share `Meilah`'s pagination carrying running
    `unitOffset`s (2, 23, 26, 34) instead of four restarts (F19). `test/data/daf_yomi_catalog_test.dart`
    pins the table.
-   What is left is one line of code rather than research: a built-in plan — one item over `shas`,
-   `wrapsRange`, `any → 1`, and a start unit taken from the cycle's *own* arithmetic (`kosher_dart`'s
-   `getDafYomiBavli`, which already knows about the Shekalim count change), mapped to a catalog unit by
-   the cumulative counts. The mapping is the part to get right, and it is a test, not a judgement call.
+   **The built-in Daf Yomi plan exists** (`DafYomiPlan`, and one button on the cycles card). It is one
+   item over `shas`, `wrapsRange`, `any → 1`, `ignore` for spillover — the cycle moves for everybody,
+   so a missed daf is not a debt — starting at *today's* daf from `kosher_dart`'s own calendar and
+   shifted into catalog units by the cumulative counts. Two details are the substance rather than the
+   plumbing: `getMasechtaNumber()` counts **from zero** (it indexes the library's own list), shifted
+   once at the boundary; and the mapping is keyed by **number, not name**, because `kosher_dart` spells
+   nine masechtos differently from the catalog (`Beitzah`/`Beitza`, `Hagigah`/`Chagiga`,
+   `Midos`/`Middos`, …).
+   The proof is one test: walking the 14th cycle day by day for 2,711 days must produce units
+   `1 … 2711` with nothing repeated or skipped — which covers the order of forty masechtos, every daf
+   count, and the four that share one pagination.
 9. Re-baseline the coverage floors and add the conformance vectors.
 10. **The CLI** — a thin shell over the package (`§6`): `today`, `mark`, `day --why`, `plan preview`,
     `due`, `next --minutes`, `kind mark`, `check`. Last because it needs the preview and the document

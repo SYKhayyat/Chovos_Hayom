@@ -392,9 +392,27 @@ matching `unitOffset: 2` and `name`-level labels everywhere else under `shas`.
 and the shared offsets), so the next catalog edit that moves a daf fails a test instead of surfacing a
 year later as a wrong page on a real day.
 
-The rest of step 8 is unchanged and now unblocked: goals → a query does not touch this, and the
-built-in *plan* — one wrapping item over `shas`, `any → 1`, start unit from the cycle's own arithmetic
-in `kosher_dart` — is the next line of code rather than a research task.
+**The plan itself.** `lib/domain/usecases/daf_yomi_plan.dart` is one item over `shas`, `wrapsRange`,
+`any → 1`, `ignore` (the cycle moves for everybody; a missed daf is not a debt), starting at today's daf.
+`core/daf_yomi.dart` gained `dafYomiBavliOn` — and, with it, two traps worth naming:
+
+* `getMasechtaNumber()` counts **from zero**, because it indexes the library's masechta list. The shift
+  happens once, in that function; a caller doing it again would read every position one masechta early,
+  which is the quiet version of the bug.
+* The mapping is keyed by **number, not name**. `kosher_dart` spells nine masechtos differently from the
+  catalog (`Beitzah`/`Beitza`, `Megillah`/`Megilla`, `Chagigah`/`Chagiga`, `Kesubos`/`Kesuvos`,
+  `Gitin`/`Gittin`, `Bava Kamma`/`Bava Kama`, `Horiyos`/`Horayos`, `Arachin`/`Erchin`, `Midos`/`Middos`),
+  so a name-keyed map would have been a table of misspellings waiting for the next one.
+
+The proof is `test/domain/daf_yomi_plan_test.dart`: 2,711 consecutive days of the 14th cycle must yield
+units `1 … 2711` exactly. That one assertion covers the order of forty masechtos, every daf count, and
+the four that share `Meilah`'s pagination — because a mapping that is right masechta by masechta can
+still be off by one at a boundary, and a boundary is where a wrong page lives. Positions the catalog
+cannot hold (daf 65 of Berachos, masechta 41) are refused rather than clamped.
+
+The door is one button on the cycles card, shown only for Bavli (the Yerushalmi cycle has no catalog
+subtree) and only while the plan does not exist — an offer that outlived its plan would be an
+invitation to overwrite one the user had since personalised.
 
 ## Verification
 

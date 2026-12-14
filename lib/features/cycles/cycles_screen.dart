@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../app/routes.dart';
 import '../../application/cycles.dart';
+import '../../application/plans.dart';
 import '../../application/providers.dart';
 import '../../application/settings.dart';
 import '../../application/stats.dart';
@@ -12,6 +13,7 @@ import '../../core/bar_actions.dart';
 import '../../core/breakpoints.dart';
 import '../../l10n/generated/app_localizations.dart';
 import '../../core/day.dart';
+import '../../domain/usecases/daf_yomi_plan.dart';
 import '../common/guarded.dart';
 import '../common/naming.dart';
 import '../common/unit_tick.dart';
@@ -141,6 +143,14 @@ class _CycleCard extends ConsumerWidget {
     // named by the user, so it stays exactly as typed in either language.
     final name = cycleNameById(l10n, cycle.id, cycle.name);
     final description = cycleDescriptionById(l10n, cycle.id, cycle.description);
+    // Watched, not read: creating the plan is what makes the button go away, and
+    // a button that stayed would be an invitation to overwrite a plan the user
+    // has since personalised.
+    final hasDafYomiPlan = ref.watch(
+      plansConfigProvider.select(
+        (c) => c.plans.any((p) => p.id == DafYomiPlan.builtInId),
+      ),
+    );
     return Card(
       color: theme.colorScheme.primaryContainer,
       margin: const EdgeInsets.only(bottom: 12),
@@ -188,9 +198,61 @@ class _CycleCard extends ConsumerWidget {
               Text(l10n.cycleNothingToday)
             else
               for (final unit in cycle.units) _UnitRow(unit: unit),
+            // **A cycle can become a plan** (step 8). Daf Yomi is one item over
+            // the whole Bavli that wraps, so it is a plan the model already has
+            // rather than a scheduler of its own — and once it *is* the plan, the
+            // day sheet, the Today list and the target reporting all work on it
+            // without knowing what a cycle is.
+            //
+            // Only for Bavli: the Yerushalmi cycle has no catalog subtree to walk
+            // (its masechtos are not in the bundled tree), so offering the
+            // button would be offering a plan that cannot name its units.
+            if (cycle.isBuiltIn &&
+                cycle.id == CalendarCycle.bavliId &&
+                !hasDafYomiPlan)
+              Align(
+                alignment: AlignmentDirectional.centerStart,
+                child: TextButton.icon(
+                  key: const ValueKey('cycle-as-plan'),
+                  icon: const Icon(Icons.playlist_add_check),
+                  label: Text(l10n.cyclesAsPlan),
+                  onPressed: () => _asPlan(context, ref),
+                ),
+              ),
           ],
         ),
       ),
+    );
+  }
+
+  /// Make the built-in Daf Yomi cycle into the plan that carries it.
+  ///
+  /// The start is **today's daf**, read from the cycle's own calendar rather than
+  /// counted from a remembered offset — `kosher_dart` already knows which daf this
+  /// date is, including the Shekalim count change, and a second idea of "where the
+  /// cycle is" would be the drift this whole step is about.
+  Future<void> _asPlan(BuildContext context, WidgetRef ref) async {
+    final l10n = AppLocalizations.of(context);
+    final catalog = ref.read(mergedCatalogProvider).asData?.value;
+    final now = ref.read(clockProvider)();
+    final point = dafYomiBavliOn(now);
+    // Nothing to say to the user in either case: the catalog always carries Shas
+    // and the clock is never before 1923, so this is a "cannot happen" that is
+    // cheaper to return from than to explain on a screen.
+    if (catalog == null || point == null) return;
+    final plan = DafYomiPlan.planFrom(
+      catalog: catalog,
+      position: DafPosition(masechta: point.masechta, daf: point.daf),
+      from: Day.of(now),
+      name: calendarCycleName(l10n, CalendarCycle.all.first),
+    );
+    if (plan == null) return;
+    await guarded(
+      context,
+      ref,
+      () => ref.read(plansConfigProvider.notifier).save(plan),
+      what: l10n.cyclesAsPlan,
+      success: l10n.cyclesAsPlanDone,
     );
   }
 

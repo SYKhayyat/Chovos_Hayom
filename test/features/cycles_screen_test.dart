@@ -1,8 +1,17 @@
+import 'dart:convert';
+
+import 'package:chovos_hayom/application/plans.dart';
 import 'package:chovos_hayom/application/providers.dart';
 import 'package:chovos_hayom/application/stats.dart';
+import 'dart:io';
+
 import 'package:chovos_hayom/core/daf_yomi.dart';
 import 'package:chovos_hayom/core/day.dart';
+import 'package:chovos_hayom/data/catalog/json_catalog_repository.dart';
+import 'package:chovos_hayom/domain/entities/catalog.dart';
 import 'package:chovos_hayom/domain/entities/enums.dart';
+import 'package:chovos_hayom/domain/repositories/catalog_repository.dart';
+import 'package:chovos_hayom/domain/usecases/daf_yomi_plan.dart';
 import 'package:chovos_hayom/core/preferences.dart';
 import 'package:chovos_hayom/domain/repositories/progress_repository.dart';
 import 'package:chovos_hayom/features/cycles/cycles_screen.dart';
@@ -32,6 +41,21 @@ import '../support/memory_database.dart';
 /// is a transliteration. It is only the third case that was wrong, which is why
 /// the condition is "does the heading already say it" rather than "is the reader
 /// in Hebrew".
+/// The **real** catalog, for the one test that needs the whole Bavli.
+///
+/// `fakeCatalog()` holds a single masechta, so a Daf Yomi position resolves to
+/// nothing in it and the plan would be built from a refusal rather than from the
+/// cycle. The other tests here want the tiny tree — a 3,000-node catalog makes
+/// every one of them slower for no gain.
+class _RealCatalogRepository implements CatalogRepository {
+  static final Catalog catalog = JsonCatalogRepository.parse(
+    File('assets/catalog/catalog.json').readAsStringSync(),
+  );
+
+  @override
+  Future<Catalog> load() async => catalog;
+}
+
 void main() {
   /// A day on which the Bavli cycle is learning Maseches Shabbos.
   ///
@@ -153,6 +177,59 @@ void main() {
       Day.of(date),
       reason: 'the tick belongs to the day it was made on',
     );
+  });
+
+  testWidgets('the cycle can become the plan that carries it (step 8)', (
+    tester,
+  ) async {
+    // The cycle screen's job ends where the plan's begins: Daf Yomi is one item
+    // over the whole Bavli that wraps, so making it a *plan* is the whole of the
+    // conversion — and then the day sheet, the Today list and the target
+    // reporting all work on it without knowing what a cycle is.
+    final prefs = InMemoryPreferences();
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          appPreferencesProvider.overrideWithValue(prefs),
+          catalogRepositoryProvider.overrideWithValue(
+            _RealCatalogRepository(),
+          ),
+          progressRepositoryProvider.overrideWithValue(memoryRepository()),
+          clockProvider.overrideWithValue(() => date),
+        ],
+        child: localizedApp(home: const CyclesScreen(), locale: const Locale('en')),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    final button = find.byKey(const ValueKey('cycle-as-plan'));
+    await tester.ensureVisible(button);
+    await tester.pumpAndSettle();
+    await tester.tap(button);
+    await tester.pumpAndSettle();
+
+    final raw = prefs.getString(PrefKeys.scoped('default', PrefKeys.plans));
+    expect(raw, isNotNull, reason: 'the plan was written to the profile');
+    final plans = PlansConfig.fromJson(
+      (jsonDecode(raw!) as Map).cast<String, dynamic>(),
+    ).plans;
+    final plan = plans.singleWhere((p) => p.id == DafYomiPlan.builtInId);
+    expect(plan.items, hasLength(1));
+    expect(plan.items.single.nodeId, 'shas');
+    expect(plan.items.single.wrapsRange, isTrue);
+    expect(
+      plan.items.single.startUnit,
+      DafYomiPlan.unitOf(
+        _RealCatalogRepository.catalog,
+        DafPosition(
+          masechta: dafYomiBavliOn(date)!.masechta,
+          daf: dafYomiBavliOn(date)!.daf,
+        ),
+      ),
+      reason: 'the plan starts on the daf the cycle is on today',
+    );
+    // And the offer is gone, because the plan it would create exists.
+    expect(find.byKey(const ValueKey('cycle-as-plan')), findsNothing);
   });
 
   testWidgets(

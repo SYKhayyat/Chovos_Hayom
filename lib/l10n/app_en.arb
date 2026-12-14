@@ -648,6 +648,8 @@
   "cyclesTitle": "Learning cycles",
   "cyclesWhichToShow": "Which cycles to show",
   "cyclesNew": "New cycle",
+  "cyclesAsPlan": "Learn as a plan",
+  "cyclesAsPlanDone": "Daf Yomi added as a plan",
   "cyclesToday": "Today · {date}",
   "@cyclesToday": { "placeholders": { "date": { "type": "String" } } },
   "cyclesEmpty": "No cycles yet. Turn on a built-in one, or define your own — any sefarim, in any order, at any pace.",
