@@ -122,6 +122,8 @@ class PlanItem {
     this.wrapsRange = false,
     this.when = WhenTable.empty,
     this.finishBy,
+    this.reviewOf,
+    this.windows = const [],
   });
 
   final String id;
@@ -184,6 +186,54 @@ class PlanItem {
   /// one here.
   final Day? finishBy;
 
+  /// **The plan whose own work this step reviews** (`R20`), or null for a step
+  /// that works through a sefer.
+  ///
+  /// A review step is not a range: what it covers is *derived* — the units of
+  /// [reviewOf] whose most recent mark is old enough, recomputed from the log
+  /// every day (`ReviewDue`). That is why it carries no `amount` and no
+  /// `startUnit`: a number here would be a schedule, which is exactly what `R20`
+  /// says spaced repetition is not.
+  ///
+  /// Usually the plan's own id. Naming another plan is allowed and is not a
+  /// special case — a review reads **marks, never asks** (`R5`), so two plans
+  /// cannot review each other into a loop.
+  final String? reviewOf;
+
+  /// The window sizes a review step asks for, in days (`R20`): `[7, 30]` means
+  /// "anything whose last mark in [reviewOf] is at least a week old, and anything
+  /// at least a month old". A minimum age, never a band — a review you skipped is
+  /// still owed tomorrow — and the windows union, so a unit 200 days old is one
+  /// unit and not two.
+  ///
+  /// Empty on a review step is "has not said how old old is", which asks
+  /// nothing. Empty on a node step is the only legal value.
+  final List<int> windows;
+
+  /// Whether this step reviews rather than works through a sefer.
+  bool get isReview => reviewOf != null;
+
+  /// A step that reviews [ofPlanId]'s old work instead of working through a
+  /// sefer.
+  ///
+  /// [nodeId] is empty on purpose: a review covers units of many sefers, so there
+  /// is no single node to name, and an empty id resolves to no range in
+  /// `PlanRange.resolve` — which is the right contribution, because a review step
+  /// does not extend what the plan covers.
+  PlanItem.review({
+    required this.id,
+    required String ofPlanId,
+    required List<int> windows,
+    this.label,
+    this.when = WhenTable.empty,
+    this.finishBy,
+  }) : nodeId = '',
+       startUnit = null,
+       endUnit = null,
+       wrapsRange = false,
+       reviewOf = ofPlanId,
+       windows = List.unmodifiable(windows);
+
   /// True when this item has no end, and so is an endless range.
   bool get isOpenEnded => endUnit == null;
 
@@ -199,6 +249,8 @@ class PlanItem {
     wrapsRange: wrapsRange,
     when: table,
     finishBy: finishBy,
+    reviewOf: reviewOf,
+    windows: windows,
   );
 
   /// This item with a target, or with none when [day] is null.
@@ -215,6 +267,8 @@ class PlanItem {
     wrapsRange: wrapsRange,
     when: when,
     finishBy: day,
+    reviewOf: reviewOf,
+    windows: windows,
   );
 
   Map<String, dynamic> toJson() => {
@@ -228,6 +282,10 @@ class PlanItem {
     // Written as a plain day ordinal, like every other date in the file, so a
     // file does not have to be read through a timezone to be understood.
     if (finishBy != null) 'finishBy': finishBy!.ordinal,
+    // A review step's two facts, written only when it is one, so a file of node
+    // steps is the file it always was.
+    if (reviewOf != null) 'reviewOf': reviewOf,
+    if (windows.isNotEmpty) 'windows': windows,
   };
 
   factory PlanItem.fromJson(Map<String, dynamic> json) {
@@ -248,7 +306,28 @@ class PlanItem {
       wrapsRange: json['wrapsRange'] == true,
       when: WhenTable.fromJson(json['when']),
       finishBy: _day(json['finishBy']),
+      reviewOf: json['reviewOf'] as String?,
+      windows: _windows(json['windows']),
     );
+  }
+
+  /// Window sizes off a file: positive whole days, or empty.
+  ///
+  /// **A zero or negative window is refused** rather than clamped. It is a stored
+  /// setting that reads as in force and is not — a window of 0 would make every
+  /// unit ever touched due forever, which looks like a working review and is a
+  /// permanent backlog.
+  static List<int> _windows(Object? raw) {
+    if (raw == null) return const [];
+    final out = <int>[
+      for (final w in raw as List) (w as num).toInt(),
+    ];
+    for (final w in out) {
+      if (w <= 0) {
+        throw const FormatException('a review window must be a day or more');
+      }
+    }
+    return List.unmodifiable(out);
   }
 
   /// A stored day, refused when it is not one.
@@ -294,7 +373,11 @@ class PlanItem {
       // different steps, and leaving them out of `==` makes an edit invisible to
       // every comparison that decides whether to rebuild or resave.
       other.when == when &&
-      other.finishBy == finishBy;
+      other.finishBy == finishBy &&
+      other.reviewOf == reviewOf &&
+      // Element-wise: a `List` compares by identity, and two steps that differ
+      // only in their windows are different steps.
+      _sameWindows(other.windows, windows);
 
   @override
   int get hashCode => Object.hash(
@@ -306,7 +389,17 @@ class PlanItem {
     wrapsRange,
     when,
     finishBy,
+    reviewOf,
+    Object.hashAll(windows),
   );
+
+  static bool _sameWindows(List<int> a, List<int> b) {
+    if (a.length != b.length) return false;
+    for (var i = 0; i < a.length; i++) {
+      if (a[i] != b[i]) return false;
+    }
+    return true;
+  }
 }
 
 /// How a plan paces itself: **either** an amount per day, **or** a date it must
