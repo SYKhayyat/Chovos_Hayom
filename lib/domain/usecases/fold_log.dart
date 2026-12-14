@@ -37,6 +37,7 @@ class LogFold {
     required this.planDoneCountById,
     this.doneAtByPlan = const {},
     this.doneCountByPlan = const {},
+    this.touchedAtByPlan = const {},
   });
 
   /// nodeId -> (unit index -> set of layer ids completed).
@@ -98,6 +99,22 @@ class LogFold {
   /// "has the plan had this unit at all" cannot answer that.
   final Map<String, Map<String, Map<int, Map<Day, int>>>> doneCountByPlan;
 
+  /// planId -> nodeId -> unit -> **when this plan's own mark last touched it**,
+  /// learning or reviewing.
+  ///
+  /// [doneAtByPlan] answers "when did this plan learn it" and deliberately does
+  /// not move for a review. Spaced repetition (`R20`) asks the other question —
+  /// *how long since this unit was last seen at all* — because **a review
+  /// restarts the clock**: a unit learned on day 1 and reviewed on day 8 is due
+  /// again on day 38, not on day 31. Keeping one index per question is what lets
+  /// both stay true; a single index with a flag on it would have to be read by
+  /// callers who disagree about which rows to include.
+  ///
+  /// Plan-scoped rather than global, because `R2` provenance is the whole point:
+  /// a unit learned in the grid is learned and belongs to no plan, and a plan
+  /// reviewing it would be reviewing work it never asked for.
+  final Map<String, Map<String, Map<int, DateTime>>> touchedAtByPlan;
+
   /// The layers completed for one unit (empty if none).
   Set<String> completedLayers(String nodeId, int unitIndex) =>
       completedByNode[nodeId]?[unitIndex] ?? const {};
@@ -119,6 +136,20 @@ class LogFold {
   /// its position and its chazara scope all read marks **it** made.
   bool isDoneFor(String planId, String nodeId, int unitIndex) =>
       doneAtFor(planId, nodeId, unitIndex) != null;
+
+  /// When [planId]'s own mark last touched [unitIndex] of [nodeId] — learned or
+  /// reviewed — or null if this plan has never touched it.
+  ///
+  /// The anchor a review window counts its age from.
+  DateTime? touchedAtFor(String planId, String nodeId, int unitIndex) =>
+      touchedAtByPlan[planId]?[nodeId]?[unitIndex];
+
+  /// Everything [planId] has touched, as nodeId -> unit -> last touched.
+  ///
+  /// Handed out as the map it is rather than copied, the same way
+  /// [doneCountByNode] is: the fold is immutable and its callers only read.
+  Map<String, Map<int, DateTime>> touchedByPlan(String planId) =>
+      touchedAtByPlan[planId] ?? const {};
 
   /// How many passes of this unit [planId] counted on [day].
   int passesOnFor(String planId, String nodeId, int unitIndex, Day day) =>
@@ -296,6 +327,7 @@ class FoldLog {
     final planCounts = <String, int>{};
     final planDone = <String, Map<String, Map<int, DateTime>>>{};
     final planPasses = <String, Map<String, Map<int, Map<Day, int>>>>{};
+    final planTouched = <String, Map<String, Map<int, DateTime>>>{};
 
     for (final e in sorted) {
       switch (e.action) {
@@ -320,6 +352,9 @@ class FoldLog {
           if (planId != null) {
             planCounts[planId] = (planCounts[planId] ?? 0) + 1;
             ((planDone[planId] ??= <String, Map<int, DateTime>>{})[e.nodeId] ??=
+                    <int, DateTime>{})[e.unitIndex] =
+                e.occurredAt;
+            ((planTouched[planId] ??= <String, Map<int, DateTime>>{})[e.nodeId] ??=
                     <int, DateTime>{})[e.unitIndex] =
                 e.occurredAt;
             final planByDay =
@@ -394,6 +429,11 @@ class FoldLog {
             for (final byNode in planPasses.values) {
               byNode[e.nodeId]?.remove(e.unitIndex);
             }
+            // Un-learned is un-touched: a unit that is not learned has nothing to
+            // review, and leaving a date here would keep it due forever.
+            for (final byNode in planTouched.values) {
+              byNode[e.nodeId]?.remove(e.unitIndex);
+            }
           } else {
             // Still learned, so the pass itself comes off the plan that was told
             // to take it back — and only that plan and only that day, which is
@@ -424,6 +464,14 @@ class FoldLog {
           final byUnit = reviews[e.nodeId] ??= <int, int>{};
           byUnit[e.unitIndex] = (byUnit[e.unitIndex] ?? 0) + 1;
           touchedAt[e.nodeId]![e.unitIndex] = e.occurredAt;
+          // The plan that asked for the pass keeps the date too, so a review
+          // restarts **its** clock and nobody else's.
+          final reviewer = e.planId;
+          if (reviewer != null) {
+            ((planTouched[reviewer] ??= <String, Map<int, DateTime>>{})[e.nodeId] ??=
+                    <int, DateTime>{})[e.unitIndex] =
+                e.occurredAt;
+          }
       }
     }
 
@@ -437,6 +485,7 @@ class FoldLog {
       planDoneCountById: planCounts,
       doneAtByPlan: planDone,
       doneCountByPlan: planPasses,
+      touchedAtByPlan: planTouched,
     );
   }
 }

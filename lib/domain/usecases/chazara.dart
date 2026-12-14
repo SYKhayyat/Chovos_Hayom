@@ -61,6 +61,13 @@ class Chazara {
   /// missing feature. A caller that wants a due list has to be told, at the point
   /// where it would have asked, rather than quietly receiving an empty list and
   /// rendering an empty screen.
+  ///
+  /// **What exists instead is a scope, and it is the user's, not the app's**
+  /// (`R20`, `ReviewDue`): a plan item may say "review what this plan did, at
+  /// least a week old", and the due set is then a fold over that plan's own
+  /// marks. The difference from the scheduler this class replaced is where the
+  /// policy lives — the windows are written on a step and can be read off the
+  /// screen, and no unit carries a stored next-review date that could go stale.
   static const hasSchedule = false;
 
   /// Every unit with at least one pass, most-passed first.

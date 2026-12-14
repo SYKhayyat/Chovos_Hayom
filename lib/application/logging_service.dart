@@ -165,12 +165,20 @@ class LoggingService {
   /// its own date/time, duration, haara, and the [layers] (mefarshim) it covered
   /// — each chazara is defined independently of the main learning and of other
   /// passes.
+  ///
+  /// [planId] names the plan whose review item asked for the pass, when one did.
+  /// It is **not decoration**: a review restarts that plan's own clock for the
+  /// unit (`R20`), and a pass written without a plan restarts nobody's, so the
+  /// unit stays due and comes back tomorrow. A pass made from the unit grid
+  /// carries null for the same reason a grid tick does — it belongs to the
+  /// learner, not to a plan.
   Future<LearningEvent> markReview(
     String nodeId,
     int unitIndex, {
     DateTime? occurredAt,
     int? durationMin,
     String? note,
+    String? planId,
     List<String> layers = const [mainLayerId],
   }) => log(
     nodeId: nodeId,
@@ -179,6 +187,7 @@ class LoggingService {
     occurredAt: occurredAt,
     durationMin: durationMin,
     note: note,
+    planId: planId,
     layers: layers,
   );
 }
