@@ -12,9 +12,10 @@ import '../../core/day.dart';
 import '../../domain/entities/catalog.dart';
 import '../../domain/entities/catalog_node.dart';
 import '../../domain/entities/enums.dart';
+import '../../domain/usecases/learning_plan.dart';
 import '../../domain/usecases/plan_position.dart';
 import '../../domain/usecases/plan_rate.dart';
-import '../../domain/usecases/plan_review.dart';
+import '../../domain/usecases/review_due.dart';
 import '../../domain/usecases/plan_targets.dart';
 import '../../l10n/generated/app_localizations.dart';
 import '../common/date_field.dart';
@@ -76,11 +77,12 @@ class PlanScreen extends ConsumerWidget {
         // "nothing to show"; the log being unreadable is not a plan with no
         // progress, and printing a standing for it would be inventing one.
         (null, _) || (_, null) => const SizedBox.shrink(),
-        (_, final PlanStanding s) => _PlanBody(
+        (final LearningPlan p, final PlanStanding s) => _PlanBody(
           planId: planId,
           standing: s,
           position: ref.watch(planPositionProvider(planId)),
           dueForReview: ref.watch(planReviewDueProvider(planId)),
+          hasReview: p.items.any((i) => i.isReview),
           catalog: ref.watch(mergedCatalogProvider).asData?.value,
         ),
       },
@@ -116,6 +118,7 @@ class _PlanBody extends ConsumerWidget {
     required this.standing,
     required this.position,
     required this.dueForReview,
+    required this.hasReview,
     required this.catalog,
   });
 
@@ -125,7 +128,12 @@ class _PlanBody extends ConsumerWidget {
 
   /// What the plan would like reviewed today. Empty on a day that is not one of
   /// its review days, and empty for a plan that asks for no review.
-  final List<ReviewDue>? dueForReview;
+  final List<ReviewUnit>? dueForReview;
+
+  /// Whether the plan carries a review step at all — which is what the section
+  /// is for. A plan with none says nothing about review on any day, so the
+  /// section is absent rather than empty.
+  final bool hasReview;
   final Catalog? catalog;
 
   @override
@@ -143,7 +151,7 @@ class _PlanBody extends ConsumerWidget {
           const Divider(height: 32),
           _Targets(planId: planId, mode: mode),
         ],
-        if (standing.review != null) ...[
+        if (hasReview) ...[
           const Divider(height: 32),
           _Review(due: dueForReview, mode: mode, catalog: catalog),
         ],
@@ -206,7 +214,7 @@ class _PlanBody extends ConsumerWidget {
 class _Review extends StatelessWidget {
   const _Review({required this.due, required this.mode, required this.catalog});
 
-  final List<ReviewDue>? due;
+  final List<ReviewUnit>? due;
   final CalendarMode mode;
   final Catalog? catalog;
 
@@ -214,7 +222,7 @@ class _Review extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final theme = Theme.of(context);
-    final items = due ?? const <ReviewDue>[];
+    final items = due ?? const <ReviewUnit>[];
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -247,13 +255,14 @@ class _Review extends StatelessWidget {
                   item.unitIndex,
                 ),
               ),
-              subtitle: item.learnedOn == null
-                  ? null
-                  : Text(
-                      l10n.plansReviewLearnedOn(
-                        DateDisplay.format(item.learnedOn!.midnight, mode),
-                      ),
-                    ),
+              // **When the plan last touched it** — learned or reviewed, the
+              // same clock the window is counted from, so the number on the row
+              // is the number that made it due.
+              subtitle: Text(
+                l10n.plansReviewLearnedOn(
+                  DateDisplay.format(Day.of(item.lastAt).midnight, mode),
+                ),
+              ),
             ),
         ],
       ],

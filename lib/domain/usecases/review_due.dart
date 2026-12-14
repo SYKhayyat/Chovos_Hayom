@@ -1,5 +1,8 @@
 import '../../core/day.dart';
+import 'day_amount.dart';
 import 'fold_log.dart';
+import 'learning_plan.dart';
+import 'recurrence.dart';
 
 /// One unit a review item is owed, with the date its age is counted from.
 ///
@@ -107,6 +110,65 @@ class ReviewDue {
     });
     return out;
   }
+
+  /// Everything **all** of [plan]'s review steps are owed on [day], once.
+  ///
+  /// The plan screen asks this: a plan may carry several review steps (one per
+  /// window, one per sefer being learned) and a reader wants the day's chazara
+  /// as one list rather than one list per step. Units cannot repeat across
+  /// steps — a node and a unit are the same unit wherever the question is asked
+  /// — so the union is a deduplication and not a sum.
+  ///
+  /// Sorted the same way [of] sorts, because the order a review is done in does
+  /// not depend on which step asked for it.
+  static List<ReviewUnit> forPlan({
+    required LearningPlan plan,
+    required LogFold fold,
+    required Day day,
+    required DayInfo info,
+    Set<String> dayTypes = const {},
+  }) {
+    final seen = <(String, int)>{};
+    final out = <ReviewUnit>[];
+    for (final item in plan.items) {
+      if (!item.isReview || item.windows.isEmpty) continue;
+      if (!asksOn(item, plan, info, dayTypes)) continue;
+      final due = of(
+        planId: item.reviewOf!,
+        fold: fold,
+        day: day,
+        windows: item.windows,
+      );
+      for (final unit in due) {
+        if (!seen.add((unit.nodeId, unit.unitIndex))) continue;
+        out.add(unit);
+      }
+    }
+    out.sort((a, b) {
+      final byAge = b.ageDays.compareTo(a.ageDays);
+      if (byAge != 0) return byAge;
+      final byNode = a.nodeId.compareTo(b.nodeId);
+      return byNode != 0 ? byNode : a.unitIndex.compareTo(b.unitIndex);
+    });
+    return out;
+  }
+
+  /// Whether [item] asks for its chazara on [info]'s day at all.
+  ///
+  /// **A review step with no rows rests on the day the plan rests**; one with
+  /// rows is asked in its own words, and the fallback is **0** rather than the
+  /// plan's rate — a step may review on a day the learning does not run, and a
+  /// step that had to inherit the learning's calendar could not say so. This
+  /// lives here rather than in the ledger because the plan screen asks the same
+  /// question, and two answers to it would be two sets of rows on two screens.
+  static bool asksOn(
+    PlanItem item,
+    LearningPlan plan,
+    DayInfo info,
+    Set<String> dayTypes,
+  ) => item.when.rows.isEmpty
+      ? DayAmount.of(plan, info, dayTypes: dayTypes) > 0
+      : item.when.amountFor(info.day, dayTypes, fallback: 0) > 0;
 
   /// The day a unit first becomes due under [windows] — its age's smallest
   /// window from [lastAt] — so a screen can say *when* rather than only *whether*.

@@ -8,7 +8,6 @@ import 'fold_log.dart';
 import 'layer_roles.dart';
 import 'learning_plan.dart';
 import 'plan_run.dart';
-import 'recurrence.dart';
 import 'review_due.dart';
 
 /// One unit a day's ledger offers, and what the log says about it.
@@ -205,7 +204,7 @@ class DayLedger {
     // make "five dapim and a chazara" ask for six dapim.
     for (final item in plan.items) {
       if (!item.isReview) continue;
-      if (!_reviewAsksOn(item, plan, info, types)) continue;
+      if (!ReviewDue.asksOn(item, plan, info, types)) continue;
       final due = ReviewDue.of(
         planId: item.reviewOf!,
         fold: fold,
@@ -267,14 +266,7 @@ class DayLedger {
   /// whole statement, so `when: dateAmount(Shabbos) = 0` rests the chazara while
   /// the sefer work carries on. Taking the plan's rate as the base would make a
   /// step that names one day a week ask on all seven.
-  static bool _reviewAsksOn(
-    PlanItem item,
-    LearningPlan plan,
-    DayInfo info,
-    Set<String> dayTypes,
-  ) => item.when.rows.isEmpty
-      ? DayAmount.of(plan, info, dayTypes: dayTypes) > 0
-      : item.when.amountFor(info.day, dayTypes, fallback: 0) > 0;
+
 
 
   /// One range's units, **round again** when it [wraps] and the day's amount is

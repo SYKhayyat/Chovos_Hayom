@@ -1,372 +1,283 @@
 import 'package:chovos_hayom/core/day.dart';
-import 'package:chovos_hayom/domain/entities/catalog.dart';
-import 'package:chovos_hayom/domain/entities/catalog_node.dart';
+import 'package:chovos_hayom/core/planner_dates.dart';
 import 'package:chovos_hayom/domain/entities/enums.dart';
+import 'package:chovos_hayom/domain/usecases/recurrence.dart';
 import 'package:chovos_hayom/domain/entities/learning_event.dart';
 import 'package:chovos_hayom/domain/usecases/fold_log.dart';
+import 'package:chovos_hayom/domain/usecases/item_when.dart';
 import 'package:chovos_hayom/domain/usecases/learning_plan.dart';
-import 'package:chovos_hayom/domain/usecases/plan_review.dart';
-import 'package:chovos_hayom/domain/usecases/recurrence.dart';
+import 'package:chovos_hayom/domain/usecases/review_due.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-/// #50, part 2 — a plan that asks to be reviewed.
+/// #50 / `R20` — a plan that asks to be reviewed, in the one shape there is.
 ///
-/// > on day *x*, everything the plan covered in the last *y* days is due a review.
+/// **What this file holds now**: the boundary where an old file's `review` block
+/// (a *schedule*: a date, a weekday, or every *n* days) becomes a review **step**
+/// (a *scope*: windows of minimum age on an item), and the union a plan screen
+/// asks for.
 ///
-/// **Which needs no stored state at all**, and that is the whole design: it is a
-/// query over the log on the same terms as everything else here. There is no
-/// review date to write and none to keep in step.
+/// The two models are not the same statement and the migration does not pretend
+/// they are. A schedule says *when to ask*; a window says *how old is old*. Two
+/// of the three old forms convert exactly; `everyDays` does not, and the test
+/// below pins which way it falls so nobody has to rediscover it from behaviour:
+/// the same work, asked on more days.
+final today = Day.of(DateTime.utc(2026, 3, 10));
+
 var _seq = 0;
 
-LearningEvent done(String node, int unit, Day day, {String? planId = 'p'}) =>
-    LearningEvent(
-      id: 'e${_seq++}',
-      profileId: 'p',
-      nodeId: node,
-      unitIndex: unit,
-      action: EventAction.done,
-      occurredAt: day.midnight,
-      loggedAt: day.midnight,
-      planId: planId,
-    );
-
-LearningEvent reviewed(String node, int unit, Day day) => LearningEvent(
-  id: 'r${_seq++}',
-  profileId: 'p',
+LearningEvent done(
+  int unit,
+  int daysAgo, {
+  String node = 'n',
+  String? planId = 'p',
+}) => LearningEvent(
+  id: 'e${_seq++}',
+  profileId: 'me',
   nodeId: node,
   unitIndex: unit,
-  action: EventAction.reviewed,
-  occurredAt: day.midnight,
-  loggedAt: day.midnight,
+  action: EventAction.done,
+  // **By `Day` arithmetic, not by subtracting a `Duration`.** A calendar day is
+  // 23, 24 or 25 hours and `Duration` is absolute elapsed time, so a subtraction
+  // across a daylight-saving boundary lands on the wrong side of midnight — which
+  // is the trap `Day` exists to close (`lib/core/day.dart`), and it caught this
+  // test before it caught anything else.
+  occurredAt: (today - daysAgo).midnight,
+  loggedAt: (today - daysAgo).midnight,
+  planId: planId,
 );
 
-/// A Saturday, so the weekday rule has something to bite on.
-final sabbath = Day.of(DateTime.utc(2026, 3, 14));
+/// A plan file carrying an old `review` block, in the shape it used to be saved.
+Map<String, dynamic> fileWith(Map<String, dynamic>? review) => {
+  'id': 'p',
+  'name': 'P',
+  'unitsPerDay': 2,
+  'assignments': [const PlanAssignment(id: 'a', rule: DailyRule()).toJson()],
+  'items': <dynamic>[],
+  'review': ?review,
+};
 
-final catalog = Catalog([
-  const CatalogNode(
-    id: 'root',
-    parentId: null,
-    name: 'Root',
-    kind: NodeKind.category,
-  ),
-  const CatalogNode(
-    id: 's',
-    parentId: 'root',
-    name: 'S',
-    kind: NodeKind.leaf,
-    unitLabel: UnitLabel.daf,
-    unitCount: 10,
-    unitOffset: 2,
-  ),
-]);
+LearningPlan read(Map<String, dynamic> json) => LearningPlan.fromJson(json);
 
-LearningPlan plan({PlanReview? review, int startUnit = 2, int endUnit = 11}) =>
-    LearningPlan(
-      id: 'p',
-      name: 'P',
-      unitsPerDay: 2,
-      items: [
-        PlanItem(id: 'i1', nodeId: 's', startUnit: startUnit, endUnit: endUnit),
-      ],
-      assignments: const [PlanAssignment(id: 'a', rule: DailyRule())],
-      review: review,
+PlanItem? reviewStep(LearningPlan plan) {
+  for (final item in plan.items) {
+    if (item.isReview) return item;
+  }
+  return null;
+}
+
+LearningPlan planWith(List<PlanItem> steps) => LearningPlan(
+  id: 'p',
+  name: 'P',
+  unitsPerDay: 2,
+  assignments: const [PlanAssignment(id: 'a', rule: DailyRule())],
+  items: steps,
+);
+
+List<ReviewUnit> dueOf(LearningPlan plan, List<LearningEvent> events) =>
+    ReviewDue.forPlan(
+      plan: plan,
+      fold: FoldLog.fold(events),
+      day: today,
+      info: dayInfoFor(today),
     );
-
-List<ReviewDue> dueOn(LearningPlan p, LogFold fold, Day day) =>
-    PlanReviewFold.dueOn(p, catalog, fold, day);
-
-/// The weekly Shabbos review — the schedule the issue names, named once so the
-/// tests read as "a seven-day window reviewed each Saturday".
-ReviewWhen onWeekday() => const ReviewOnWeekday(DateTime.saturday);
 
 void main() {
   setUp(() => _seq = 0);
 
-  group('when a review falls', () {
-    test('on a named date, only on that date', () {
-      final when = ReviewOnDate(sabbath);
-      expect(when.isReviewDay(sabbath), isTrue);
-      expect(when.isReviewDay(sabbath + 1), isFalse);
-      expect(when.isReviewDay(sabbath - 1), isFalse);
+  group('an old file', () {
+    test('with no review block gains no step', () {
+      expect(read(fileWith(null)).items, isEmpty);
     });
 
-    test('every n days, counted from a start', () {
-      final when = ReviewEveryDays(7, from: sabbath);
-      expect(when.isReviewDay(sabbath), isTrue);
-      expect(when.isReviewDay(sabbath + 7), isTrue);
-      expect(when.isReviewDay(sabbath + 8), isFalse);
-      expect(
-        when.isReviewDay(sabbath - 1),
-        isFalse,
-        reason: 'and never before it began',
-      );
-    });
-
-    test('every n days with no start is measured from today', () {
-      // **Null means today, and is not stored** — the same ruling as
-      // `LearningPlan.startDay`, so "begins when I made it" stays true rather
-      // than freezing the day and making the second reading a different plan.
-      const when = ReviewEveryDays(3);
-      expect(when.from, isNull);
-      final now = Day.of(DateTime.utc(2026, 3, 10));
-      expect(when.isReviewDay(now, reference: now), isTrue);
-      expect(when.isReviewDay(now + 3, reference: now), isTrue);
-      expect(when.isReviewDay(now + 1, reference: now), isFalse);
-      expect(
-        when.isReviewDay(now, reference: null),
-        isFalse,
-        reason:
-            'a period measured from nowhere would otherwise be measured from '
-            'whichever day was asked about, making every day a review day',
-      );
-    });
-
-    test('on a weekday', () {
-      const when = ReviewOnWeekday(DateTime.saturday);
-      expect(when.isReviewDay(sabbath), isTrue);
-      expect(when.isReviewDay(sabbath + 7), isTrue);
-      expect(when.isReviewDay(sabbath + 1), isFalse);
-    });
-
-    test('every n days refuses a non-positive count at the boundary', () {
-      // **Refused where it is stored, not only by an assert.** A period of zero
-      // would fire on every day and a negative one on none, and an assert is
-      // compiled out of a release build — so the check that matters is the one
-      // on the way in from JSON, like every other number the planner holds.
-      expect(
-        () => PlanReview.fromJson({
+    test('reads a weekday schedule as a weekday row', () {
+      // Saturday, the weekly chazara — the form the issue names.
+      final plan = read(
+        fileWith({
           'windowDays': 7,
-          'when': {'kind': 'everyDays', 'days': 0},
+          'when': {'kind': 'onWeekday', 'weekday': DateTime.saturday},
         }),
-        throwsFormatException,
+      );
+      final step = reviewStep(plan)!;
+      expect(step.windows, [7]);
+      expect(step.reviewOf, 'p');
+      expect(step.isReview, isTrue);
+      expect(step.when.amountFor(Day.of(DateTime.utc(2026, 3, 14)), const {} , fallback: 0), 1);
+      expect(step.when.amountFor(Day.of(DateTime.utc(2026, 3, 15)), const {}, fallback: 0), 0);
+    });
+
+    test('reads a date schedule as a date row', () {
+      final plan = read(
+        fileWith({
+          'windowDays': 30,
+          'when': {'kind': 'onDate', 'day': '2026-03-20'},
+        }),
+      );
+      final step = reviewStep(plan)!;
+      expect(step.windows, [30]);
+      expect(
+        step.when.amountFor(Day.of(DateTime.utc(2026, 3, 20)), const {}, fallback: 0),
+        1,
       );
       expect(
-        () => PlanReview.fromJson({
+        step.when.amountFor(Day.of(DateTime.utc(2026, 3, 21)), const {}, fallback: 0),
+        0,
+      );
+    });
+
+    test('reads a period as a window with no rows, which asks every day', () {
+      // **The one form that does not convert exactly**, and the difference is
+      // the point of `R20`: "every seventh day" is a schedule, "at least seven
+      // days old" is a scope, and a scope asks on every day the plan runs. The
+      // work asked for is the same; the days it is asked on go up, which is what
+      // "a review you skipped is still owed tomorrow" means in practice.
+      final plan = read(
+        fileWith({
           'windowDays': 7,
-          'when': {'kind': 'everyDays', 'days': -1},
+          'when': {'kind': 'everyDays', 'days': 7, 'from': '2026-03-01'},
         }),
-        throwsFormatException,
       );
-      // And the window itself is checked, because a zero-day window would claim
-      // to review nothing and still show a review day.
+      final step = reviewStep(plan)!;
+      expect(step.windows, [7]);
+      expect(step.when.rows, isEmpty);
       expect(
-        () => PlanReview.fromJson({
+        step.when.amountFor(today, const {}, fallback: 0),
+        0,
+        reason: 'no rows means "the plan decides", not "never"',
+      );
+    });
+
+    test('with a window of zero gains no step rather than a broken one', () {
+      // A window of zero would make every unit ever touched due forever, which
+      // reads as a working review and is a permanent backlog. Refused at the
+      // boundary, where the bad number came from.
+      final plan = read(
+        fileWith({
           'windowDays': 0,
-          'when': {'kind': 'onWeekday', 'weekday': 6},
+          'when': {'kind': 'onWeekday', 'weekday': DateTime.saturday},
         }),
-        throwsFormatException,
       );
+      expect(reviewStep(plan), isNull);
+    });
+
+    test('is imported with a step id that does not change on a second import', () {
+      final json = fileWith({
+        'windowDays': 7,
+        'when': {'kind': 'onWeekday', 'weekday': DateTime.saturday},
+      });
+      expect(reviewStep(read(json))!.id, reviewStep(read(json))!.id);
+    });
+
+    test('is written back with no review block, so it cannot be imported twice', () {
+      final plan = read(
+        fileWith({
+          'windowDays': 7,
+          'when': {'kind': 'onWeekday', 'weekday': DateTime.saturday},
+        }),
+      );
+      final again = read(plan.toJson());
+      expect(again.items.where((i) => i.isReview), hasLength(1));
+      expect(again.toJson().containsKey('review'), isFalse);
+    });
+
+    test('keeps the plan\'s own items beside the new step', () {
+      final json = fileWith({
+        'windowDays': 7,
+        'when': {'kind': 'onWeekday', 'weekday': DateTime.saturday},
+      });
+      json['items'] = [
+        const PlanItem(id: 'i1', nodeId: 's', startUnit: 1, endUnit: 10)
+            .toJson(),
+      ];
+      final plan = read(json);
+      expect(plan.items, hasLength(2));
+      expect(plan.items.first.id, 'i1');
+      expect(plan.items.last.isReview, isTrue);
     });
   });
 
-  group('what is due on a review day', () {
-    test('nothing on a day that is not a review day', () {
-      final fold = FoldLog.fold([done('s', 2, sabbath - 2)]);
-      expect(
-        dueOn(
-          plan(review: PlanReview.window(7, onWeekday())),
-          fold,
-          sabbath + 1,
+  group('what a plan asks for review on a day', () {
+    test('is nothing when it has no review step', () {
+      expect(dueOf(planWith(const []), [done(1, 20)]), isEmpty);
+    });
+
+    test('is the union of its steps, one row per unit', () {
+      // Two steps, two windows, one unit old enough for both: one unit is one
+      // unit (#50), so the second step must not add a second row for it.
+      final plan = planWith([
+        PlanItem.review(id: 'r1', ofPlanId: 'p', windows: const [7]),
+        PlanItem.review(id: 'r2', ofPlanId: 'p', windows: const [30]),
+      ]);
+      final due = dueOf(plan, [done(1, 40), done(2, 10)]);
+      expect([for (final d in due) d.unitIndex], [1, 2]);
+    });
+
+    test('is nothing from a step that rests on the day', () {
+      // `R3`: a step with rows is asked in its own words, and a row of 0 is how a
+      // step rests for a day without being deleted.
+      final plan = planWith([
+        PlanItem.review(
+          id: 'r1',
+          ofPlanId: 'p',
+          windows: const [7],
+          when: WhenTable([WhenRow(kind: WhenKind.date, amount: 0, date: today.midnight)]),
         ),
-        isEmpty,
-      );
+        PlanItem.review(id: 'r2', ofPlanId: 'p', windows: const [30]),
+      ]);
+      final due = dueOf(plan, [done(1, 40), done(2, 10)]);
+      expect([for (final d in due) d.unitIndex], [1]);
     });
 
-    test('a unit learned inside the window, and not yet reviewed', () {
-      final fold = FoldLog.fold([done('s', 2, sabbath - 2)]);
-      final due = dueOn(
-        plan(review: PlanReview.window(7, onWeekday())),
-        fold,
-        sabbath,
-      );
-      expect(due.map((d) => d.unitIndex), [2]);
+    test('is nothing from a step that has not said how old old is', () {
+      final plan = planWith([
+        PlanItem.review(id: 'r1', ofPlanId: 'p', windows: const []),
+      ]);
+      expect(dueOf(plan, [done(1, 40)]), isEmpty);
     });
 
-    test('a unit learned outside the window is not due', () {
-      // **The window is the point of the feature.** "Everything planned in the
-      // last y days" — a daf learned a year ago has had its chazara long since.
-      final fold = FoldLog.fold([done('s', 2, sabbath - 40)]);
-      expect(
-        dueOn(plan(review: PlanReview.window(7, onWeekday())), fold, sabbath),
-        isEmpty,
-      );
+    test('carries the day the clock is counted from', () {
+      final plan = planWith([
+        PlanItem.review(id: 'r1', ofPlanId: 'p', windows: const [7]),
+      ]);
+      final due = dueOf(plan, [done(1, 9)]);
+      expect(due.single.ageDays, 9);
+      expect(Day.of(due.single.lastAt), today - 9);
     });
+  });
 
-    test('a unit already reviewed once is not due again', () {
-      final fold = FoldLog.fold([
-        done('s', 2, sabbath - 2),
-        reviewed('s', 2, sabbath - 1),
+  group('whether a step is asked on a day at all', () {
+    test('with no rows it follows the plan', () {
+      // The learning runs every day here, so the chazara is asked every day.
+      final plan = planWith([
+        PlanItem.review(id: 'r1', ofPlanId: 'p', windows: const [7]),
       ]);
       expect(
-        dueOn(plan(review: PlanReview.window(7, onWeekday())), fold, sabbath),
-        isEmpty,
-        reason:
-            'the plan asks for one review of it, not a standing appointment. A '
-            'plan that kept re-asking would make the report a to-do list of '
-            'work already done',
-      );
-    });
-
-    test('a unit not yet learned is not due', () {
-      expect(
-        dueOn(
-          plan(review: PlanReview.window(7, onWeekday())),
-          FoldLog.fold([]),
-          sabbath,
+        ReviewDue.asksOn(
+          plan.items.single,
+          plan,
+          dayInfoFor(today),
+          const {},
         ),
-        isEmpty,
+        isTrue,
       );
     });
 
-    test('the window counts calendar days, on every plan', () {
-      // **Decided here rather than inherited.** A plan whose *rule* is written in
-      // the Hebrew calendar still asks for a window of days, and a Hebrew month
-      // is 29 or 30 of them. Making the window Hebrew for those plans and
-      // Gregorian for the rest would be a difference nobody would notice until a
-      // unit sat due for two weeks, so the window is calendar days for everyone
-      // and the rule calendar governs only which days the plan fires on.
-      final fold = FoldLog.fold([done('s', 2, sabbath - 8)]);
+    test('with rows it is asked in its own words, and 0 means no', () {
+      final plan = planWith([
+        PlanItem.review(
+          id: 'r1',
+          ofPlanId: 'p',
+          windows: const [7],
+          when: WhenTable([WhenRow(kind: WhenKind.date, amount: 0, date: today.midnight)]),
+        ),
+      ]);
       expect(
-        dueOn(plan(review: PlanReview.window(7, onWeekday())), fold, sabbath),
-        isEmpty,
-        reason: 'eight days back is outside a seven-day window',
-      );
-    });
-  });
-
-  group('and it asks rather than records', () {
-    test('computing what is due writes nothing', () {
-      final fold = FoldLog.fold([done('s', 2, sabbath - 2)]);
-      final before = fold.reviewCount('s', 2);
-      dueOn(plan(review: PlanReview.window(7, onWeekday())), fold, sabbath);
-      expect(
-        fold.reviewCount('s', 2),
-        before,
-        reason:
-            'a review the user did not perform is a write this repository '
-            'treats very carefully; the plan asks, and the log records what '
-            'actually happened',
-      );
-    });
-  });
-
-  group('a plan that says nothing about review', () {
-    test('never has anything due', () {
-      final fold = FoldLog.fold([done('s', 2, sabbath - 2)]);
-      expect(
-        dueOn(plan(), fold, sabbath),
-        isEmpty,
-        reason: 'the absence of a schedule is a real answer, not a default one',
-      );
-    });
-  });
-
-  group('two plans covering one unit', () {
-    test('the unit is due once, not twice', () {
-      // **One unit is one unit.** The same daf covered by two plans is still one
-      // thing to come back to, and listing it twice would double-count the work
-      // and make a two-plan day look like a backlog.
-      final fold = FoldLog.fold([done('s', 2, sabbath - 2)]);
-      final a = plan(review: PlanReview.window(7, onWeekday()));
-      final b = LearningPlan(
-        id: 'q',
-        name: 'Q',
-        unitsPerDay: 1,
-        items: const [PlanItem(id: 'i1', nodeId: 's')],
-        assignments: const [PlanAssignment(id: 'a', rule: DailyRule())],
-        review: PlanReview.window(7, onWeekday()),
-      );
-      final both = {
-        ...PlanReviewFold.dueOn(a, catalog, fold, sabbath),
-        ...PlanReviewFold.dueOn(b, catalog, fold, sabbath),
-      };
-      expect(
-        both.where((d) => d.nodeId == 's' && d.unitIndex == 2),
-        hasLength(1),
-      );
-    });
-  });
-
-  group('the schedule round-trips', () {
-    test('through JSON, and an unknown kind is refused', () {
-      for (final review in [
-        PlanReview.window(7, onWeekday()),
-        PlanReview.window(30, const ReviewOnDate(Day(1))),
-        PlanReview.window(1, ReviewEveryDays(7, from: sabbath)),
-      ]) {
-        final p = plan(review: review);
-        expect(LearningPlan.fromJson(p.toJson()).review, review);
-        expect(p, plan(review: review));
-      }
-      expect(
-        () => PlanReview.fromJson({
-          'windowDays': 7,
-          'when': {'kind': 'whenever'},
-        }),
-        throwsFormatException,
-      );
-    });
-  });
-
-  group('the values are value types', () {
-    test('equal schedules collapse in a set, which needs hashCode', () {
-      // `==` alone is not enough to be a set member, and a type that compares
-      // equal but hashes differently is one of the silent ones: anything keyed on
-      // it would keep a stale copy per rebuild.
-      for (final review in [
-        PlanReview.window(7, onWeekday()),
-        PlanReview.window(30, const ReviewOnDate(Day(1))),
-        PlanReview.window(1, ReviewEveryDays(7, from: sabbath)),
-      ]) {
-        final same = PlanReview.fromJson(review.toJson());
-        expect(same, review);
-        expect(same.hashCode, review.hashCode);
-        expect({review, same}, hasLength(1), reason: '$review');
-        expect(review.toString(), contains('last ${review.windowDays} days'));
-      }
-    });
-
-    test('and each field is part of what makes them equal', () {
-      expect(
-        PlanReview.window(7, onWeekday()),
-        isNot(PlanReview.window(8, onWeekday())),
-      );
-      expect(
-        PlanReview.window(7, onWeekday()),
-        isNot(PlanReview.window(7, const ReviewOnWeekday(DateTime.friday))),
-      );
-      expect(
-        ReviewEveryDays(7, from: sabbath),
-        isNot(ReviewEveryDays(7, from: sabbath + 1)),
-      );
-      expect(const ReviewOnDate(Day(1)), isNot(const ReviewOnDate(Day(2))));
-      expect(const ReviewOnWeekday(6), isNot(const ReviewOnWeekday(5)));
-      expect(const ReviewOnDate(Day(1)).toString(), contains('ReviewOnDate'));
-      expect(const ReviewEveryDays(3).toString(), contains('ReviewEveryDays'));
-      expect(const ReviewOnWeekday(6).toString(), contains('ReviewOnWeekday'));
-    });
-
-    test('a due unit is identified by its node, unit and day', () {
-      // **Built by a call, not two `const`s.** Two identical consts are equal
-      // before the test runs, so the analyzer folds the set literal and the
-      // assertion would be testing the compiler rather than `hashCode`.
-      ReviewDue build() => ReviewDue(
-        nodeId: 's',
-        unitIndex: 2,
-        learnedOn: Day.of(DateTime(2026, 1, 5)),
-      );
-      final a = build();
-      final same = build();
-      expect(a, same);
-      expect(a.hashCode, same.hashCode);
-      expect({a, same}, hasLength(1));
-      expect(a, isNot(const ReviewDue(nodeId: 's', unitIndex: 3)));
-      expect(a.toString(), contains('ReviewDue'));
-      // A unit whose sefer the catalog no longer has still prints.
-      expect(
-        const ReviewDue(nodeId: 'gone', unitIndex: 2).toString(),
-        contains('gone'),
+        ReviewDue.asksOn(
+          plan.items.single,
+          plan,
+          dayInfoFor(today),
+          const {},
+        ),
+        isFalse,
       );
     });
   });

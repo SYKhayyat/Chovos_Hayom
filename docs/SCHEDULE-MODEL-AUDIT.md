@@ -89,6 +89,11 @@ of what was covered. And two plans reviewing each other is a cycle.
 **Resolution:** `R5`'s depth-1 guard stands; add that the preview evaluates review items **as of
 today** and never into the future, and that a review item may not name itself.
 
+*Later:* the scope-plus-`ReviewWhen` this was checked against has been **replaced**, not extended —
+`plan_review.dart` is gone and a review is a review step with windows (implementation audit F18). The
+finding itself stands, and its consequence was the reason `R21` says a review step's amount is *the
+set* and is read from marks rather than asked for.
+
 ### F7 — `ByCycle` breaks the "next unit owed" assumption (High)
 
 **Checked:** `plan_position.dart` returns "the next one owed". Daf Yomi's unit is `f(day)` from a

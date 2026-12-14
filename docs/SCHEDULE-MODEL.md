@@ -751,6 +751,12 @@ Each step ships alone and is verifiable on its own; nothing depends on a step af
    **What the deleted scheduler had and this does not:** any stored next-review date, any policy
    about how long until next time, and any state that could go stale. The windows are on the step and
    readable on the screen.
+   **The app is down to one review mechanism.** Until step 7 it had two — this one and a shipped
+   plan-level `PlanReview{windowDays, when}` with a `PlanReviewFold` beside it, both wired into screens,
+   and two classes called `ReviewDue`. `plan_review.dart` is deleted and an old file's block is read at
+   the boundary as a review step (F18). The migration is exact for a date and for a weekday; a period
+   becomes a **window with no rows**, which asks the same work on more days — a schedule is not a
+   scope, and pretending otherwise in a table would have been a schedule wearing a table's clothes.
 8. **Cycles → built-in plans** (Daf Yomi first), with the import mapping in `L8`; **goals → query**,
    then delete the map, the evaluator and the tab; delete the screens and routes.
 9. Re-baseline the coverage floors and add the conformance vectors.

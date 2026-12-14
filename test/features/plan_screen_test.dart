@@ -10,7 +10,7 @@ import 'package:chovos_hayom/data/repositories/drift_progress_repository.dart';
 import 'package:chovos_hayom/domain/entities/enums.dart';
 import 'package:chovos_hayom/domain/entities/learning_event.dart';
 import 'package:chovos_hayom/domain/usecases/learning_plan.dart';
-import 'package:chovos_hayom/domain/usecases/plan_review.dart';
+import 'package:chovos_hayom/domain/usecases/item_when.dart';
 import 'package:chovos_hayom/domain/usecases/recurrence.dart';
 import 'package:chovos_hayom/features/planner/plan_screen.dart';
 import 'package:flutter/material.dart';
@@ -55,25 +55,26 @@ void main() {
     Day? from,
     RecurrenceRule? rule,
     List<PlanItem>? items,
-    PlanReview? review,
+    PlanItem? reviewStep,
   }) => LearningPlan(
     id: 'p',
     name: 'Daf Yomi',
     unitsPerDay: unitsPerDay,
     pacing: AmountPerDay(unitsPerDay),
     startDay: from,
-    review: review,
-    items:
-        items ??
-        [
-          PlanItem(
-            id: 'i1',
-            nodeId: 'shas.moed.shabbos',
-            startUnit: startUnit,
-            endUnit: endUnit,
-            wrapsRange: wraps,
-          ),
-        ],
+    items: [
+      ...items ??
+          [
+            PlanItem(
+              id: 'i1',
+              nodeId: 'shas.moed.shabbos',
+              startUnit: startUnit,
+              endUnit: endUnit,
+              wrapsRange: wraps,
+            ),
+          ],
+      ?reviewStep,
+    ],
     assignments: [PlanAssignment(id: 'a', rule: rule ?? const DailyRule())],
   );
 
@@ -480,50 +481,56 @@ void main() {
   });
 
   group('what the plan would like reviewed (#50)', () {
-    testWidgets('a plan that asks for no review shows no review section', (
+    testWidgets('a plan with no review step shows no review section', (
       tester,
     ) async {
       // **The absence of a section is the setting.** Every plan nobody has
-      // touched does not ask for a review, and a section saying so on each of
-      // them would be noise on the common case.
+      // touched carries no review step, and a section saying "nothing due" on
+      // each of them would be noise on the common case.
       await seed(plan(from: today - 6));
       await pump(tester);
       expect(find.text('Review'), findsNothing);
-      expect(find.text('Not a review day.'), findsNothing);
+      expect(find.text('Nothing is due a review today.'), findsNothing);
     });
 
-    testWidgets('and one that has a schedule says when today is not its day', (
+    testWidgets('and one that steps aside today says nothing is due', (
       tester,
     ) async {
-      // 2026-03-10 is a Tuesday, so a Saturday review is not due today — which
-      // is an answer rather than a gap: the fold asks about one day, and a plan
-      // with a schedule is not a plan carrying a list of pending reviews.
+      // `R3`: a review step with rows is asked in its own words, and a row of 0
+      // is how it rests for a day — so the section says "nothing due" rather
+      // than disappearing, because the plan *does* ask for review, just not now.
       await seed(
         plan(
           from: today - 6,
-          review: const PlanReview(
-            windowDays: 7,
-            when: ReviewOnWeekday(DateTime.saturday),
+          reviewStep: PlanItem.review(
+            id: 'rev',
+            ofPlanId: 'p',
+            windows: const [7],
+            when: WhenTable([
+              WhenRow(kind: WhenKind.date, amount: 0, date: today.midnight),
+            ]),
           ),
         ),
       );
       await pump(tester);
       expect(find.text('Review'), findsOneWidget);
-      expect(find.text('Not a review day.'), findsOneWidget);
+      expect(find.text('Nothing is due a review today.'), findsOneWidget);
     });
 
-    testWidgets('lists what is due on a review day, with when it was learned', (
+    testWidgets('lists the old units a review step is owed, with their age', (
       tester,
     ) async {
-      // 2026-03-14 is the Saturday.
+      // A window is a **minimum age** (`R20`): units learned a fortnight ago are
+      // owed a week-old review, and the row says the day the clock counts from.
       final sabbath = Day.of(DateTime(2026, 3, 14));
-      await log([2, 3], sabbath - 2);
+      await log([2, 3], sabbath - 14);
       await seed(
         plan(
-          from: sabbath - 6,
-          review: const PlanReview(
-            windowDays: 7,
-            when: ReviewOnWeekday(DateTime.saturday),
+          from: sabbath - 20,
+          reviewStep: PlanItem.review(
+            id: 'rev',
+            ofPlanId: 'p',
+            windows: const [7],
           ),
         ),
       );
@@ -549,11 +556,11 @@ void main() {
       expect(find.text('2 due a review'), findsOneWidget);
       expect(find.textContaining('Shabbos · daf 2'), findsWidgets);
       expect(
-        find.text('Learned 2026-03-12'),
+        find.text('Last learned or reviewed 2026-02-28'),
         findsNWidgets(2),
         reason:
-            'both units were learned that day, and the date is what makes '
-            'the window legible rather than an invisible cut-off',
+            'both units were touched that day, and the date is what makes the '
+            'window legible rather than an invisible cut-off',
       );
     });
   });

@@ -298,7 +298,7 @@ last touch — learning *or* reviewing — beside `doneAtByPlan`, which keeps "w
 it" and must not move for a review. A pass recorded from the chazara screen belongs to no plan in the
 same way a grid tick does (`R2`), so it restarts nobody's clock.
 
-### F18 — Two review mechanisms, and two types called `ReviewDue` (Medium, **open — mine to undo**)
+### F18 — Two review mechanisms, and two types called `ReviewDue` (Medium, **fixed**)
 
 Step 7 added a review mechanism without noticing the app already had one, so the app now answers
 "what should I review today" twice:
@@ -334,8 +334,24 @@ Work order, in one commit per line:
    `plan_rate`, `application/plans.dart` and the editor's review section move to the item.
 3. The editor's review section and its ARB keys go with them; "Add a review step" is the one door.
 
-Until then the honest statement is that the app has two, and the new one is the one the day ledger
-shows.
+**Fixed, in one commit.** `plan_review.dart` is deleted; `LearningPlan.review`,
+`PlanStanding.review`, `PlanReviewFold` and the old `ReviewDue` are gone; there is one `ReviewDue`
+(`review_due.dart`) and one review step. The app's three readers moved:
+
+* `LearningPlan.fromJson` maps an old `review` block to a review step (`_reviewItem`), with a
+  **deterministic id** so importing twice cannot produce two steps, and nothing is written back —
+  `toJson` has no `review` key any more, so a second import of the same file finds nothing.
+* `planReviewDueProvider` asks `ReviewDue.forPlan`, which unions every review step's due set once.
+  `ReviewDue.asksOn` was the ledger's private `_reviewAsksOn` moved out, so the plan screen and the
+  day ledger ask *one* function whether a step runs today rather than two.
+* The advanced editor's review section (kind radio, window field, weekday buttons, date picker,
+  "every n days" prompt — `_ReviewKind` and 12 ARB keys) is deleted. *Add a review step* is the one
+  door, and it already carries windows and its own rows.
+
+Two copy changes follow from the model rather than a mood: "Not a review day." became "Nothing is due
+a review today." (there is no schedule to be off any more, only a scope that says nothing is old
+enough), and "Learned {date}" became "Last learned or reviewed {date}" (the clock a window counts from
+is the *touched* clock, so a review moves it).
 
 ## Verification
 

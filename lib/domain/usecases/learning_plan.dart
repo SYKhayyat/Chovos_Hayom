@@ -1,7 +1,6 @@
 import 'package:chovos_hayom/core/day.dart';
 
 import 'item_when.dart';
-import 'plan_review.dart';
 import 'recurrence.dart';
 
 /// One thing a plan schedules: a recurrence rule, and what it schedules when
@@ -569,7 +568,6 @@ class LearningPlan {
     this.flowsToNextItem = false,
     this.startDay,
     this.pacing = const AmountPerDay(1),
-    this.review,
   });
 
   final String id;
@@ -638,15 +636,6 @@ class LearningPlan {
   /// both. See [PlanPacing].
   final PlanPacing pacing;
 
-  /// When this plan would like its recent work reviewed, and how far back that
-  /// reaches — or null, which is a real answer meaning **this plan asks for no
-  /// review** (#50).
-  ///
-  /// **A statement about something the plan did, not a schedule to run.** The
-  /// log records the reviews that happened; this says which ones would be worth
-  /// having, and nothing is written when the day comes round.
-  final PlanReview? review;
-
   /// True once [startDay] has arrived. Null means today, so this is
   /// `startDay == null || !today.isBefore(startDay!)`.
   bool startsOn(Day day) => startDay == null || !(day < startDay!);
@@ -667,7 +656,6 @@ class LearningPlan {
     // Omitted when null, which is "today". See [startDay].
     if (startDay != null) 'startDay': startDay.toString(),
     'pacing': pacing.toJson(),
-    if (review != null) 'review': review!.toJson(),
     // One key, one shape. A pre-table file's three maps are read by [_whenFrom]
     // and written back as rows; nothing is written that a later reader would
     // have to special-case.
@@ -712,6 +700,10 @@ class LearningPlan {
           PlanItem.fromJson(
             (i as Map<dynamic, dynamic>).cast<String, dynamic>(),
           ),
+        // An old file's review block becomes a review step. `R20` says a review
+        // is a scope the user writes, so the schedule it used to be has to land
+        // somewhere — and the only honest landing place is an item.
+        ?_reviewItem(json),
       ],
       flowsToNextItem: json['flowsToNextItem'] == true,
       startDay: json['startDay'] == null
@@ -725,12 +717,68 @@ class LearningPlan {
           : PlanPacing.fromJson(
               (json['pacing'] as Map<dynamic, dynamic>).cast<String, dynamic>(),
             ),
-      review: json['review'] == null
-          ? null
-          : PlanReview.fromJson(
-              (json['review'] as Map<dynamic, dynamic>).cast<String, dynamic>(),
-            ),
       when: _whenFrom(json),
+    );
+  }
+
+  /// An old file's `review` block, as a review step, or null when it has none.
+  ///
+  /// `PlanReview` was a **schedule** — a date, a weekday, or "every *n* days" —
+  /// and `R20` replaced that with a *scope*: windows of minimum age on a step.
+  /// The block is read here and written back as a step, so a file imports into
+  /// the one shape and never has to be special-cased again.
+  ///
+  /// The mapping is exact for two of the three forms and deliberately lossy for
+  /// the third:
+  ///
+  /// * `onWeekday` → a weekday row. The same statement.
+  /// * `onDate` → a date row. Likewise.
+  /// * `everyDays` → **no rows**, and the difference is the point of the change:
+  ///   a period is a schedule ("ask on every seventh day") and a window is a
+  ///   minimum age ("ask until it is a week old"), and a scope asks every day.
+  ///   The work asked for is unchanged; the number of days it is asked on goes
+  ///   up. `R20` chose that on purpose — a review you skipped is still owed
+  ///   tomorrow — and rebuilding a `from`-anchored row set would have been a
+  ///   schedule wearing a table's clothes.
+  static PlanItem? _reviewItem(Map<String, dynamic> json) {
+    final review = json['review'];
+    if (review == null) return null;
+    final block = (review as Map<dynamic, dynamic>).cast<String, dynamic>();
+    final window = (block['windowDays'] as num?)?.toInt() ?? 7;
+    // A window of zero would make every unit ever touched due forever, which
+    // reads as a working review and is a permanent backlog. `PlanItem._windows`
+    // refuses it too; refusing here keeps the refusal at the boundary where the
+    // bad number came from.
+    if (window < 1) return null;
+    final when = (block['when'] as Map<dynamic, dynamic>?)?.cast<String, dynamic>();
+    final rows = <WhenRow>[];
+    switch (when?['kind']) {
+      case 'onWeekday':
+        final weekday = (when?['weekday'] as num?)?.toInt();
+        if (weekday != null &&
+            weekday >= DateTime.monday &&
+            weekday <= DateTime.sunday) {
+          rows.add(WhenRow(kind: WhenKind.weekday, amount: 1, weekday: weekday));
+        }
+      case 'onDate':
+        final date = when?['day'];
+        if (date is String) {
+          rows.add(
+            WhenRow(
+              kind: WhenKind.date,
+              amount: 1,
+              date: DateTime.parse(date),
+            ),
+          );
+        }
+    }
+    return PlanItem.review(
+      // Deterministic, so importing the same file twice cannot produce two
+      // steps with different ids and a plan that reviews itself twice.
+      id: 'review-${json['id'] ?? ''}-$window',
+      ofPlanId: (json['id'] as String?) ?? '',
+      windows: [window],
+      when: WhenTable(rows),
     );
   }
 
@@ -842,7 +890,6 @@ class LearningPlan {
         flowsToNextItem: flowsToNextItem,
         startDay: startDay,
         pacing: pacing,
-        review: review,
         when: when ?? this.when,
       );
 
@@ -907,7 +954,6 @@ class LearningPlan {
       other.flowsToNextItem == flowsToNextItem &&
       other.startDay == startDay &&
       other.pacing == pacing &&
-      other.review == review &&
       _sameItems(items, other.items) &&
       other.when == when &&
       _sameAssignments(assignments, other.assignments) &&
@@ -922,7 +968,6 @@ class LearningPlan {
     spillover,
     startDay,
     pacing,
-    review,
     when,
     Object.hashAll(assignments),
     Object.hashAll(overrides),
