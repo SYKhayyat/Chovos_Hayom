@@ -132,6 +132,62 @@ void main() {
   Finder box(int unit, [int pass = 0]) =>
       find.byKey(ValueKey('ledger-daf-yomi-$shabbos-$unit-$pass'));
 
+  /// A plan that learns three a day **and** reviews whatever it touched at least
+  /// a week ago (`R20`).
+  String planWithReview() => jsonEncode(
+    PlansConfig(
+      plans: [
+        LearningPlan(
+          id: 'daf-yomi',
+          name: 'Daf Yomi',
+          unitsPerDay: 3,
+          assignments: const [PlanAssignment(id: 'a', rule: DailyRule())],
+          items: [
+            const PlanItem(id: 'i1', nodeId: shabbos),
+            PlanItem.review(id: 'rev', ofPlanId: 'daf-yomi', windows: const [7]),
+          ],
+        ),
+      ],
+    ).toJson(),
+  );
+
+  group('a review step on the day sheet (R20)', () {
+    testWidgets('its due unit is a row of its own, named as chazara', (
+      tester,
+    ) async {
+      // Unit 2 was learned ten days ago, so it is due; the plan also learns three
+      // today, and unit 2 is one of those three. The two claims are different and
+      // both belong on the list.
+      final repo = memoryRepository();
+      await repo.addEvent(
+        LearningEvent(
+          id: 'e1',
+          profileId: 'default',
+          nodeId: shabbos,
+          unitIndex: 2,
+          action: EventAction.done,
+          occurredAt: theDay.subtract(const Duration(days: 10)),
+          loggedAt: theDay.subtract(const Duration(days: 10)),
+          planId: 'daf-yomi',
+        ),
+      );
+      await openSheet(tester, plans: planWithReview(), repo: repo);
+
+      expect(box(2), findsOneWidget, reason: "today's learning");
+      expect(
+        find.byKey(const ValueKey('ledger-daf-yomi-$shabbos-2-0-review')),
+        findsOneWidget,
+        reason: 'and the chazara of it, which is a different row',
+      );
+      expect(find.textContaining('Review · '), findsOneWidget);
+      expect(
+        find.textContaining('0 of 4'),
+        findsOneWidget,
+        reason: 'the review is work on the day, not a footnote to it',
+      );
+    });
+  });
+
   group('the ledger appears', () {
     testWidgets('a day asks for its units, with the count', (tester) async {
       await openSheet(tester);

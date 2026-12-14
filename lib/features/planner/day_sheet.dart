@@ -356,6 +356,13 @@ class DaySheet extends ConsumerWidget {
         subtitle = l10n.plansLedgerOwed;
       }
       if (namePlanOnRow) subtitle = '${plan.name} · $subtitle';
+      // **A chazara row says it is one.** The row's work is the same tick as any
+      // other — that is the point of one write door — but what it *means* is not:
+      // going over something again is not learning it for the first time, and a
+      // list that shows both rows identically makes the day look bigger than it
+      // is. Named with the editor's own word for the step, so the two screens do
+      // not invent different names for the same thing.
+      if (u.isReview) subtitle = '${l10n.plansReviewStep} · $subtitle';
 
       return CheckboxListTile(
         // Keyed by node and unit, never by position: a day's ledger can hold the
@@ -365,8 +372,13 @@ class DaySheet extends ConsumerWidget {
         // unit three times has three rows for it, and without this they share
         // one key — so a finder matching a row is pointing at whichever of the
         // three the tree happens to hold, and a tap lands on an arbitrary one.
+        // A review row carries a suffix, because **the same unit can be on the
+        // list twice** — once as today's learning and once as chazara — and two
+        // rows sharing one key is two tiles Flutter collapses into one. Every
+        // other row keeps the key it always had.
         key: ValueKey(
-          'ledger-${plan.id}-${u.nodeId}-${u.unitIndex}-${u.occurrence}',
+          'ledger-${plan.id}-${u.nodeId}-${u.unitIndex}-${u.occurrence}'
+          '${u.isReview ? '-review' : ''}',
         ),
         contentPadding: EdgeInsets.zero,
         dense: true,
