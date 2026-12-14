@@ -468,6 +468,17 @@ ran against a disposed `ref` and silently did nothing; the notifier is now captu
 count from a `Duration`, which `day_math_guard_test` caught: a calendar day is 23 or 25 hours twice a
 year and `inDays` truncates the 23 to zero.
 
+**And the table was re-verified against the calculator, not only against the published cycle.** The
+danger `F19` left behind is subtler than a wrong count: a plan reads kosher_dart's **position** and
+maps it into the catalog's own order, so if the package's list were ever reordered, every count here
+would still be right and a day would land on the wrong masechta. `test/data/daf_yomi_catalog_test.dart`
+now walks one real cycle — 2,711 days from Berachos 2 on 2020-01-05 — through `dafYomiBavliOn`, the
+call the app makes, and compares the cycle's own name for each position with the catalog's leaf. It
+passes, and it fails on a swapped name (checked by swapping `Yoma` and `Sukkah` in the spelling map and
+watching position 5 go red): the two lists are the same list, in the same order. Nine spellings differ
+between the sources, which is why the plan maps by number; the mapping lives in the test, where a tenth
+spelling would be a visible change rather than a quiet one.
+
 ### F20 — A target line said "days" and meant "units" (Low, **fixed**)
 
 `planTargetsNeeds` was `"Needs {perDay} a day over the {days} days it asks"`, and the value passed for

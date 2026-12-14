@@ -1,8 +1,10 @@
 import 'dart:io';
 
+import 'package:chovos_hayom/core/daf_yomi.dart';
 import 'package:chovos_hayom/data/catalog/json_catalog_repository.dart';
 import 'package:chovos_hayom/domain/entities/catalog_node.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:kosher_dart/kosher_dart.dart';
 
 /// The bundled catalog's Shas must be **the Daf Yomi cycle**, in order.
 ///
@@ -66,6 +68,32 @@ const _cycle = <(String, int)>[
   ('Niddah', 72),
 ];
 
+/// What the cycle calls the masechta on [day], from the calendar itself.
+String _cycleDafName(DateTime day) =>
+    JewishCalendar.fromDateTime(day).getDafYomiBavli().getMasechtaTransliterated();
+
+/// The same masechta, spelled the way the bundled catalog spells it.
+///
+/// Nine spellings differ between the calendar library and the catalog
+/// (`Beitzah`/`Beitza`, `Megillah`/`Megilla`, `Chagigah`/`Chagiga`,
+/// `Kesuvos`/`Kesubos`, `Gittin`/`Gitin`, `Bava Kamma`/`Bava Kama`,
+/// `Horayos`/`Horayos`…), which is exactly why the *plan* maps by number and
+/// not by name. This map exists only so a test can compare the two lists, and a
+/// tenth spelling showing up here is a signal that something upstream changed,
+/// not something to add quietly.
+String _catalogSpelling(String name) => switch (name) {
+      'Beitzah' => 'Beitza',
+      'Megillah' => 'Megilla',
+      'Chagigah' => 'Chagiga',
+      'Kesubos' => 'Kesuvos',
+      'Gitin' => 'Gittin',
+      'Bava Kamma' => 'Bava Kama',
+      'Horiyos' => 'Horayos',
+      'Arachin' => 'Erchin',
+      'Midos' => 'Middos',
+      _ => name,
+    };
+
 void main() {
   final catalog = JsonCatalogRepository.parse(
     File('assets/catalog/catalog.json').readAsStringSync(),
@@ -100,6 +128,40 @@ void main() {
       expect(
         leavesUnder('shas').fold<int>(0, (sum, n) => sum + n.unitCount),
         2711,
+      );
+    });
+
+    test('and the calculator is walking the same list, in the same order', () {
+      // **The table above is not the last word: the calculator is.** A Daf Yomi
+      // plan does not read a name, it reads kosher_dart's *position* and maps it
+      // into the catalog's own order (`DafYomiPlan.unitOf`). So if the package
+      // ever reordered its list — an upgrade is all it would take — the catalog
+      // would silently name the wrong masechta on a day, and every count here
+      // would still be right. This walks one real cycle (2,711 days from
+      // Berachos 2 on 2020-01-05) through the same call the app makes and checks
+      // the two lists meet, position by position.
+      var day = DateTime.utc(2020, 1, 5);
+      final seen = <(String, int)>[];
+      for (var i = 0; i < 2711; i++) {
+        final position = dafYomiBavliOn(day);
+        expect(position, isNotNull);
+        if (seen.length < position!.masechta) {
+          // A new position: name it the way the cycle does, then start counting.
+          seen.add((_cycleDafName(day), 0));
+        }
+        final (name, count) = seen.last;
+        expect(position.masechta, seen.length, reason: 'position on $day');
+        seen[seen.length - 1] = (name, count + 1);
+        day = DateTime.utc(day.year, day.month, day.day + 1);
+      }
+      expect(seen.length, 40);
+      expect(
+        [for (final (dafName, count) in seen) (_catalogSpelling(dafName), count)],
+        _cycle,
+        reason:
+            'the cycle the calculator computes and the catalog the plan walks '
+            'have to be the same list, in the same order, or a day lands on the '
+            'wrong masechta',
       );
     });
 
