@@ -227,4 +227,103 @@ void main() {
       expect(DayAmount.forItem(back.items.first, back, info), 0);
     });
   });
+
+  group('a file written before amounts were rows', () {
+    Map<String, dynamic> legacy({
+      Map<int, int>? weekdays,
+      Map<String, int>? dates,
+      Map<String, int>? dayTypes,
+      List<Map<String, dynamic>>? items,
+    }) => {
+      'id': 'p1',
+      'name': 'Plan',
+      'unitsPerDay': 2,
+      'assignments': const [],
+      'pacing': {'mode': 'amountPerDay', 'unitsPerDay': 2},
+      'weekdayAmounts': ?weekdays?.map((k, v) => MapEntry('$k', v)),
+      'dateAmounts': ?dates,
+      'dayTypeAmounts': ?dayTypes,
+      'items': items ??
+          [
+            {'id': 'i1', 'nodeId': 'n1'},
+            {'id': 'i2', 'nodeId': 'n2'},
+          ],
+    };
+
+    test('a weekday amount becomes a row on every item', () {
+      final plan = LearningPlan.fromJson(legacy(weekdays: {DateTime.tuesday: 3}));
+      for (final item in plan.items) {
+        expect(item.when.rows, hasLength(1));
+        expect(item.when.rows.single.kind, WhenKind.weekday);
+        expect(item.when.rows.single.weekday, DateTime.tuesday);
+        expect(item.when.rows.single.amount, 3);
+      }
+      // And the day it speaks about answers, through the item.
+      final tuesday = Day.of(DateTime(2026, 3, 3)); // a Tuesday
+      expect(
+        DayAmount.forItem(plan.items.first, plan, _info(tuesday)),
+        3,
+      );
+      // A day it does not speak about still falls back to the plan's rate.
+      final wednesday = Day.of(DateTime(2026, 3, 4));
+      expect(DayAmount.forItem(plan.items.first, plan, _info(wednesday)), 2);
+    });
+
+    test('a date amount outranks a weekday one after the import', () {
+      final plan = LearningPlan.fromJson(
+        legacy(
+          weekdays: {DateTime.tuesday: 3},
+          dates: {'2026-03-03': 7},
+        ),
+      );
+      final tuesday = Day.of(DateTime(2026, 3, 3));
+      expect(DayAmount.forItem(plan.items.first, plan, _info(tuesday)), 7);
+    });
+
+    test('a zero is an answer, not an omission', () {
+      final plan = LearningPlan.fromJson(legacy(weekdays: {DateTime.tuesday: 0}));
+      final tuesday = Day.of(DateTime(2026, 3, 3));
+      expect(DayAmount.forItem(plan.items.first, plan, _info(tuesday)), 0);
+    });
+
+    test("an item's own row wins a tie with an imported one", () {
+      final plan = LearningPlan.fromJson(
+        legacy(
+          weekdays: {DateTime.tuesday: 3},
+          items: [
+            {
+              'id': 'i1',
+              'nodeId': 'n1',
+              'when': [
+                {'kind': 'weekday', 'amount': 5, 'weekday': DateTime.tuesday},
+              ],
+            },
+          ],
+        ),
+      );
+      final tuesday = Day.of(DateTime(2026, 3, 3));
+      expect(DayAmount.forItem(plan.items.first, plan, _info(tuesday)), 5);
+    });
+
+    test('a plan with no maps is returned as it was', () {
+      final json = legacy();
+      final plan = LearningPlan.fromJson(json);
+      expect(plan.items.every((i) => i.when.rows.isEmpty), isTrue);
+    });
+
+    test('the maps still round-trip, so nothing is lost on write', () {
+      final plan = LearningPlan.fromJson(legacy(weekdays: {DateTime.tuesday: 3}));
+      final back = LearningPlan.fromJson(plan.toJson());
+      expect(back.weekdayAmounts, {DateTime.tuesday: 3});
+      // And the import is idempotent: reading the written file a second time
+      // adds no second copy of the row to the item's own table.
+      expect(back.items.first.when.rows, hasLength(1));
+    });
+  });
 }
+
+DayInfo _info(Day day) => DayInfo(
+  day: day,
+  weekday: day.weekday,
+  dayOfMonth: day.midnight.day,
+);

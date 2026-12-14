@@ -170,6 +170,19 @@ class PlanItem {
   /// True when this item has no end, and so is an endless range.
   bool get isOpenEnded => endUnit == null;
 
+  /// This item with a different `when` table. Its one user is the legacy import
+  /// in [LearningPlan.fromJson], which has to put the plan's old per-weekday and
+  /// per-date amounts somewhere now that amounts are rows.
+  PlanItem withWhen(WhenTable table) => PlanItem(
+    id: id,
+    nodeId: nodeId,
+    label: label,
+    startUnit: startUnit,
+    endUnit: endUnit,
+    wrapsRange: wrapsRange,
+    when: table,
+  );
+
   Map<String, dynamic> toJson() => {
     'id': id,
     'nodeId': nodeId,
@@ -573,8 +586,78 @@ class LearningPlan {
       weekdayAmounts: _weekdayAmountsFrom(json['weekdayAmounts']),
       dateAmounts: _dateAmountsFrom(json['dateAmounts']),
       dayTypeAmounts: _dayTypeAmountsFrom(json['dayTypeAmounts']),
-    );
+    ).importedAmounts();
   }
+
+  /// Fold the plan's old per-weekday / per-date / per-day-type amounts into each
+  /// item's own `when` table, once, as the file is read.
+  ///
+  /// Two formats exist and only one is the plan's own. `R3` says a plan's
+  /// amounts are rows, per item; `R17` says a one-day adjustment is a row that
+  /// lasts one day. A file written before that carries the maps instead. This
+  /// turns one into the other at the parse boundary, so every reader downstream
+  /// sees exactly one shape — the object of the whole model — and an old backup
+  /// still imports with the amounts it had.
+  ///
+  /// The amount is copied to **every** item, not divided among them: the old
+  /// maps were plan-wide, so "3 on Tuesdays" meant every item of that plan asked
+  /// 3 on a Tuesday. Copying preserves that; splitting would not.
+  ///
+  /// A zero is kept, never dropped. Under the old chain `0` was a real answer —
+  /// "this plan asks nothing here" — and `R24` keeps `asksNothing` apart from
+  /// `coversNothing`. Dropping it would quietly turn a day off into a day at the
+  /// plan's ordinary rate.
+  LearningPlan importedAmounts() {
+    if (weekdayAmounts.isEmpty && dateAmounts.isEmpty && dayTypeAmounts.isEmpty) {
+      return this;
+    }
+    final rows = <WhenRow>[
+      for (final e in weekdayAmounts.entries)
+        WhenRow(kind: WhenKind.weekday, amount: e.value, weekday: e.key),
+      for (final e in dateAmounts.entries)
+        WhenRow(kind: WhenKind.date, amount: e.value, date: e.key.midnight),
+      for (final e in dayTypeAmounts.entries)
+        WhenRow(kind: WhenKind.dayType, amount: e.value, dayType: e.key),
+    ];
+    return copyWithItems([
+      for (final item in items)
+        item.withWhen(
+          WhenTable([
+            // The plan's old chain was date, then weekday, then day type — the
+            // same precedence `WhenTable` spells as specificity. The item's own
+            // rows go last, so that among rows of equal specificity the item
+            // still wins: a later row wins the tie.
+            for (final row in rows)
+              // Not already said by the item. A file written by this build
+              // carries both the maps and the rows they were folded into, so
+              // without this a second read would add a copy of every row.
+              if (!item.when.rows.contains(row)) row,
+            ...item.when.rows,
+          ]),
+        ),
+    ]);
+  }
+
+  /// This plan, with a different item list. Everything else is carried over
+  /// unchanged; the amount maps stay so that a write still round-trips a file
+  /// that had them until the maps are deleted in step 4's last commit.
+  LearningPlan copyWithItems(List<PlanItem> next) => LearningPlan(
+    id: id,
+    name: name,
+    displayCalendar: displayCalendar,
+    assignments: assignments,
+    overrides: overrides,
+    unitsPerDay: unitsPerDay,
+    spillover: spillover,
+    items: next,
+    flowsToNextItem: flowsToNextItem,
+    startDay: startDay,
+    pacing: pacing,
+    review: review,
+    weekdayAmounts: weekdayAmounts,
+    dateAmounts: dateAmounts,
+    dayTypeAmounts: dayTypeAmounts,
+  );
 
   /// Weekday keys are validated rather than coerced. A stored `0` or `8` would
   /// otherwise be a silently-unreachable override — a setting the user believes
