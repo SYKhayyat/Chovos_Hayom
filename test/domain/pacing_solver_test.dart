@@ -72,17 +72,20 @@ void main() {
       );
     });
 
-    test('a window with no open day is refused rather than divided by zero', () {
-      expect(
-        PacingSolver.forFinish(
-          remaining: 50,
-          from: monday,
-          finish: monday + 5,
-          asksOn: (day) => 0,
-        ),
-        isNull,
-      );
-    });
+    test(
+      'a window with no open day is refused rather than divided by zero',
+      () {
+        expect(
+          PacingSolver.forFinish(
+            remaining: 50,
+            from: monday,
+            finish: monday + 5,
+            asksOn: (day) => 0,
+          ),
+          isNull,
+        );
+      },
+    );
 
     test('a finish in the past is not a plan', () {
       expect(
@@ -116,7 +119,11 @@ void main() {
         perDay: 10,
         asksOn: asksEvery(10),
       )!;
-      expect(fit.finish, monday + 2, reason: 'ten a day, thirty units, three days');
+      expect(
+        fit.finish,
+        monday + 2,
+        reason: 'ten a day, thirty units, three days',
+      );
       expect(fit.openDays, 3);
     });
 
@@ -197,9 +204,7 @@ void main() {
       // rate that fits a window, then project that rate — it must arrive on the
       // day you named, or the screen contradicts itself.
       for (final restCount in [0, 1, 3]) {
-        final rest = {
-          for (var i = 0; i < restCount; i++) monday + 2 * i + 1,
-        };
+        final rest = {for (var i = 0; i < restCount; i++) monday + 2 * i + 1};
         final asks = asksEvery(1, rest: rest);
         final finish = monday + 13;
         final fit = PacingSolver.forFinish(
@@ -237,7 +242,11 @@ void main() {
         name: 'P',
         unitsPerDay: 10,
         when: WhenTable([
-          WhenRow(kind: WhenKind.weekday, amount: 0, weekday: DateTime.saturday),
+          WhenRow(
+            kind: WhenKind.weekday,
+            amount: 0,
+            weekday: DateTime.saturday,
+          ),
         ]),
       );
       // Friday 1970-01-09 is Day(8); Saturday is Day(9).

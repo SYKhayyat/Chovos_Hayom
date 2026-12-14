@@ -127,6 +127,116 @@ void main() {
     await scrollAndTap(tester, find.widgetWithText(FilledButton, 'Save'));
   }
 
+  group("a step's own deadline (R22)", () {
+    /// The seed with one sefer in the chain, so a step exists to carry a date.
+    LearningPlan seeded(String nodeId) => LearningPlan(
+      id: 'p',
+      name: 'Yoma',
+      unitsPerDay: 10,
+      assignments: const [PlanAssignment(id: 'a', rule: DailyRule())],
+      items: [PlanItem(id: 'i0', nodeId: nodeId)],
+    );
+
+    /// Taps the step's date tile and names [date] in the entry screen.
+    Future<void> pickDate(
+      WidgetTester tester,
+      String itemId,
+      String date,
+    ) async {
+      await scrollAndTap(tester, find.byKey(ValueKey('finish-by-$itemId')));
+      await tester.enterText(find.byType(TextField).last, date);
+      await tester.pumpAndSettle();
+      await scrollAndTap(tester, find.widgetWithText(FilledButton, 'Save'));
+    }
+
+    testWidgets('a date set on a step is saved on that step', (tester) async {
+      await put(seeded('shas.moed.shabbos'));
+      await pump(tester);
+      expect(find.text('No date of its own'), findsOneWidget);
+      await pickDate(tester, 'i0', '2026-06-01');
+      await scrollAndTap(tester, find.text('Save'));
+
+      expect(
+        config().plans.single.items.single.finishBy,
+        Day.of(DateTime(2026, 6, 1)),
+        reason: 'the date belongs to the step, not to the plan',
+      );
+      expect(
+        config().plans.single.pacing.finishDay,
+        isNull,
+        reason: "a step's target is not the plan's target",
+      );
+    });
+
+    testWidgets('a date can be taken off again', (tester) async {
+      await put(
+        LearningPlan(
+          id: 'p',
+          name: 'Yoma',
+          unitsPerDay: 10,
+          assignments: const [PlanAssignment(id: 'a', rule: DailyRule())],
+          items: [
+            PlanItem(
+              id: 'i0',
+              nodeId: 'shas.moed.shabbos',
+              finishBy: Day.of(DateTime(2026, 6, 1)),
+            ),
+          ],
+        ),
+      );
+      await pump(tester);
+      await scrollAndTap(
+        tester,
+        find.byKey(const ValueKey('finish-by-clear-i0')),
+      );
+      await scrollAndTap(tester, find.text('Save'));
+      expect(config().plans.single.items.single.finishBy, isNull);
+    });
+
+    testWidgets('editing a range keeps the step\'s rows and its date', (
+      tester,
+    ) async {
+      // The copy that changes one bound used to rebuild the item from scratch,
+      // which quietly deleted the step's own `when` rows. This is the assertion
+      // that would have caught it.
+      await put(
+        LearningPlan(
+          id: 'p',
+          name: 'Yoma',
+          unitsPerDay: 10,
+          assignments: const [PlanAssignment(id: 'a', rule: DailyRule())],
+          items: [
+            PlanItem(
+              id: 'i0',
+              nodeId: 'shas.moed.shabbos',
+              finishBy: Day.of(DateTime(2026, 6, 1)),
+              when: WhenTable([
+                const WhenRow(
+                  kind: WhenKind.weekday,
+                  amount: 3,
+                  weekday: DateTime.friday,
+                ),
+              ]),
+            ),
+          ],
+        ),
+      );
+      await pump(tester);
+      await tester.enterText(find.byKey(const ValueKey('range-to-i0')), '12');
+      await tester.pumpAndSettle();
+      await scrollAndTap(tester, find.text('Save'));
+
+      final item = config().plans.single.items.single;
+      expect(item.endUnit, 12);
+      expect(
+        item.when.byWeekday,
+        {DateTime.friday: 3},
+        reason: 'the step keeps what it said about when it asks',
+      );
+      expect(item.finishBy, Day.of(DateTime(2026, 6, 1)));
+    });
+  });
+
   group('weekday overrides', () {
     testWidgets('says so when every day is the same', (tester) async {
       await put(seed());
@@ -171,7 +281,11 @@ void main() {
           name: 'Yoma',
           unitsPerDay: 10,
           when: WhenTable([
-            WhenRow(kind: WhenKind.weekday, amount: 3, weekday: DateTime.friday),
+            WhenRow(
+              kind: WhenKind.weekday,
+              amount: 3,
+              weekday: DateTime.friday,
+            ),
           ]),
           assignments: [PlanAssignment(id: 'a', rule: DailyRule())],
         ),

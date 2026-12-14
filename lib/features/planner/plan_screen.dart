@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../application/day_kinds.dart';
 import '../../application/plans.dart';
 import '../../application/providers.dart';
 import '../../application/settings.dart';
@@ -14,6 +15,7 @@ import '../../domain/entities/enums.dart';
 import '../../domain/usecases/plan_position.dart';
 import '../../domain/usecases/plan_rate.dart';
 import '../../domain/usecases/plan_review.dart';
+import '../../domain/usecases/plan_targets.dart';
 import '../../l10n/generated/app_localizations.dart';
 import '../common/date_field.dart';
 import '../common/naming.dart';
@@ -137,6 +139,10 @@ class _PlanBody extends ConsumerWidget {
         _Standing(standing: standing, position: position, catalog: catalog),
         const Divider(height: 32),
         _Rate(standing: standing, mode: mode),
+        if (!standing.isEmpty) ...[
+          const Divider(height: 32),
+          _Targets(planId: planId, mode: mode),
+        ],
         if (standing.review != null) ...[
           const Divider(height: 32),
           _Review(due: dueForReview, mode: mode, catalog: catalog),
@@ -334,6 +340,152 @@ class _Standing extends StatelessWidget {
     return l10n.planStandingOn(nodeAndUnit(l10n, node, unit));
   }
 }
+
+/// The targets in force, **both of them** (`R22`).
+///
+/// A plan can carry a target for the chain ("these four sefarim by Purim") and a
+/// step can carry its own ("Yoma by Chanuka"), and while that step is the one
+/// being worked on both are true at once. They are reported together and not
+/// chosen between, because they are the answers to two questions and the one that
+/// matters is whichever is late: Yoma on time while the chain misses Purim is a
+/// fact, and showing only one of the two would hide it.
+///
+/// Each line is a *check* (`R8`): the required rate, the rate actually being
+/// moved, and the day that rate lands. Nothing here changes what a day asks for.
+class _Targets extends ConsumerWidget {
+  const _Targets({required this.planId, required this.mode});
+
+  final String planId;
+  final CalendarMode mode;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = AppLocalizations.of(context);
+    final theme = Theme.of(context);
+    final targets = ref.watch(planTargetsProvider(planId));
+    final step = targets.step;
+    final chain = targets.chain;
+    if (step == null && chain == null) return const SizedBox.shrink();
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(l10n.planTargetsTitle, style: theme.textTheme.titleMedium),
+        const SizedBox(height: 8),
+        if (step != null) _line(context, l10n, mode, step, theme, isStep: true),
+        if (step != null && chain != null) const SizedBox(height: 12),
+        if (chain != null)
+          _line(context, l10n, mode, chain, theme, isStep: false),
+      ],
+    );
+  }
+
+  Widget _line(
+    BuildContext context,
+    AppLocalizations l10n,
+    CalendarMode mode,
+    TargetCheck target,
+    ThemeData theme, {
+    required bool isStep,
+  }) {
+    final date = DateDisplay.format(target.finishBy.midnight, mode);
+    final needs = target.needsPerDay;
+    final rate = target.recentPerDay;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          isStep
+              ? l10n.planTargetsStep(target.what ?? '', date)
+              : l10n.planTargetsChain(date),
+          style: theme.textTheme.bodyLarge,
+        ),
+        if (target.isComplete)
+          Text(l10n.planStandingFinished, style: theme.textTheme.bodySmall)
+        else ...[
+          if (needs != null)
+            Text(
+              l10n.planTargetsNeeds(
+                measuredPerDayText(needs.toDouble()),
+                target.remaining,
+              ),
+              style: theme.textTheme.bodySmall,
+            ),
+          if (rate == null)
+            Text(l10n.planTargetsNoRate, style: theme.textTheme.bodySmall)
+          else ...[
+            Text(
+              l10n.planTargetsDoing(measuredPerDayText(rate)),
+              style: theme.textTheme.bodySmall,
+            ),
+            if (target.finish != null)
+              Text(
+                l10n.planTargetsLands(
+                  DateDisplay.format(target.finish!.midnight, mode),
+                ),
+                style: theme.textTheme.bodySmall,
+              ),
+          ],
+          // The yes-or-no the numbers are for, coloured through the theme so it
+          // follows the app's own light/dark and error colours.
+          if (target.isBehind)
+            Text(
+              l10n.planTargetsBehind,
+              style: theme.textTheme.bodySmall?.copyWith(
+                color: theme.colorScheme.error,
+              ),
+            )
+          else if (target.isOnPace)
+            Text(l10n.planTargetsOnPace, style: theme.textTheme.bodySmall),
+        ],
+      ],
+    );
+  }
+}
+
+/// Both targets in force for [planId], read once per change.
+///
+/// A record rather than a class: there is no behaviour here and no third value —
+/// the two are computed together because a screen shows them together, and a
+/// pair of providers would let one of them be stale while the other was fresh.
+/// Both targets a screen can show for one plan: the step in hand, and the chain.
+///
+/// A record alias rather than a class, because there is no behaviour here and no
+/// third value — a pair of providers would let one of them be stale while the
+/// other was fresh, and a screen shows them together.
+typedef PlanTargetPair = ({TargetCheck? step, TargetCheck? chain});
+
+final planTargetsProvider = Provider.autoDispose.family<PlanTargetPair, String>(
+  (ref, id) {
+    final catalog = ref.watch(mergedCatalogProvider).asData?.value;
+    final fold = ref.watch(foldProvider).asData?.value;
+    final plan = ref.watch(planByIdProvider(id));
+    if (catalog == null || fold == null || plan == null) {
+      return (step: null, chain: null);
+    }
+    final asOf = Day.of(ref.watch(clockProvider)());
+    final layers = ref.watch(layerRolesProvider);
+    final kinds = ref.watch(dayKindsProvider).onDay;
+    return (
+      step: PlanTargets.current(
+        plan,
+        catalog,
+        fold,
+        asOf,
+        layers: layers,
+        dayTypes: kinds,
+      ),
+      chain: PlanTargets.chain(
+        plan,
+        catalog,
+        fold,
+        asOf,
+        layers: layers,
+        dayTypes: kinds,
+      ),
+    );
+  },
+);
 
 /// How much the plan is actually doing per day, against what it asks.
 class _Rate extends StatelessWidget {

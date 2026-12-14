@@ -374,10 +374,11 @@ void main() {
       final readout = find.byKey(const ValueKey('pacing-readout'));
       expect(readout, findsOneWidget);
       expect(
-        tester.widget<Text>(find.descendant(
-          of: readout,
-          matching: find.byType(Text),
-        )).data,
+        tester
+            .widget<Text>(
+              find.descendant(of: readout, matching: find.byType(Text)),
+            )
+            .data,
         contains('finishes on'),
       );
     });

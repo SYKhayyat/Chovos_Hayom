@@ -1220,6 +1220,32 @@
   "plansRangeNoEnd": "No last unit — the plan just continues.",
   "plansRangeWrap": "Start again at the beginning",
   "plansRangeWrapHelp": "When the last unit is reached, go back to the first one. A plan that wraps never finishes, so it shows a count rather than a percentage.",
+  "plansItemFinishBy": "This sefer by",
+  "@plansItemFinishBy": {
+    "description": "A step's own deadline, on the step. The plan may have one too; while this step is the one being worked on, this is the one checked."
+  },
+  "plansItemFinishByHelp": "Optional. A date here is checked while this sefer is the one being worked on; the plan's own target is still checked against all of them.",
+  "plansItemFinishByNone": "No date of its own",
+  "plansItemFinishByClear": "Remove this date",
+  "planTargetsTitle": "By when",
+  "planTargetsStep": "{what} by {date}",
+  "@planTargetsStep": {
+    "description": "A step's own target. Shown beside the chain's target, because the two answer about different spans and either can be the one that is late.",
+    "placeholders": { "what": { "type": "String" }, "date": { "type": "String" } }
+  },
+  "planTargetsChain": "Everything, by {date}",
+  "@planTargetsChain": { "placeholders": { "date": { "type": "String" } } },
+  "planTargetsNeeds": "Needs {perDay} a day over the {days} days it asks",
+  "@planTargetsNeeds": {
+    "placeholders": { "perDay": { "type": "String" }, "days": { "type": "int" } }
+  },
+  "planTargetsDoing": "Doing {perDay} a day",
+  "@planTargetsDoing": { "placeholders": { "perDay": { "type": "String" } } },
+  "planTargetsLands": "At this rate it lands on {date}",
+  "@planTargetsLands": { "placeholders": { "date": { "type": "String" } } },
+  "planTargetsNoRate": "No rate yet — nothing has been marked in the last week",
+  "planTargetsOnPace": "On pace",
+  "planTargetsBehind": "Behind",
   "plansStartDay": "Start date",
   "plansStartDayHelp": "Defaults to today.",
   "plansStartDayToday": "Today",

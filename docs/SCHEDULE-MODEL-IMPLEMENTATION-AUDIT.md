@@ -130,12 +130,13 @@ A plan with no items reported `fine`, and a plan whose rows ask `0` counted as "
 because it checked the *type* of the ask rather than its size. Fixed: empty plan → `asksNothing`;
 `total > 0` → asking. Tested for the second case.
 
-### F10 — `Spillover.slide` is `catchUp` wearing a different name (Low, unblocked)
+### F10 — `Spillover.slide` is `catchUp` wearing a different name (Low, closed at the model)
 
-**Update:** the pacing solver now exists (`lib/domain/usecases/pacing_solver.dart`), which is what
-this item said it was waiting for. `slide` can be written against a real projection now: move the
-future asks later by the shortfall and read the new finish from `finishFor`. It is not written yet,
-so the equivalence below still stands.
+**Update:** `Spillover.slidFinish` computes where a slid plan ends, over the days the plan actually
+asks for something (`PacingSolver.finishFor`), and five tests pin it: a deficit pushes the finish
+out, a rest day does not absorb it, the other two modes never move it, and no rate means no lag.
+What remains is **display** — no screen shows the moved finish yet — which is a screen's gap rather
+than the mode being a synonym for `catchUp`.
 
 
 Both add the shortfall to today's ask; the only difference the plan promises is where the finish date

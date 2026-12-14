@@ -243,9 +243,9 @@ class _AdvancedFormState extends ConsumerState<_AdvancedForm> {
         if (!_dayTypes.containsKey(kind.id)) kind,
     ];
     if (available.isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(l10n.dayTypeNone)),
-      );
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text(l10n.dayTypeNone)));
       return;
     }
     final chosen = await showModalBottomSheet<String>(
@@ -1156,6 +1156,11 @@ class _AdvancedFormState extends ConsumerState<_AdvancedForm> {
         const Divider(height: 32),
         _header(l10n.plansRange),
         Text(l10n.plansRangeHelp, style: Theme.of(context).textTheme.bodySmall),
+        const SizedBox(height: 4),
+        Text(
+          l10n.plansItemFinishByHelp,
+          style: Theme.of(context).textTheme.bodySmall,
+        ),
         const SizedBox(height: 8),
         for (final item in _items) _rangeRow(l10n, item),
       ],
@@ -1207,9 +1212,63 @@ class _AdvancedFormState extends ConsumerState<_AdvancedForm> {
             title: Text(l10n.plansRangeWrap),
             subtitle: Text(l10n.plansRangeWrapHelp),
           ),
+          // **A step's own deadline, on the step** (`R22`). Not a rate and not a
+          // number of units: a person fixes an appointment — "Yoma by Chanuka" —
+          // and the rate is arithmetic the plan screen does with it. It is a check,
+          // so nothing here distributes work; it only says whether the step is on
+          // pace for the date it carries.
+          ListTile(
+            key: ValueKey('finish-by-${item.id}'),
+            contentPadding: EdgeInsets.zero,
+            dense: true,
+            title: Text(l10n.plansItemFinishBy),
+            subtitle: Text(
+              item.finishBy == null
+                  ? l10n.plansItemFinishByNone
+                  : DateDisplay.format(
+                      item.finishBy!.midnight,
+                      ref.watch(settingsProvider.select((s) => s.calendar)),
+                    ),
+              key: ValueKey('finish-by-value-${item.id}'),
+            ),
+            trailing: item.finishBy == null
+                ? const Icon(Icons.chevron_right)
+                : IconButton(
+                    key: ValueKey('finish-by-clear-${item.id}'),
+                    tooltip: l10n.plansItemFinishByClear,
+                    icon: const Icon(Icons.clear),
+                    onPressed: () =>
+                        replace(_copyItem(item, clearFinishBy: true)),
+                  ),
+            onTap: () => _pickItemFinishDay(item, replace),
+          ),
         ],
       ),
     );
+  }
+
+  /// Picks the day a step must be done by, or leaves it without one.
+  ///
+  /// The same date control the finish-by pacing uses, because they are the same
+  /// act — naming a day — and two different date pickers in one screen would be
+  /// two different sets of rules about Hebrew dates.
+  Future<void> _pickItemFinishDay(
+    PlanItem item,
+    void Function(PlanItem) replace,
+  ) async {
+    final l10n = AppLocalizations.of(context);
+    final today = Day.of(ref.read(clockProvider)());
+    final picked = await promptForDate(
+      context,
+      initial: item.finishBy ?? today,
+      reference: today,
+      mode: ref.read(settingsProvider).calendar,
+      title: l10n.plansItemFinishBy,
+      confirmLabel: l10n.plansSave,
+      cancelLabel: l10n.plansCancel,
+    );
+    if (picked == null || !mounted) return;
+    replace(_copyItem(item, finishBy: picked));
   }
 
   /// A copy of [item] with the named bounds changed.
@@ -1227,6 +1286,8 @@ class _AdvancedFormState extends ConsumerState<_AdvancedForm> {
     bool clearStart = false,
     bool clearEnd = false,
     bool? wrapsRange,
+    Day? finishBy,
+    bool clearFinishBy = false,
   }) => PlanItem(
     id: item.id,
     nodeId: item.nodeId,
@@ -1234,6 +1295,11 @@ class _AdvancedFormState extends ConsumerState<_AdvancedForm> {
     startUnit: clearStart ? null : (startUnit ?? item.startUnit),
     endUnit: clearEnd ? null : (endUnit ?? item.endUnit),
     wrapsRange: wrapsRange ?? item.wrapsRange,
+    // **Carried, not rebuilt.** This copy exists to change one bound, so every
+    // other field has to survive it: dropping `when` here silently deleted a
+    // step's own amount rows the first time somebody edited its range.
+    when: item.when,
+    finishBy: clearFinishBy ? null : (finishBy ?? item.finishBy),
   );
 
   Widget _header(String text) =>

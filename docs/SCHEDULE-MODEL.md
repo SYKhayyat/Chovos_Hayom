@@ -701,8 +701,17 @@ Each step ships alone and is verifiable on its own; nothing depends on a step af
    the caller passes the plan's own amount for a day, so a rest day pushes the date out instead of
    being counted as work. The editor shows the missing half under the pacing controls, computed
    from the plan *as it is being edited*, so the readout cannot describe a plan the user is no
-   longer looking at. **Not done:** the per-item target (`R22`), the calculator surface, and
-   `slide` (`F10`) — the solver is what `slide` was waiting for, and it is the next thing to use it.
+   longer looking at.
+   **`R22` done:** `PlanItem.finishBy` is a step's own deadline (`PlanItem.withFinishBy`), edited on
+   the step in the advanced editor, and `domain/usecases/plan_targets.dart` reports **both** targets
+   — `PlanTargets.current` for the step in hand, `PlanTargets.chain` for the plan — because one being
+   on time and the other late is a fact, not a contradiction. Both are checks: `needsPerDay` comes
+   from `forFinish`, `recentPerDay` from the log, and a rate that does not exist yet is null rather
+   than zero, so a plan nobody has started is not reported as behind.
+   **`slide` unblocked:** `Spillover.slidFinish` now computes where a slid plan ends — over open days,
+   not calendar ones, which is the only thing that ever separated `slide` from `catchUp` (`F10`).
+   **Not done:** the calculator surface (`R8`'s "the calculator is a scratchpad"), and showing a
+   slid finish on a screen.
 6. **Units** in the catalog (`R18`, `R25`) — one scheme per node (its finest pagination), the daf map
    (arithmetic, no table), the `perekStarts` arrays, and the display scheme. The editor takes dapim and
    stores amudim; a boundary amount reads the same map. **This is the biggest data job in the plan and

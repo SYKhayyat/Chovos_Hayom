@@ -131,6 +131,109 @@ void main() {
     }
   }
 
+  group('by when (R22)', () {
+    /// The chain of one sefer, with the dates the test cares about.
+    LearningPlan targeted({
+      Day? chainBy,
+      Day? stepBy,
+      String? label,
+      Day? start,
+      bool noStart = false,
+    }) => LearningPlan(
+      id: 'p',
+      name: 'Daf Yomi',
+      unitsPerDay: 5,
+      pacing: chainBy == null ? AmountPerDay(5) : FinishBy(chainBy),
+      startDay: noStart ? null : (start ?? today - 5),
+      items: [
+        PlanItem(
+          id: 'i1',
+          nodeId: 'shas.moed.shabbos',
+          startUnit: 2,
+          endUnit: 25,
+          label: label,
+          finishBy: stepBy,
+        ),
+      ],
+      assignments: const [PlanAssignment(id: 'a', rule: DailyRule())],
+    );
+
+    testWidgets('a plan with no date anywhere has no targets section', (
+      tester,
+    ) async {
+      await seed(targeted());
+      await pump(tester);
+      expect(find.text('By when'), findsNothing);
+    });
+
+    testWidgets('the chain\'s target is shown with what it needs a day', (
+      tester,
+    ) async {
+      await seed(targeted(chainBy: today + 5));
+      await pump(tester);
+      expect(find.text('By when'), findsOneWidget);
+      expect(find.textContaining('Everything, by'), findsOneWidget);
+      // 24 units left over the six open days from today to the finish date.
+      expect(
+        find.text('Needs 4 a day over the 24 days it asks'),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets('a step\'s own target is named for that step', (tester) async {
+      await seed(targeted(stepBy: today + 5, label: 'Shabbos'));
+      await pump(tester);
+      expect(find.textContaining('Shabbos by'), findsOneWidget);
+      expect(
+        find.textContaining('Everything, by'),
+        findsNothing,
+        reason: 'an amount-per-day plan named no date for the chain',
+      );
+    });
+
+    testWidgets('both are reported together when the plan has both', (
+      tester,
+    ) async {
+      await seed(
+        targeted(chainBy: today + 20, stepBy: today + 5, label: 'Shabbos'),
+      );
+      await pump(tester);
+      expect(find.textContaining('Shabbos by'), findsOneWidget);
+      expect(find.textContaining('Everything, by'), findsOneWidget);
+      expect(find.textContaining('Needs'), findsNWidgets(2));
+    });
+
+    testWidgets('nothing marked says there is no rate, not that it is behind', (
+      tester,
+    ) async {
+      // No start day and nothing marked: the plan has not begun, so there is no
+      // rate — which is not the same statement as a rate of zero.
+      await seed(targeted(chainBy: today + 5, noStart: true));
+      await pump(tester);
+      expect(find.textContaining('No rate yet'), findsOneWidget);
+      expect(
+        find.text('Behind'),
+        findsNothing,
+        reason: 'a plan with no history has not missed anything',
+      );
+    });
+
+    testWidgets('a plan doing less than the target says is behind', (
+      tester,
+    ) async {
+      // Two units a day for the last six days, against 24 units in five days.
+      // Started long enough ago that the whole recent window is the plan's own.
+      await seed(targeted(chainBy: today + 5, start: today - 30));
+      for (var d = 0; d < 6; d++) {
+        await log([2 + d * 2, 3 + d * 2], today - d - 1);
+      }
+      await pump(tester);
+      expect(find.text('Behind'), findsOneWidget);
+      expect(find.text('On pace'), findsNothing);
+      expect(find.textContaining('At this rate it lands on'), findsOneWidget);
+    });
+  });
+
   group('where it stands', () {
     testWidgets('a finite plan reports a fraction and a bar', (tester) async {
       await seed(plan(from: today - 3));

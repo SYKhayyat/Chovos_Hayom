@@ -121,6 +121,7 @@ class PlanItem {
     this.endUnit,
     this.wrapsRange = false,
     this.when = WhenTable.empty,
+    this.finishBy,
   });
 
   final String id;
@@ -166,6 +167,23 @@ class PlanItem {
   /// that follows, once every reader has moved.
   final WhenTable when;
 
+  /// **This step's own target** (`R22`): the day it must be done by, or null when
+  /// the step has no target of its own and the plan's is the one that applies.
+  ///
+  /// A date, not a rate, because the date is what a person actually fixes — "Yoma
+  /// by Chanuka" — and the rate is then arithmetic the app can do rather than a
+  /// second number the user has to keep consistent with the first. It is a
+  /// **check** (`R8`), never a source of amounts: nothing distributes work to make
+  /// this date; the plan's rows keep asking what they ask, and this says whether
+  /// the step is on pace for it.
+  ///
+  /// Null is not "no deadline in a general sense" — it is *this step does not
+  /// speak for itself*, which is the normal case: a plan of four sefarim working
+  /// through them one after another usually has one target for the chain, and
+  /// only a step with its own appointment ("finish Yoma before the siyum") needs
+  /// one here.
+  final Day? finishBy;
+
   /// True when this item has no end, and so is an endless range.
   bool get isOpenEnded => endUnit == null;
 
@@ -180,6 +198,23 @@ class PlanItem {
     endUnit: endUnit,
     wrapsRange: wrapsRange,
     when: table,
+    finishBy: finishBy,
+  );
+
+  /// This item with a target, or with none when [day] is null.
+  ///
+  /// The null case is a real edit — "this step does not have its own deadline
+  /// after all" — and it is why the parameter is nullable rather than the method
+  /// being `withFinishBy` alone.
+  PlanItem withFinishBy(Day? day) => PlanItem(
+    id: id,
+    nodeId: nodeId,
+    label: label,
+    startUnit: startUnit,
+    endUnit: endUnit,
+    wrapsRange: wrapsRange,
+    when: when,
+    finishBy: day,
   );
 
   Map<String, dynamic> toJson() => {
@@ -190,6 +225,9 @@ class PlanItem {
     if (endUnit != null) 'endUnit': endUnit,
     if (wrapsRange) 'wrapsRange': true,
     if (when.rows.isNotEmpty) 'when': when.toJson(),
+    // Written as a plain day ordinal, like every other date in the file, so a
+    // file does not have to be read through a timezone to be understood.
+    if (finishBy != null) 'finishBy': finishBy!.ordinal,
   };
 
   factory PlanItem.fromJson(Map<String, dynamic> json) {
@@ -209,7 +247,19 @@ class PlanItem {
       endUnit: end,
       wrapsRange: json['wrapsRange'] == true,
       when: WhenTable.fromJson(json['when']),
+      finishBy: _day(json['finishBy']),
     );
+  }
+
+  /// A stored day, refused when it is not one.
+  ///
+  /// A negative ordinal is not a date; letting it through would put a target
+  /// somewhere before 1970 and make every projection about it nonsense.
+  static Day? _day(Object? raw) {
+    if (raw == null) return null;
+    final value = (raw as num).toInt();
+    if (value < 0) throw const FormatException('finishBy must not be negative');
+    return Day(value);
   }
 
   /// A unit index is validated at the boundary rather than trusted, because an
@@ -238,11 +288,25 @@ class PlanItem {
       other.label == label &&
       other.startUnit == startUnit &&
       other.endUnit == endUnit &&
-      other.wrapsRange == wrapsRange;
+      other.wrapsRange == wrapsRange &&
+      // `when` and `finishBy` are part of the item's identity: two steps that
+      // differ only in when they ask, or in the date they must land by, are
+      // different steps, and leaving them out of `==` makes an edit invisible to
+      // every comparison that decides whether to rebuild or resave.
+      other.when == when &&
+      other.finishBy == finishBy;
 
   @override
-  int get hashCode =>
-      Object.hash(id, nodeId, label, startUnit, endUnit, wrapsRange);
+  int get hashCode => Object.hash(
+    id,
+    nodeId,
+    label,
+    startUnit,
+    endUnit,
+    wrapsRange,
+    when,
+    finishBy,
+  );
 }
 
 /// How a plan paces itself: **either** an amount per day, **or** a date it must
@@ -640,9 +704,8 @@ class LearningPlan {
   /// The question the day sheet asks before offering "clear this plan from the
   /// day": there is nothing to clear where no date row was written, and a button
   /// that would do nothing is worse than no button.
-  bool hasDate(Day day) => when.rows.any(
-    (r) => r.kind == WhenKind.date && r.date == day.midnight,
-  );
+  bool hasDate(Day day) =>
+      when.rows.any((r) => r.kind == WhenKind.date && r.date == day.midnight);
 
   /// This plan with **no answer at all** for [day] — every date row for it gone.
   ///
@@ -658,20 +721,20 @@ class LearningPlan {
 
   LearningPlan copyWithItems(List<PlanItem> next, {WhenTable? when}) =>
       LearningPlan(
-    id: id,
-    name: name,
-    displayCalendar: displayCalendar,
-    assignments: assignments,
-    overrides: overrides,
-    unitsPerDay: unitsPerDay,
-    spillover: spillover,
-    items: next,
-    flowsToNextItem: flowsToNextItem,
-    startDay: startDay,
-    pacing: pacing,
-    review: review,
-    when: when ?? this.when,
-  );
+        id: id,
+        name: name,
+        displayCalendar: displayCalendar,
+        assignments: assignments,
+        overrides: overrides,
+        unitsPerDay: unitsPerDay,
+        spillover: spillover,
+        items: next,
+        flowsToNextItem: flowsToNextItem,
+        startDay: startDay,
+        pacing: pacing,
+        review: review,
+        when: when ?? this.when,
+      );
 
   /// Weekday keys are validated rather than coerced. A stored `0` or `8` would
   /// otherwise be a silently-unreachable override — a setting the user believes

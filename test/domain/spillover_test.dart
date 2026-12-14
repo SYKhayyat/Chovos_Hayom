@@ -35,8 +35,7 @@ void main() {
     name: 'P',
     unitsPerDay: unitsPerDay,
     when:
-        when ??
-        WhenTable.ofParts(weekdays: weekdayAmounts, dates: dateAmounts),
+        when ?? WhenTable.ofParts(weekdays: weekdayAmounts, dates: dateAmounts),
     spillover: spillover,
   );
 
@@ -295,7 +294,11 @@ void main() {
         perDay: 10,
         asksOn: everyDay,
       );
-      expect(finish, thursday + 2, reason: 'twenty owed at ten a day is two days');
+      expect(
+        finish,
+        thursday + 2,
+        reason: 'twenty owed at ten a day is two days',
+      );
     });
 
     test('a rest day does not absorb the backlog', () {
@@ -329,21 +332,24 @@ void main() {
       );
     });
 
-    test('catchUp and ignore do not slide: they move the work, not the end', () {
-      for (final mode in [SpilloverMode.catchUp, SpilloverMode.ignore]) {
-        expect(
-          PlanSchedule.slidFinish(
-            mode: mode,
-            finish: thursday,
-            owed: 20,
-            perDay: 10,
-            asksOn: everyDay,
-          ),
-          thursday,
-          reason: 'catch-up grows today; ignore forgets the day',
-        );
-      }
-    });
+    test(
+      'catchUp and ignore do not slide: they move the work, not the end',
+      () {
+        for (final mode in [SpilloverMode.catchUp, SpilloverMode.ignore]) {
+          expect(
+            PlanSchedule.slidFinish(
+              mode: mode,
+              finish: thursday,
+              owed: 20,
+              perDay: 10,
+              asksOn: everyDay,
+            ),
+            thursday,
+            reason: 'catch-up grows today; ignore forgets the day',
+          );
+        }
+      },
+    );
 
     test('with no rate there is no lag to invent', () {
       expect(
