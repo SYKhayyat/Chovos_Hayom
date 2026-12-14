@@ -3,15 +3,20 @@
 > Audit of the first implementation of `docs/SCHEDULE-MODEL.md`. Read after the model, the audit of the
 > model (`SCHEDULE-MODEL-AUDIT.md`) and the persona audit (`SCHEDULE-MODEL-PERSONAS.md`).
 >
-> Branch: `schedule-model`. Package: `packages/chovos_model` — **2,896 lines** across 12 sources and
-> one conformance runner. Zero dependencies, zero Flutter imports, zero I/O.
+> Branch: `schedule-model`. Package: `packages/chovos_model` — **2,300 lines** across 12 sources, a
+> 1,300-line check runner, and 18 vectors. Zero dependencies, zero Flutter imports, zero I/O.
 
 ## Verdict
 
-The model is implemented and self-consistent: **88 conformance checks pass**, `dart analyze
---fatal-infos` is clean, and every ruling in the document has a home in code. Two things are *not*
-done, and neither is a code problem: the **catalog data** the unit maps need, and **adoption by the
-app**. They are findings F1 and F2, and they are the honest ceiling on this branch.
+The model is implemented and self-consistent: **120 conformance checks pass** (102 named checks and 18
+replayed vectors), `dart analyze --fatal-infos` is clean, and every ruling in the document has a home
+in code. Two things are *not* done, and neither is a code problem: the **catalog data** the unit maps
+need, and **adoption by the app** — F1 and F2, the honest ceiling on this branch.
+
+The findings that are left are all one of those two: `F2` (no `perekStarts`), the `F15` remainder in
+the editor, and whatever the app has yet to adopt. Everything else — `F3`–`F14`, `F16`–`F24` — is
+closed, and four of those (`F21`–`F24`) are closed *because* the conformance vectors were written:
+the artefact found the defects that the runner alone had never asked about.
 
 ## Audit against the plan — R1…R25
 
@@ -557,7 +562,8 @@ Daf Yomi pass.
 ## Verification
 
 - `dart analyze --fatal-infos` — clean.
-- `dart run tool/self_check.dart` — **95 checks, 0 failed**.
+- `dart run tool/self_check.dart` — **120 checks, 0 failed** (102 named + 18 vectors).
+- `dart run tool/conformance.dart` — **18 vectors, 0 failed**.
 - `grep -rn "package:flutter" lib tool` — no hits.
 - `cd cli && dart run tool/cli_check.dart` — **54 checks, 0 failed**.
 - Step 1 in the app: `flutter analyze lib` clean, `flutter test` green, 25 new checks — 22 in
