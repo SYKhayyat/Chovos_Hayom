@@ -234,69 +234,45 @@ implement.
 (`F21`–`F24`) that no existing check had asked about, three of which made a number the package hands
 out wrong. That is the argument for the artefact, made by the artefact.
 
-### F14 — The non-day-sheet write doors still write no plan id (High, next)
+### F14 — The non-day-sheet write doors still write no plan id (High, **fixed**)
 
 `R2` makes provenance membership: a plan's ledger counts a unit only on a mark carrying *that plan's
-id*. The day sheet stamps it. Three other doors do not — `today_screen.dart:90`,
-`cycles_screen.dart:316` — and the unit grid and the bulk sheet write `null` by design (`R2`). So a
-user who ticks on the Today screen, or inside a cycle, gets a mark that counts everywhere except
-towards the plan, and the day sheet afterwards says "recorded, not counted for this plan" about work
-they did for that plan.
+id*. The day sheet stamped it; three other doors did not, so a user who ticked on the Today screen or
+inside a cycle got a mark that counted everywhere except toward the plan — and the day sheet afterwards
+said *"recorded, not counted for this plan"* about work they had done for that plan.
 
-That is F1's remaining half and the reason the day sheet's `recordedNotCounted` state exists.
+**The index.** `LogFold.doneAtByPlan` with `isDoneFor(planId, node, unit)` and `doneAtFor(...)`, folded
+from `event.planId` and cleared on a full un-mark — including an un-mark that carries no plan id,
+because a grid un-tick still takes the work back and no plan may keep claiming it. `doneCountByPlan`
+came with it: a plan that asks for a unit three times is still owed the second pass after the first is
+ticked, so the per-pass arithmetic stayed and only its **scope** changed. Swapping in "does the plan
+have this unit at all" would make every repeat plan read as done after one tick, and a test caught it.
 
-**Half done:** `today_screen` now stamps `planId` — it is the plan's own list, so a mark made there
-belongs to that plan, and a test pins it. Two parts remain:
-
-- `cycles_screen` has nothing to stamp yet: a cycle is not a plan in the app's model. The id becomes
-  available at step 8, when cycles *become* built-in plans, and stamping a made-up id before then
-  would be inventing provenance.
-- `PlanRunProgress.doneUnits` still counts **any** done mark inside a plan's range, not the marks
-  stamped for that plan.
-
-**The index that switch needs is now built**: `LogFold.doneAtByPlan` with `isDoneFor(planId, node,
-unit)` and `doneAtFor(...)`, folded from `event.planId` and cleared on a full un-mark — including an
-un-mark that carries no plan id, because a grid un-tick still takes the work back and no plan may keep
-claiming it. Eight checks pin it, including the one that matters most: a grid mark is **learned** and
-belongs to **no plan**.
-
-**And it is now threaded — F14's own switch has landed.** Six readers moved together, so the app
-answers one way:
+**The switch, six readers at once** — so the app answers one way:
 
 | Reader | Now asks | Where |
 | --- | --- | --- |
 | `PlanRunProgress.doneUnits` / `_isDone` | learned **for this plan** | `plan_run.dart` |
 | plan position (`nextUnitUnder`, `_doneUnder`) | learned **for this plan** | `plan_position.dart:113,346` |
 | has begun (`hasProgress`) | the plan's own marks | `plan_completion.dart:56` |
-| chazara scope | the plan's own marks | `plan_review.dart:311` |
+| chazara scope | the plan's own marks | `review_due.dart` |
 | day ledger | done / done elsewhere / **recorded, not counted** | `day_ledger.dart` |
-| cycle display | learned by anyone — a cycle is not a plan until step 8 | unchanged |
+| cycle display | learned by anyone | `cycles_screen.dart` — **deliberate** |
 
-`LogFold.doneCountByPlan` came with it: a plan that asks for a unit three times is still owed the
-second pass after the first is ticked, so the per-pass arithmetic stayed and only its **scope**
-changed. Swapping in "does the plan have this unit at all" would have made every repeat plan read as
-done after one tick — a test caught it.
+**The cycle door stays open on purpose, and the reason is not laziness.** `R2` says a mark made on a
+grid is a claim about the learner and belongs to no plan; the legacy cycle card is that kind of
+surface — it shows what *anyone* learned, and a cycle is not a plan in this app. Step 8 made a cycle a
+plan **when the user asks for one** (`cycle-as-plan`), and from that moment the day sheet is where its
+provenance lives. Stamping a made-up id on the legacy card would invent provenance that the user never
+expressed, which is the one thing `R2` forbids.
 
-The third state is shown, not hidden: a learned-but-uncounted row reads *"Recorded in your log, not
+**The third state is shown, not hidden.** A learned-but-uncounted row reads *"Recorded in your log, not
 counted for this plan — tick to count it here"*, and that tick writes the plan's own mark. Two widget
-tests hold it: one that the row appears and the day does **not** read done, one that the tap adopts it.
+tests hold it: the row appears and the day does **not** read done; the tap adopts it.
 
-The historical record of what this looked like before the switch:
-
-| Reader | Question it asks today | After |
-| --- | --- | --- |
-| `PlanRunProgress.doneUnits` / `_isDone` (`plan_run.dart:278,351`) | learned by anyone | learned for this plan |
-| plan position (`plan_position.dart:113,346`) | learned by anyone | learned for this plan |
-| completion (`plan_completion.dart:30,56`) | learned by anyone | learned for this plan |
-| chazara scope (`plan_review.dart:311`) | learned by anyone | learned for this plan |
-| day ledger (`day_ledger.dart:251`) | done / done elsewhere | **+ recorded, not counted**, with the tap that adopts it |
-| cycle display (`cycles_screen.dart:261`) | learned by anyone | unchanged — a cycle is not a plan until step 8 |
-
-Two things must land in the same change as the switch: the day ledger's third state and its
-"add this to the plan" tap (the mitigation `L1` names), and the fact that **every mark written before
-the doors stamped an id carries `null`** — so on the day it lands, every existing plan reports zero
-progress until the user adopts the work. That is `R2` read literally, it is what the plan accepts, and
-it is not something to discover in production.
+**The cliff is accepted, not discovered.** Every mark written before the doors stamped an id carries
+`null`, so on the day this lands every existing plan reports zero progress until the user adopts the
+work — `L1`'s mitigation is what makes that survivable, and there are no users yet.
 
 ### F16 — "How much does the plan want today" has two answers (Medium, **narrowed**)
 
@@ -644,9 +620,11 @@ half-migrated readers that disagree — the defect this whole model exists to ki
 
 ## What I did not do, and why
 
-- **The rest of the app** (steps 2–9): step 1 is in (`F1`), the doors are `F14`, and the tick widget,
-  the dated rows, the pacing solver, the review windows and the cycles-as-plans come after. Each is a
-  UI change against a model that now exists, so a failure has somewhere to be.
+- **The rest of the app** (steps 6 and 9): everything else landed — the tick widget (`R2`), the dated
+  rows (`R3`), the pacing solver (`R8`), review windows (`R20`), Daf Yomi as a built-in plan (step 8),
+  and targets in place of goals (`R22`). What is left is `F2`'s data (blocked on `perekStarts` the
+  catalog does not carry, and which cannot be invented) and the app's adoption of the package's own
+  types (step 9), which is a refactor of 40k lines that should not share a commit with anything.
 - ~~**The CLI** (step 10)~~ — built in `cli/`: fifteen commands, 54 end-to-end checks, and the
   catalog import above. What it deliberately does not do is edit a mark or store a derived number.
 - **`package:test`**: the harness is deliberately dependency-free so a port can run it with nothing by
