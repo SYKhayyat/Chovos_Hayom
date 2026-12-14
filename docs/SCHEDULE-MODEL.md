@@ -759,6 +759,13 @@ Each step ships alone and is verifiable on its own; nothing depends on a step af
    scope, and pretending otherwise in a table would have been a schedule wearing a table's clothes.
 8. **Cycles → built-in plans** (Daf Yomi first), with the import mapping in `L8`; **goals → query**,
    then delete the map, the evaluator and the tab; delete the screens and routes.
+   **Daf Yomi is blocked on data, and measured.** The plan shape is ready in one line — one item over
+   the whole Bavli, `wrapsRange`, `any → 2`, start unit from the cycle's position that day — but the
+   catalog is not the cycle: 37 leaves against the cycle's 38 (`Shekalim`, 22 dapim, is absent), its
+   order puts `Rosh Hashana` before `Yoma` where the cycle puts it after `Beitza`, and its leaves sum
+   to 2684 against 2711. A built-in plan on that data is wrong by a known amount on a known day, which
+   is the failure this redesign exists to prevent, so it waits for a verified table (F19). The rest of
+   step 8 — goals → a query — does not touch it.
 9. Re-baseline the coverage floors and add the conformance vectors.
 10. **The CLI** — a thin shell over the package (`§6`): `today`, `mark`, `day --why`, `plan preview`,
     `due`, `next --minutes`, `kind mark`, `check`. Last because it needs the preview and the document

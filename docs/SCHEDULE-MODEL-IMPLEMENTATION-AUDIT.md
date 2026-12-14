@@ -353,6 +353,32 @@ a review today." (there is no schedule to be off any more, only a scope that say
 enough), and "Learned {date}" became "Last learned or reviewed {date}" (the clock a window counts from
 is the *touched* clock, so a review moves it).
 
+### F19 — Daf Yomi cannot be derived from the catalog as it stands (Medium, **open — needs data**)
+
+Step 8's first half is "cycles become built-in plans, Daf Yomi first". The plan shape is ready: one item
+over the whole Bavli, `wrapsRange`, `any -> 2`, and a start unit taken from the cycle's position on the
+day the plan is created. **The catalog underneath it is not the cycle**, in three measurable ways.
+
+1. **A masechta is missing.** `assets/catalog/catalog.json` has 37 Bavli leaves under `shas`; the cycle
+   has 38. `Shekalim` — 22 dapim in the cycle's edition — is nowhere in the file.
+2. **The order is not the cycle's order.** The catalog runs `... Shabbos, Eruvin, Pesachim, Rosh
+   Hashana, Yoma, Sukkah, Beitza ...`; the cycle runs `... Pesachim, Shekalim, Yoma, Sukkah, Beitza,
+   Rosh Hashana ...`. A wrapping range walks the catalog's order, so a plan built on it would jump
+   backwards and forwards between masechtos every few days.
+3. **The total is short.** The catalog's leaves sum to **2684**; the cycle is **2711** dapim (this
+   number is the one thing here that is certain). The 27-daf gap is not spread evenly, and I cannot
+   say from the file which masechtos carry it — `Tamid`, `Meilah`'s shared pagination and `Middos` are
+   the candidates, and guessing which is how a plan puts the wrong daf on the wrong day and is
+   believed for a year.
+
+What is therefore needed is **a verified table** — masechta, position, daf count — from a printed
+edition, not from my recollection and not from an even split. Until it exists, a built-in Daf Yomi plan
+is a plan that is wrong by a known amount on a known day, which is the one failure mode this whole
+redesign is against.
+
+Nothing here blocks the rest of step 8: the cycle *screen* and `SequentialCycle` still work by their
+own arithmetic, and goals → a query does not touch this at all.
+
 ## Verification
 
 - `dart analyze --fatal-infos` — clean.
