@@ -41,6 +41,22 @@ LearningEvent done(
   planId: planId,
 );
 
+LearningEvent undone(
+  String node,
+  int unit,
+  DateTime day, {
+  String? planId = 'p',
+}) => LearningEvent(
+  id: 'e${_seq++}',
+  profileId: 'p',
+  nodeId: node,
+  unitIndex: unit,
+  action: EventAction.undone,
+  occurredAt: day,
+  loggedAt: day,
+  planId: planId,
+);
+
 final catalog = Catalog([
   const CatalogNode(
     id: 'root',
@@ -395,6 +411,29 @@ void main() {
         reason: 'Shabbat, and it stays a rest day',
       );
       expect(result.spreadOver, 2, reason: 'two *active* days absorbed it');
+    });
+  });
+
+  group('a tick taken back', () {
+    test('does not pay down the shortfall', () {
+      // `F11`. The unit was marked done on the first day and taken back the same
+      // day, so nothing was learned — and a catch-up that credits the raw tick
+      // hands back a smaller debt on the one day the debt is the whole point.
+      final fold = FoldLog.fold([
+        done('n', 2, startDate),
+        done('n', 3, startDate),
+        undone('n', 2, startDate),
+        undone('n', 3, startDate),
+      ]);
+      expect(Recompute.shortfallAsOf(plan(), catalog, fold, start), 5);
+    });
+
+    test('but the ones that stood do', () {
+      final fold = FoldLog.fold([
+        done('n', 2, startDate),
+        done('n', 3, startDate),
+      ]);
+      expect(Recompute.shortfallAsOf(plan(), catalog, fold, start), 3);
     });
   });
 }

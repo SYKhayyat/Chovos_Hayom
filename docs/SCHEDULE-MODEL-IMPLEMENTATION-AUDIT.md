@@ -165,11 +165,26 @@ compared against the plan's own target, which is step 5's pacing solver. Doing i
 per item) would mean sliding dates that step 4 then re-derives, i.e. the work would be thrown away.
 Pinned here so the equivalence is a recorded state, not an oversight.
 
-### F11 — An undone mark still counts as done for catch-up (Low, open)
+### F11 — An undone mark still counted as done for catch-up (Low, **fixed**)
 
-`shortfallBefore` counts distinct units marked on a day for the plan, without replaying `undone`
-events for that day. Bounded to a 30-day window, so the error is a nudge's size, not a schedule's.
-Deferred with this note rather than half-fixed.
+`shortfallBefore` counted distinct units *marked* on a day for the plan, without replaying that day's
+`undone` events — so a tick taken back still paid the debt down, which is the direction that must
+never be wrong: it hands back a smaller catch-up on the day the catch-up is the whole point. Bounded
+to a 30-day window, so the error was a nudge's size rather than a schedule's, which is why it sat
+open this long.
+
+**It lived in the model package, not in the app.** `lib/`'s answer to the same question goes through
+`PlanRunProgress.doneUnits` → `LogFold.doneAtFor`, and the fold has always replayed `undone` and
+taken the unit out of every plan's index. That is the app having no second answer left to get wrong,
+and it is what folding once was for.
+
+The fix is the same rule the day sheet reads: the marks name *which* units were touched that day and
+`Log.doneOnFor` decides what each ended up as, so `done, undone` is not done, `done, undone, done` is
+done, and a tick outside the item's range pays for nothing. Read per unit rather than by scanning the
+scope, so the cost stays with the marks rather than with the sefer.
+
+Pinned by four model conformance checks and two app checks (`test/domain/recompute_test.dart`, "a tick
+taken back").
 
 ### F12 — The display scheme is absent (Low, out of scope)
 

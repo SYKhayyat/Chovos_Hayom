@@ -419,6 +419,58 @@ void main() {
     2,
   );
 
+  // `F11`: a tick the user took back is not work done, and the catch-up figure
+  // is the one number that must never forgive it.
+  final jan02 = Day.parse('2026-01-02');
+  Log marks(List<(int, MarkKind)> made) => Log([
+    for (var i = 0; i < made.length; i++)
+      Mark(
+        id: 'f$i',
+        seq: i + 1,
+        seferId: 'bavaBasraShas',
+        unit: made[i].$1,
+        day: jan02,
+        kind: made[i].$2,
+        planId: 'catch',
+      ),
+  ]);
+  final stood = marks([
+    for (var u = 1; u <= 4; u++) (u, MarkKind.done),
+  ]);
+  eq(
+    'four done on the day before pay the catch-up down',
+    askUnits(askDay(catchPlan, 'c', Day.parse('2026-01-03'), log: stood, dk: const DayKinds())),
+    8,
+  );
+  final takenBack = marks([
+    for (var u = 1; u <= 4; u++) (u, MarkKind.done),
+    for (var u = 1; u <= 4; u++) (u, MarkKind.undone),
+  ]);
+  eq(
+    'a tick taken back the same day does not pay it down',
+    askUnits(askDay(catchPlan, 'c', Day.parse('2026-01-03'), log: takenBack, dk: const DayKinds())),
+    12,
+  );
+  final markedAgain = marks([
+    for (var u = 1; u <= 4; u++) (u, MarkKind.done),
+    (1, MarkKind.undone),
+    (1, MarkKind.done),
+  ]);
+  eq(
+    'and done, undone, done reads as done',
+    askUnits(askDay(catchPlan, 'c', Day.parse('2026-01-03'), log: markedAgain, dk: const DayKinds())),
+    8,
+  );
+  final outside = marks([
+    for (var u = 1; u <= 4; u++) (u, MarkKind.done),
+    (41, MarkKind.done),
+  ]);
+  eq(
+    'a unit outside the item does not pay for it',
+    askUnits(askDay(catchPlan, 'c', Day.parse('2026-01-03'), log: outside, dk: const DayKinds())),
+    8,
+  );
+
   section('health (R24)');
   final orphan = Plan(
     id: 'orphan',

@@ -238,6 +238,7 @@ int shortfallBefore({
   required SeferIndex sefers,
   CycleUnit? cycleUnit,
 }) {
+  final end = scope.endUnit ?? sefers.require(scope.seferId).unitCount;
   var owed = 0;
   for (var i = 1; i <= spilloverWindow; i++) {
     final d = day.addDays(-i);
@@ -252,15 +253,32 @@ int shortfallBefore({
       withSpillover: false,
     );
     if (ask is! AskCount || ask.units == 0) continue;
-    final done = {
+    // **The last word on a unit that day is what counts, not the presence of a
+    // tick.** A unit marked done and then taken back is not done, and counting
+    // the raw marks made a catch-up ask for work the user had explicitly said
+    // they had not done (`F11`) — which is the one direction this number must
+    // never err in, because it hands back a smaller debt on a day the debt is the
+    // whole point. `Log.doneOnFor` is the same fold the day sheet reads and the
+    // same one an un-tick goes through, so the two cannot disagree about it.
+    //
+    // Candidates first, verdict second: the marks name which units were touched
+    // that day, and the fold decides what each of them ended up as. Scanning
+    // every unit of the scope instead would ask the log a question per unit per
+    // day for a window of thirty.
+    final marked = <int>{
       for (final m in log.forPlan(plan.id))
-        if (m.isLearning && m.day == d && m.seferId == scope.seferId && item.scope is NodeScope)
-          m.unit,
-    }.length;
+        if (m.isLearning && m.day == d && m.seferId == scope.seferId) m.unit,
+    };
+    var done = 0;
+    for (final unit in marked) {
+      // A mark outside the range this item covers is work done elsewhere, and
+      // crediting it here would let a tick on last perek pay for this one.
+      if (unit < scope.startUnit || unit > end) continue;
+      if (log.doneOnFor(plan.id, scope.seferId, unit, d)) done++;
+    }
     final gap = ask.units - done;
     if (gap > 0) owed += gap;
   }
-  final end = scope.endUnit ?? sefers.require(scope.seferId).unitCount;
   final remaining = end - positionFor(plan: plan, scope: scope, log: log, asOf: day) + 1;
   return owed > remaining ? remaining : owed;
 }
