@@ -286,6 +286,57 @@ does **not** do is divide a day between two *sefer* items, which stays step 9's 
 `of`'s answer today. `DayAmount.forItem` now returns 0 for a review step so no file can state an
 amount a derived scope does not have.
 
+### F17 — A review is a mark with no plan (Low, **fixed**)
+
+`markReview` took a date, a duration, notes and layers, but no `planId`, so every review pass was
+written unowned. That was invisible while nothing read reviews per plan and became the whole of the
+problem the moment `R20` needed *"a review restarts the clock"*: there was no clock to restart, and a
+unit reviewed from the step that asked for it stayed due forever.
+
+Fixed in two halves: `markReview` takes a `planId`, and `LogFold.touchedAtByPlan` keeps the plan's own
+last touch — learning *or* reviewing — beside `doneAtByPlan`, which keeps "when did this plan learn
+it" and must not move for a review. A pass recorded from the chazara screen belongs to no plan in the
+same way a grid tick does (`R2`), so it restarts nobody's clock.
+
+### F18 — Two review mechanisms, and two types called `ReviewDue` (Medium, **open — mine to undo**)
+
+Step 7 added a review mechanism without noticing the app already had one, so the app now answers
+"what should I review today" twice:
+
+| | shipped before step 7 | added in step 7 |
+| --- | --- | --- |
+| where it lives | `LearningPlan.review` → `PlanReview{windowDays, when}` (`plan_review.dart`, 339 lines) | a review `PlanItem` (`reviewOf`, `windows`) |
+| when it asks | `ReviewWhen`: a date, a weekday, or every *n* days | the item's own `when` rows (`R3`) |
+| what it asks | one window, `[day - windowDays, day)` — a **band** | `windows` — **minimum ages**, unioned (`R20`) |
+| repeat | once: a unit with `chazaraCount > 1` is never due again | a pass restarts the clock (`R20`) |
+| whose marks | the plan's own (`doneAtFor`) over the plan's ranges | the plan's own (`touchedAtByPlan`) |
+| type returned | `ReviewDue` (`plan_review.dart:13`) | `ReviewDue` (`review_due.dart:9`) |
+
+Two classes with one name is the smaller half of this. The larger half is that both are wired into
+screens: the advanced editor has a review section for the old one and an *Add a review step* button
+for the new one, `plan_screen.dart` and `plan_rate.dart` read the old, and the day ledger shows the
+new. A user can set both and neither knows about the other.
+
+**`R20` is the target shape** — a review is a scope on an item, with windows and no stored schedule —
+so the old one goes. What it costs is one thing, and it is worth stating plainly: **`ReviewEveryDays`
+is not expressible as a window.** "Review every seventh day" is a schedule; "review anything at least
+seven days old" is a scope, and the scope asks every day. That is the change `R20` chose on purpose
+("a review you skipped is still owed tomorrow"), and it means the mapped item asks for the same work
+on more days rather than different work.
+
+Work order, in one commit per line:
+
+1. `LearningPlan._whenFrom`-style boundary: an old `review` block becomes a review `PlanItem` whose
+   windows are `[windowDays]` and whose `when` rows are `ReviewOnWeekday → weekday 1`,
+   `ReviewOnDate → date 1`, `ReviewEveryDays → no rows` (all days). The old field stays readable and
+   is **not** written back once the item exists, so importing twice cannot duplicate the step.
+2. `PlanReviewFold`, `PlanReview`, `ReviewWhen` and the old `ReviewDue` are deleted; `plan_screen`,
+   `plan_rate`, `application/plans.dart` and the editor's review section move to the item.
+3. The editor's review section and its ARB keys go with them; "Add a review step" is the one door.
+
+Until then the honest statement is that the app has two, and the new one is the one the day ledger
+shows.
+
 ## Verification
 
 - `dart analyze --fatal-infos` — clean.

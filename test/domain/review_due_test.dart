@@ -101,6 +101,16 @@ void main() {
       expect(unitsOf(due([done(1, 7)])), [1]);
     });
 
+    test('and a unit touched today is not due, whatever the window', () {
+      // Guard 5 of the plan: a review reads marks dated **strictly before** the
+      // day. Windows are whole days and at least one, so "today" can never
+      // satisfy one — which is what stops a step asking for the work it just had
+      // done, and what makes a plan's own day list stable.
+      expect(due([done(1, 0)]), isEmpty);
+      expect(due([done(1, 0)], windows: const [1]), isEmpty);
+      expect(due([done(1, 0)], windows: const [1, 7, 30]), isEmpty);
+    });
+
     test('a skipped review is still owed tomorrow', () {
       // No missed-window deadline: the age only grows, so a window you skipped
       // stays satisfied instead of expiring.
