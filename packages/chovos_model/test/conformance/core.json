@@ -1,0 +1,249 @@
+{
+  "name": "the ask, the ledger, and what provenance means",
+  "about": "Every expectation here is derived from docs/SCHEDULE-MODEL.md by hand, not recorded from a run. Rulings: R2 (a plan counts only its own marks), R4 (an ask of zero is not the same as no ask), R8 (pacing is a check, never a source of amounts).",
+  "doc": {
+    "version": 2,
+    "kinds": [],
+    "dayKinds": [],
+    "sefers": [
+      {
+        "id": "avos",
+        "name": "Pirkei Avos",
+        "unitName": "perek",
+        "unitCount": 10
+      },
+      {
+        "id": "berachos",
+        "name": "Berachos",
+        "unitName": "amud",
+        "unitCount": 30
+      }
+    ],
+    "plans": [
+      {
+        "id": "p-avos",
+        "name": "Avos, three a day",
+        "items": [
+          {
+            "id": "i-avos",
+            "scope": {
+              "kind": "node",
+              "seferId": "avos",
+              "startUnit": 1
+            }
+          }
+        ],
+        "rows": [
+          {
+            "id": "r-any",
+            "itemId": "i-avos",
+            "when": {
+              "any": true
+            },
+            "amount": {
+              "units": 3
+            },
+            "op": "set",
+            "from": "2026-03-01"
+          }
+        ],
+        "spillover": "ignore"
+      },
+      {
+        "id": "p-berachos",
+        "name": "Berachos, two amud a day",
+        "items": [
+          {
+            "id": "i-berachos",
+            "scope": {
+              "kind": "node",
+              "seferId": "berachos",
+              "startUnit": 1,
+              "endUnit": 6
+            }
+          }
+        ],
+        "rows": [
+          {
+            "id": "r-any",
+            "itemId": "i-berachos",
+            "when": {
+              "any": true
+            },
+            "amount": {
+              "units": 2
+            },
+            "op": "set",
+            "from": "2026-03-01"
+          }
+        ],
+        "spillover": "ignore"
+      }
+    ],
+    "marks": [
+      {
+        "id": "m1",
+        "seq": 1,
+        "seferId": "avos",
+        "unit": 1,
+        "day": "2026-03-01",
+        "kind": "done",
+        "planId": "p-avos"
+      },
+      {
+        "id": "m2",
+        "seq": 2,
+        "seferId": "avos",
+        "unit": 2,
+        "day": "2026-03-01",
+        "kind": "done",
+        "planId": "p-avos"
+      },
+      {
+        "id": "m3",
+        "seq": 3,
+        "seferId": "avos",
+        "unit": 3,
+        "day": "2026-03-01",
+        "kind": "done",
+        "planId": "p-avos"
+      },
+      {
+        "id": "m4",
+        "seq": 4,
+        "seferId": "avos",
+        "unit": 4,
+        "day": "2026-03-02",
+        "kind": "done"
+      },
+      {
+        "id": "m5",
+        "seq": 5,
+        "seferId": "avos",
+        "unit": 5,
+        "day": "2026-03-02",
+        "kind": "done",
+        "planId": "p-avos"
+      },
+      {
+        "id": "m6",
+        "seq": 6,
+        "seferId": "avos",
+        "unit": 5,
+        "day": "2026-03-02",
+        "kind": "undone",
+        "planId": "p-avos"
+      }
+    ]
+  },
+  "cases": [
+    {
+      "name": "a row that is not yet in force asks nothing",
+      "op": "ask",
+      "plan": "p-avos",
+      "item": "i-avos",
+      "day": "2026-02-28",
+      "expect": {
+        "none": "not scheduled"
+      }
+    },
+    {
+      "name": "the first day in force asks its three",
+      "op": "ask",
+      "plan": "p-avos",
+      "item": "i-avos",
+      "day": "2026-03-01",
+      "expect": {
+        "units": 3
+      }
+    },
+    {
+      "name": "three done for the plan do not shrink yesterday into the past, they move today",
+      "op": "ask",
+      "plan": "p-avos",
+      "item": "i-avos",
+      "day": "2026-03-02",
+      "expect": {
+        "units": 3
+      }
+    },
+    {
+      "name": "a unit marked with no plan is not counted by the plan, so the ask is unchanged",
+      "op": "ledger",
+      "plan": "p-avos",
+      "day": "2026-03-02",
+      "expect": {
+        "totalAsked": 3,
+        "rows": [
+          "avos:4 recordedNotCounted",
+          "avos:5 notDone",
+          "avos:6 notDone"
+        ]
+      }
+    },
+    {
+      "name": "a plan-less mark still reads as learned across the whole log",
+      "op": "isDone",
+      "sefer": "avos",
+      "unit": 4,
+      "expect": {
+        "done": true
+      }
+    },
+    {
+      "name": "the last word on a unit that day is what counts, not the presence of a tick",
+      "op": "isDoneFor",
+      "plan": "p-avos",
+      "sefer": "avos",
+      "unit": 5,
+      "expect": {
+        "done": false
+      }
+    },
+    {
+      "name": "the plan holds where its first unmarked unit is",
+      "op": "firstUndoneFor",
+      "plan": "p-avos",
+      "sefer": "avos",
+      "start": 1,
+      "end": 10,
+      "asOf": "2026-03-03",
+      "expect": {
+        "unit": 4
+      }
+    },
+    {
+      "name": "the ledger this plan stands at, as a count of unit-days",
+      "op": "standing",
+      "plan": "p-avos",
+      "asOf": "2026-03-03",
+      "expect": {
+        "doneUnits": 3,
+        "totalUnits": 10,
+        "activeDays": 2,
+        "unitDays": 3,
+        "askedPerDay": 3.0
+      }
+    },
+    {
+      "name": "a bounded scope stops asking once its last unit is behind it",
+      "op": "ask",
+      "plan": "p-berachos",
+      "item": "i-berachos",
+      "day": "2026-03-01",
+      "expect": {
+        "units": 2
+      }
+    },
+    {
+      "name": "and the scope's total is its own width, not the sefer's",
+      "op": "standing",
+      "plan": "p-berachos",
+      "asOf": "2026-03-02",
+      "expect": {
+        "doneUnits": 0,
+        "totalUnits": 6
+      }
+    }
+  ]
+}

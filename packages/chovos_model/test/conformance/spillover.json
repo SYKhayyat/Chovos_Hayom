@@ -1,0 +1,243 @@
+{
+  "name": "when a rule fires, and where a missed day goes",
+  "about": "Hand-derived from docs/SCHEDULE-MODEL.md. Rulings: R3/R15 (five whens, a total order of specificity), R4 (an ask of zero is a rest day, not 'not scheduled'), R17 (an adjustment is a row whose from == to), and the two active spillover modes.",
+  "doc": {
+    "version": 2,
+    "kinds": [
+      {
+        "id": "off",
+        "name": "A day off",
+        "target": "day"
+      }
+    ],
+    "dayKinds": [
+      {
+        "kindId": "off",
+        "from": "2026-03-04",
+        "to": "2026-03-04"
+      }
+    ],
+    "sefers": [
+      {
+        "id": "mishna",
+        "name": "Mishnayos, a masechta",
+        "unitName": "perek",
+        "unitCount": 8
+      }
+    ],
+    "plans": [
+      {
+        "id": "p-catchup",
+        "name": "Two a day, and catch up",
+        "items": [
+          {
+            "id": "i-mishna",
+            "scope": {
+              "kind": "node",
+              "seferId": "mishna",
+              "startUnit": 1,
+              "endUnit": 8
+            }
+          }
+        ],
+        "rows": [
+          {
+            "id": "r-any",
+            "itemId": "i-mishna",
+            "when": {
+              "any": true
+            },
+            "amount": {
+              "units": 2
+            },
+            "op": "set",
+            "from": "2026-03-01"
+          },
+          {
+            "id": "r-off",
+            "itemId": "i-mishna",
+            "when": {
+              "kindId": "off"
+            },
+            "amount": {
+              "units": 0
+            },
+            "op": "set",
+            "from": "2026-03-01"
+          },
+          {
+            "id": "r-adjust",
+            "itemId": "i-mishna",
+            "when": {
+              "date": "2026-03-02"
+            },
+            "amount": {
+              "units": 4
+            },
+            "op": "set",
+            "from": "2026-03-02",
+            "to": "2026-03-02",
+            "adjustment": true
+          }
+        ],
+        "spillover": "catchUp"
+      },
+      {
+        "id": "p-calm",
+        "name": "Two a day, and let it go",
+        "items": [
+          {
+            "id": "i-other",
+            "scope": {
+              "kind": "node",
+              "seferId": "mishna",
+              "startUnit": 1,
+              "endUnit": 8
+            }
+          }
+        ],
+        "rows": [
+          {
+            "id": "r-any",
+            "itemId": "i-other",
+            "when": {
+              "any": true
+            },
+            "amount": {
+              "units": 2
+            },
+            "op": "set",
+            "from": "2026-03-01"
+          }
+        ],
+        "spillover": "ignore"
+      }
+    ],
+    "marks": [
+      {
+        "id": "m1",
+        "seq": 1,
+        "seferId": "mishna",
+        "unit": 1,
+        "day": "2026-03-01",
+        "kind": "done",
+        "planId": "p-catchup"
+      },
+      {
+        "id": "m2",
+        "seq": 2,
+        "seferId": "mishna",
+        "unit": 2,
+        "day": "2026-03-01",
+        "kind": "done",
+        "planId": "p-catchup"
+      },
+      {
+        "id": "m3",
+        "seq": 3,
+        "seferId": "mishna",
+        "unit": 3,
+        "day": "2026-03-03",
+        "kind": "done",
+        "planId": "p-catchup"
+      },
+      {
+        "id": "m4",
+        "seq": 4,
+        "seferId": "mishna",
+        "unit": 4,
+        "day": "2026-03-03",
+        "kind": "done",
+        "planId": "p-catchup"
+      }
+    ]
+  },
+  "cases": [
+    {
+      "name": "a day kind's row beats the any row, and asking for nothing is not the same as not asking",
+      "op": "ask",
+      "plan": "p-catchup",
+      "item": "i-mishna",
+      "day": "2026-03-04",
+      "expect": {
+        "units": 0
+      }
+    },
+    {
+      "name": "a date row beats the any row on the one day it names",
+      "op": "ask",
+      "plan": "p-catchup",
+      "item": "i-mishna",
+      "day": "2026-03-02",
+      "expect": {
+        "units": 4
+      }
+    },
+    {
+      "name": "the any row is back the day after it",
+      "op": "ask",
+      "plan": "p-catchup",
+      "item": "i-mishna",
+      "day": "2026-03-05",
+      "withSpillover": false,
+      "expect": {
+        "units": 2
+      }
+    },
+    {
+      "name": "a day whose four were not done rolls into the next day, because this plan catches up",
+      "op": "ask",
+      "plan": "p-catchup",
+      "item": "i-mishna",
+      "day": "2026-03-03",
+      "expect": {
+        "units": 6
+      }
+    },
+    {
+      "name": "a plan that does not catch up asks for its two on the same day",
+      "op": "ask",
+      "plan": "p-calm",
+      "item": "i-other",
+      "day": "2026-03-03",
+      "expect": {
+        "units": 2
+      }
+    },
+    {
+      "name": "a rest day is stepped over by catch-up, not treated as a debt",
+      "op": "ask",
+      "plan": "p-catchup",
+      "item": "i-mishna",
+      "day": "2026-03-05",
+      "expect": {
+        "units": 4
+      }
+    },
+    {
+      "name": "an ask never exceeds the units the scope has left",
+      "op": "ask",
+      "plan": "p-catchup",
+      "item": "i-mishna",
+      "day": "2026-03-20",
+      "expect": {
+        "units": 4
+      }
+    },
+    {
+      "name": "the ledger of the day asks for the units in order from where the plan holds",
+      "op": "ledger",
+      "plan": "p-catchup",
+      "day": "2026-03-05",
+      "expect": {
+        "totalAsked": 4,
+        "rows": [
+          "mishna:5 notDone",
+          "mishna:6 notDone",
+          "mishna:7 notDone",
+          "mishna:8 notDone"
+        ]
+      }
+    }
+  ]
+}

@@ -53,7 +53,8 @@ class Standing {
   }
 
   @override
-  String toString() => 'Standing(done $doneUnits/${totalUnits ?? "∞"}, '
+  String toString() =>
+      'Standing(done $doneUnits/${totalUnits ?? "∞"}, '
       'active $activeDays, rate ${ratePerDay?.toStringAsFixed(2) ?? "-"})';
 }
 
@@ -67,19 +68,28 @@ Standing standingFor({
   Day? since,
   CycleUnit? cycleUnit,
 }) {
-  final scope = plan.coveredUnits;
+  final scope = _covered(plan, sefers);
   final scopeSet = scope == null ? null : {...scope};
 
   // Numerator: distinct unit-days of work done for this plan.
-  final unitDays = <(UnitRef, Day)>{};
+  //
+  // **The last word on a unit that day is what counts, not the presence of a tick** — the same rule
+  // `F11` fixed for the catch-up shortfall, in the other number that could forgive work the user took
+  // back. Ticking five and un-ticking four must not read as a five-a-day pace: the rate feeds the
+  // projection, so a forgiving numerator makes the plan finish sooner on paper than it will.
+  final lastWord = <(UnitRef, Day), MarkKind>{};
   for (final m in log.forPlan(plan.id)) {
-    if (!m.isLearning) continue;
     if (m.day >= asOf) continue;
     if (since != null && m.day < since) continue;
     final key = (m.seferId, m.unit);
     if (scopeSet != null && !scopeSet.contains(key)) continue;
-    unitDays.add((key, m.day));
+    // Marks are sorted by `seq`, so the last write for a pair is the last word on that day.
+    lastWord[(key, m.day)] = m.kind;
   }
+  final unitDays = <(UnitRef, Day)>{
+    for (final e in lastWord.entries)
+      if (e.value != MarkKind.undone) e.key,
+  };
 
   // Done units: distinct units currently learned for the plan.
   final done = <UnitRef>{};
@@ -120,7 +130,14 @@ Standing standingFor({
     var askingDays = 0;
     final span = target - asOf;
     for (var i = 0; i < span; i++) {
-      final asked = _askedOn(plan, asOf.addDays(i), kinds, log, sefers, cycleUnit);
+      final asked = _askedOn(
+        plan,
+        asOf.addDays(i),
+        kinds,
+        log,
+        sefers,
+        cycleUnit,
+      );
       if (asked > 0) askingDays++;
     }
     final remaining = total - done.length;
@@ -166,10 +183,34 @@ int _askedOn(
   return total;
 }
 
+/// `Plan.coveredUnits`, with a missing `endUnit` resolved from the sefer it names.
+///
+/// `R6`: a node scope with no stated end is "the rest of this sefer", and the ask already reads it
+/// that way (`askFor` bounds it by `sefers.require(...).unitCount`). Reporting **no total** for the
+/// same scope made a plan over a whole sefer show a bare count and no fraction — two answers about
+/// one scope's size. A wrapping scope stays endless on purpose (`#41`), and a cycle scope is not a
+/// set of units at all, so both keep `null`.
+List<UnitRef>? _covered(Plan plan, SeferIndex sefers) {
+  final known = plan.coveredUnits;
+  if (known != null) return known;
+  final out = <UnitRef>{};
+  for (final item in plan.items) {
+    final scope = item.scope;
+    if (scope is! NodeScope || scope.wraps) return known;
+    final sefer = sefers[scope.seferId];
+    if (sefer == null) return known;
+    final end = scope.endUnit ?? sefer.unitCount;
+    for (var u = scope.startUnit; u <= end; u++) {
+      out.add((scope.seferId, u));
+    }
+  }
+  return out.isEmpty ? known : out.toList();
+}
+
 Set<UnitRef> _refsFromMarks(Plan plan, Log log) => {
-      for (final m in log.forPlan(plan.id))
-        if (m.isLearning) (m.seferId, m.unit),
-    };
+  for (final m in log.forPlan(plan.id))
+    if (m.isLearning) (m.seferId, m.unit),
+};
 
 Day? _firstDay(Plan plan, Log log, Day asOf) {
   Day? first;

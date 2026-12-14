@@ -173,7 +173,10 @@ say "10 a day **plus** 5 on Shabbos" — both of which the app does today (`lear
 "overlapping assignments all fire").
 
 **R4 — `none` is not `0`.** `0` = scheduled, asked for nothing (a deliberate day off). `none` = not
-scheduled. Both show an empty day sheet. The reason is **not** the rate denominator —
+scheduled. Both show an empty day sheet. **A day that asks `0` also absorbs no shortfall**: a day off
+that hands back yesterday's debt is not a day off, it is the catch-up day the user did not ask for,
+which makes "spillover steps over a rest day" true of the history and false of the day it lands on
+(`F22`). The reason is **not** the rate denominator —
 `activeDays` already drops 0-amount days (`plan_rate.dart`) — it is **spillover and recompute**:
 `recompute.dart:117` skips day-off days when spreading, and a rest day and an unscheduled day must
 not behave the same under `slide`. The shape is not new: `PlanOverride {assignmentId, from, to}`
@@ -190,6 +193,11 @@ replaces the depth-1 clause the first draft carried, which forbade the one case 
 
 **R6 — Multiplicity is a wrap.** Already true (#50). A wrapping range asked for N a day is N passes;
 no field, no flag.
+
+**A scope with no stated end is "the rest of this sefer", and that is one fact, not two.** The ask
+bounds it by the sefer's own `unitCount`; the total and the position must read the same bound, or one
+scope has two sizes and the plan screen shows a bare count for work anyone can count (`F23`). Only
+`wraps` is endless on purpose.
 
 **R7 — A cycle is a scope, not an object.** `ByCycle(dafYomi)` — one row `any → 2` (one daf, in amudim), unit = *f(day)*,
 externally determined, so `PlanPosition`'s "next one owed" is the **wrong** ordinal for it and needs
@@ -401,6 +409,19 @@ rate's denominator counts **unit-days**, a variable-size ask does not distort it
 already counts this way).
 *Why:* where the amud is primary (Bavli, Yerushalmi) a perek is not a fixed number of units, and
 "finish the perek" is a common ask; where the perek is primary (Mishnayos) a count of 1 says it.
+
+**R26 — An ask never exceeds what the scope has left, and never shrinks under the user's finger.**
+Two clauses, one number:
+
+* **Never more than is left.** A day whose rows and shortfall add up to six over a scope with four
+  units remaining asks **four**: the ledger offers a tick per unit it can place, so six over four rows
+  is a number nobody can answer, and it is what you get when the shortfall is capped by the remaining
+  work and the day's own ask is then added on top of the cap (`F24`).
+* **Never less because of today.** The remaining count is read **before** the day being asked about
+  (`R9`): counting the day's own marks would cut the ask as the user ticks it — the first tick turning
+  six into five, under the finger.
+*Why:* the ask is a claim about what is left, and both clauses are the same claim stated at its two
+edges. A wrapping scope is exempt, because it is endless on purpose.
 
 ## 4. The rule table, worked
 

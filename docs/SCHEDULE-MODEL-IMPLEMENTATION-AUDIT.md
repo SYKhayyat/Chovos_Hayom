@@ -191,11 +191,23 @@ taken back").
 R18's "show me dapim" is a presentation choice; the package deals in primary units only. The app must
 carry the preference and convert — `Sefer.dafOf` and `primaryRangeOfDaf` are the conversion.
 
-### F13 — Conformance vectors are a runner, not a file (Low, open)
+### F13 — Conformance vectors are a runner, not a file (Low, **fixed**)
 
-Guard 8 in the plan asks for `test/conformance/*.json`. What exists is `tool/self_check.dart`: 88
-named checks, dependency-free, runnable with the SDK alone. It is a stronger harness for a port than a
-data file (it encodes the *reason* as well as the number), but it is not the artefact the guard names.
+Guard 8 in the plan asked for `test/conformance/*.json`. What existed was `tool/self_check.dart`: a
+dependency-free runner, and a stronger harness for a port than a data file because it encodes the
+*reason* beside the number — but not the artefact the guard names, and `test/conformance/` was an empty
+directory with nothing in it to judge a port by.
+
+**Both now, and neither alone.** Two vector files (`core.json`, `spillover.json`, 18 cases) are a
+document plus questions with hand-derived answers, replayed by `tool/conformance.dart`.
+`tool/self_check.dart` calls the same replay and folds it into its totals, so a vector that stops being
+run fails `self_check` — the failure mode every vector file eventually has. `self_check` is now **117
+checks** (99 + 18), and the format is in `test/conformance/README.md` with the six ops a port must
+implement.
+
+**The vectors paid for themselves in the same change**: writing them found four defects
+(`F21`–`F24`) that no existing check had asked about, three of which made a number the package hands
+out wrong. That is the argument for the artefact, made by the artefact.
 
 ### F14 — The non-day-sheet write doors still write no plan id (High, next)
 
@@ -472,6 +484,55 @@ and the plan screen), which is when a wrong noun becomes three wrong sentences. 
 declares it as `int` — `arb_guard_test` checks the declaration and now fails if a message interpolates
 an undeclared placeholder, which is how the missing `@targetSetFor` block was caught in this same
 change.
+
+### F21 — `Standing` credited work the user had taken back (Medium, **fixed**)
+
+`standingFor`'s numerator is *unit-days* — distinct `(unit, day)` pairs marked for the plan. It added
+every learning mark, so a unit ticked and un-ticked on the same day still counted a unit-day of work.
+Ticking five and un-ticking four read as a five-a-day pace, and the rate is what the projection
+divides by: a forgiving numerator makes a plan finish sooner on paper than it will.
+
+This is `F11`'s rule in the other number that could break it — *"the last word on a unit that day is
+what counts, not the presence of a tick"* — and it survived `F11` because `F11` fixed the catch-up
+shortfall and this is the rate. The fix collects the last word per `(unit, day)` and counts the pair
+only when it is not `undone`; marks are already sorted by `seq`, so one pass overwrites the right way.
+A mark on the same unit on a *later* day still counts again, which is deliberate: re-learning is the
+whole progress of an endless plan.
+
+### F22 — A rest day absorbed the shortfall (Medium, **fixed**)
+
+`askFor` added the catch-up shortfall to whatever the day already asked for, including zero. So a plan
+with spillover and any debt at all could never have a day off: its declared rest day was handed the
+debt, which is the one day the user had explicitly said they did not want to work. `R4` says a zero is
+a scheduled day that asks nothing, and `recompute.dart:117` already skips rest days when spreading —
+the day sheet was the surface that did not.
+
+The fix is `total > 0` on the spillover branch: a day that asks nothing absorbs nothing. A row that
+*adds* to a zero (`any → 0`, `weekday → 2 (add)`) is not a rest day and still catches up, which is why
+the condition reads the composed total and not the winning row's amount.
+
+### F23 — A scope with no stated end had no total (Low, **fixed**)
+
+`Plan.coveredUnits` returns `null` for `endUnit == null`, so `Standing.totalUnits` was `null` too, and
+the plan screen showed a bare count with no fraction for a plan over a whole sefer — while `askFor`
+bounds exactly the same scope by `sefers.require(seferId).unitCount` (`R6`) and asks to the sefer's
+end. One scope, two answers about its size.
+
+`standingFor` now resolves a missing end from the sefer it names, for the total *and* for the set the
+done-units are counted in. A wrapping scope stays endless on purpose (`#41`), and a cycle scope is not
+a set of units at all, so both keep `null`.
+
+### F24 — An ask could exceed the units the scope had left (Medium, **fixed**)
+
+`shortfallBefore` caps the shortfall at the work remaining in the scope, and then `askFor` added the
+day's own base ask *on top of the cap*. A scope with four units left and a catch-up debt asked for six,
+and `DayLedger` then offered four rows: "six asked" above four ticks, and no way to answer it.
+
+`askFor` now clamps the composed total to the scope's remaining span. **The remaining count is read
+from the day *before* the one being asked about** (`R9`): counting today's own marks would shrink the
+ask under the user's finger, the first tick cutting six to five. The clamp applies to a non-wrapping
+scope only — a wrapping scope is endless on purpose, and clamping it would silently shorten every
+Daf Yomi pass.
 
 ## Verification
 

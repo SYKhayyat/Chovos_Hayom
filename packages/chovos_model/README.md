@@ -9,12 +9,17 @@ invented; every number the UI shows is a fold over those.
 ```bash
 dart pub get
 dart analyze --fatal-infos
-dart run tool/self_check.dart      # 88 checks, no test package needed
+dart run tool/self_check.dart      # 117 checks, no test package needed
+dart run tool/conformance.dart     # the 18 vectors alone, with names
 ```
 
 `tool/self_check.dart` is the conformance harness: any port must pass the same file. It is not
 `package:test` on purpose — the SDK alone runs it, which is what makes `chv check` trivial and a
 port verifiable.
+
+`test/conformance/*.json` is the other half of that promise: a document plus questions with
+hand-derived answers, which a port can be fed without reading any Dart. `self_check` replays them, so
+they cannot rot into files nobody runs. Format and provenance: `test/conformance/README.md`.
 
 | File | What lives there |
 |---|---|

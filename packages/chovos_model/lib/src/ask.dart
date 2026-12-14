@@ -140,7 +140,12 @@ Ask askFor({
   // Spillover answers one question — where does the shortfall go? — in units (catch-up) or in days
   // (slide). The ask today is the same either way: do the work. Slide differs only in where the
   // finish date lands, which is a projection, not an amount (`plan_rate` already extends it).
-  if (withSpillover && plan.spillover != Spillover.ignore) {
+  //
+  // **A day that asks for nothing absorbs nothing.** `R4`'s zero is a deliberate day off, and a day
+  // off that hands back yesterday's debt is not a day off — it is the catch-up day the user did not
+  // ask for, which makes "spillover must step over a rest day" true of the history and false of the
+  // day it lands on.
+  if (withSpillover && total > 0 && plan.spillover != Spillover.ignore) {
     total += shortfallBefore(
       plan: plan,
       item: item,
@@ -151,6 +156,23 @@ Ask askFor({
       sefers: sefers,
       cycleUnit: cycleUnit,
     );
+  }
+
+  // Never ask for more units than the scope has left (`R25`). The ledger offers a tick per unit it
+  // can place, so a day sheet asking for six over four remaining units is a number nobody can answer
+  // — and it came from the shortfall being capped by the remaining work while today's base ask was
+  // added on top of the cap.
+  //
+  // The clamp reads the position **before** today (`R9`): a plan's ask must not shrink under the
+  // user's finger as they tick it, and counting today's own marks here would do exactly that — the
+  // first tick would cut the day from six to five.
+  if (!node.wraps) {
+    final end = node.endUnit ?? sefers.require(node.seferId).unitCount;
+    final left =
+        end -
+        positionFor(plan: plan, scope: node, log: log, asOf: day.addDays(-1)) +
+        1;
+    if (total > left) total = left;
   }
 
   return AskCount(total, byRow: winner.id, addedBy: addedBy);
@@ -199,7 +221,6 @@ int positionFor({
 /// call site that has the sefer; here the log cannot walk past it.
 const int sefersUnbounded = 1 << 30;
 
-
 /// A chain advances in order. An item asks only once every earlier node item is done for the plan.
 bool _isCurrent({
   required Plan plan,
@@ -213,13 +234,19 @@ bool _isCurrent({
     final scope = other.scope;
     if (scope is! NodeScope) continue;
     final end = scope.endUnit ?? sefers.require(scope.seferId).unitCount;
-    if (log.firstUndoneFor(plan.id, scope.seferId, scope.startUnit, end, asOf: day) != null) {
+    if (log.firstUndoneFor(
+          plan.id,
+          scope.seferId,
+          scope.startUnit,
+          end,
+          asOf: day,
+        ) !=
+        null) {
       return false;
     }
   }
   return true;
 }
-
 
 /// How much of this item's work is outstanding from the days before [day], for catch-up/slide.
 ///
@@ -279,6 +306,7 @@ int shortfallBefore({
     final gap = ask.units - done;
     if (gap > 0) owed += gap;
   }
-  final remaining = end - positionFor(plan: plan, scope: scope, log: log, asOf: day) + 1;
+  final remaining =
+      end - positionFor(plan: plan, scope: scope, log: log, asOf: day) + 1;
   return owed > remaining ? remaining : owed;
 }
