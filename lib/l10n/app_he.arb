@@ -707,6 +707,9 @@
   "plansPacingFinishBy": "תאריך לסיום",
   "plansPacingFinishByHelp": "הכמות היומית מחושבת לפי מה שנותר וכמה ימים נותרו.",
   "plansPacingFinishDate": "להסתיים עד",
+  "plansPacingFitsOn": "בקצב הזה זה יסתיים ב-{date}",
+  "plansPacingNeedsPerDay": "לשם כך צריך {perDay} ביום",
+  "plansPacingNoFit": "אי אפשר לסיים בחלון הזה — התוכנית לא דורשת כלום בימים האלה",
 
   "planStandingTitle": "מה המצב",
   "planStandingProgress": "{done} מתוך {total} יחידות נלמדו",

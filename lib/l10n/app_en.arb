@@ -1228,6 +1228,20 @@
   "plansPacingFinishBy": "A date to finish by",
   "plansPacingFinishByHelp": "The daily amount is worked out from what is left and how many days remain.",
   "plansPacingFinishDate": "Finish by",
+  "plansPacingFitsOn": "At this rate it finishes on {date}",
+  "@plansPacingFitsOn": {
+    "description": "The pacing solver's projection, shown under the per-day amount. A projection, never a rule: it reads the plan's own rows, so a rest day pushes the date out instead of being counted as a working day.",
+    "placeholders": { "date": { "type": "String" } }
+  },
+  "plansPacingNeedsPerDay": "That needs {perDay} a day",
+  "@plansPacingNeedsPerDay": {
+    "description": "The pacing solver's other direction: how much a day reaches the chosen finish date, counted over the days the plan is actually open.",
+    "placeholders": { "perDay": { "type": "int" } }
+  },
+  "plansPacingNoFit": "Not finishable in this window — the plan asks nothing on these days",
+  "@plansPacingNoFit": {
+    "description": "Shown when the solver finds no day to put the work on: every day in the window resolves to zero. Saying so is better than printing a date in 2061."
+  },
 
   "@_PLAN_STANDING": {},
   "planStandingTitle": "Where it stands",

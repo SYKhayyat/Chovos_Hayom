@@ -11,8 +11,11 @@ import '../../core/calendar.dart';
 import '../../core/day.dart';
 import '../../core/parse.dart';
 import '../../domain/entities/catalog.dart';
+import '../../domain/usecases/day_amount.dart';
 import '../../domain/usecases/item_when.dart';
 import '../../domain/usecases/learning_plan.dart';
+import '../../domain/usecases/pacing_solver.dart';
+import '../../domain/usecases/recurrence.dart';
 import '../../domain/usecases/plan_review.dart';
 import '../../domain/usecases/plan_run.dart';
 import '../../l10n/generated/app_localizations.dart';
@@ -603,6 +606,13 @@ class _AdvancedFormState extends ConsumerState<_AdvancedForm> {
               ],
             ),
           ),
+          // **The other half of the answer, shown where the setting is.** Pacing
+          // is a statement in either direction — "ten a day, so I finish then" or
+          // "by Purim, so it is this much a day" — and a screen that let you set
+          // one of them without ever showing the other made you do the arithmetic
+          // yourself. It is a projection read from the plan's own rows (`R8`), so
+          // a rest day pushes the date out rather than being counted as work.
+          _pacingReadout(l10n, mode),
           if (_pacingKind == _PacingKind.finishBy)
             ListTile(
               key: const ValueKey('pacing-finish-date'),
@@ -629,6 +639,64 @@ class _AdvancedFormState extends ConsumerState<_AdvancedForm> {
           ),
           const SizedBox(height: 24),
         ],
+      ),
+    );
+  }
+
+  /// What the current pacing works out to, in the other direction.
+  ///
+  /// Silent when the plan has no total to work towards — an endless plan has no
+  /// finish to project and no rate to derive — and when the solver refuses the
+  /// window, it says which refusal rather than showing nothing.
+  Widget _pacingReadout(AppLocalizations l10n, CalendarMode mode) {
+    final standing = ref.watch(planStandingProvider(widget.plan.id));
+    final total = standing?.total;
+    // A plan with no total has no finish to project — an endless range is not a
+    // slow plan, it is a plan without a destination. `R22`'s override and
+    // [PlanStanding.total] are the only two places that know the difference.
+    final remaining = total == null ? 0 : total - (standing?.done ?? 0);
+    final today = Day.of(ref.watch(clockProvider)());
+    // Built from the plan as it is *being edited*, not as it was saved: the
+    // readout has to answer for the rows on this screen, or it would describe a
+    // plan the user is no longer looking at.
+    final draft = _applyTo();
+    final kinds = ref.watch(dayKindsProvider);
+    int asksOn(Day day) => DayAmount.of(
+      draft,
+      DayInfo(day: day, weekday: day.weekday, dayOfMonth: day.midnight.day),
+      dayTypes: kinds.onDay(day),
+    );
+    final PacingFit? fit = switch (_pacingKind) {
+      _PacingKind.perDay => PacingSolver.finishFor(
+        remaining: remaining,
+        from: today,
+        perDay: _pacing.unitsPerDay ?? 0,
+        asksOn: asksOn,
+      ),
+      _PacingKind.finishBy => PacingSolver.forFinish(
+        remaining: remaining,
+        from: today,
+        finish: _pacing.finishDay ?? today,
+        asksOn: asksOn,
+      ),
+    };
+    if (standing == null || remaining <= 0) {
+      // Nothing to project: either the plan has no end, or it is already done.
+      return const SizedBox.shrink();
+    }
+    return Padding(
+      key: const ValueKey('pacing-readout'),
+      padding: const EdgeInsets.only(top: 4),
+      child: Text(
+        fit == null
+            ? l10n.plansPacingNoFit
+            : switch (_pacingKind) {
+                _PacingKind.perDay => l10n.plansPacingFitsOn(
+                  DateDisplay.format(fit.finish.midnight, mode),
+                ),
+                _PacingKind.finishBy => l10n.plansPacingNeedsPerDay(fit.perDay),
+              },
+        style: Theme.of(context).textTheme.bodySmall,
       ),
     );
   }

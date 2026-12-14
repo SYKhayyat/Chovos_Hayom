@@ -281,6 +281,84 @@ void main() {
     });
   });
 
+  group('a slid plan finishes later — and that is the only thing it does', () {
+    // Audit F10: `slide` used to be `catchUp` wearing a different name, because
+    // the finish date its whole promise is about was never computed. These are
+    // the assertions that make the name true.
+    int everyDay(Day day) => 10;
+
+    test('the deficit pushes the finish out by the work it contains', () {
+      final finish = PlanSchedule.slidFinish(
+        mode: SpilloverMode.slide,
+        finish: thursday,
+        owed: 20,
+        perDay: 10,
+        asksOn: everyDay,
+      );
+      expect(finish, thursday + 2, reason: 'twenty owed at ten a day is two days');
+    });
+
+    test('a rest day does not absorb the backlog', () {
+      // Saturday rests, so two days of debt at ten a day needs Thursday+1 (Friday)
+      // and then Sunday — Friday and Sunday are the two open days.
+      int asksOn(Day day) => day.weekday == DateTime.saturday ? 0 : 10;
+      final finish = PlanSchedule.slidFinish(
+        mode: SpilloverMode.slide,
+        finish: thursday,
+        owed: 20,
+        perDay: 10,
+        asksOn: asksOn,
+      );
+      expect(
+        finish,
+        sunday,
+        reason: 'Friday then Sunday; Shabbos is not a day to make it up on',
+      );
+    });
+
+    test('nothing owed moves nothing', () {
+      expect(
+        PlanSchedule.slidFinish(
+          mode: SpilloverMode.slide,
+          finish: thursday,
+          owed: 0,
+          perDay: 10,
+          asksOn: everyDay,
+        ),
+        thursday,
+      );
+    });
+
+    test('catchUp and ignore do not slide: they move the work, not the end', () {
+      for (final mode in [SpilloverMode.catchUp, SpilloverMode.ignore]) {
+        expect(
+          PlanSchedule.slidFinish(
+            mode: mode,
+            finish: thursday,
+            owed: 20,
+            perDay: 10,
+            asksOn: everyDay,
+          ),
+          thursday,
+          reason: 'catch-up grows today; ignore forgets the day',
+        );
+      }
+    });
+
+    test('with no rate there is no lag to invent', () {
+      expect(
+        PlanSchedule.slidFinish(
+          mode: SpilloverMode.slide,
+          finish: thursday,
+          owed: 20,
+          perDay: 0,
+          asksOn: everyDay,
+        ),
+        thursday,
+      );
+    });
+  });
+
   group('lagDays', () {
     test('a shortfall of exactly a day is one day of lag', () {
       expect(

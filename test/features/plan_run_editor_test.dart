@@ -355,6 +355,44 @@ void main() {
       expect(saved().pacing.finishDay, isNull);
     });
 
+    testWidgets('the rate shown is also projected into a finish date', (
+      tester,
+    ) async {
+      // The two directions of one statement, on one screen: an amount per day is
+      // set, and the editor says when that lands. Before this, the screen let you
+      // set one direction and never showed the other, which left the arithmetic
+      // — and the rest days — to the reader.
+      await put(
+        seed(
+          unitsPerDay: 5,
+          items: const [
+            PlanItem(id: 'i0', nodeId: 'shas.moed.shabbos', endUnit: 29),
+          ],
+        ),
+      );
+      await pump(tester);
+      final readout = find.byKey(const ValueKey('pacing-readout'));
+      expect(readout, findsOneWidget);
+      expect(
+        tester.widget<Text>(find.descendant(
+          of: readout,
+          matching: find.byType(Text),
+        )).data,
+        contains('finishes on'),
+      );
+    });
+
+    testWidgets('a plan with no end has no finish to project, so it is silent', (
+      tester,
+    ) async {
+      // An endless range is not a slow plan, it is a plan without a destination.
+      // A projected date for it would be invented, which is the number `R8`
+      // exists to keep off the screen.
+      await put(seed());
+      await pump(tester);
+      expect(find.byKey(const ValueKey('pacing-readout')), findsNothing);
+    });
+
     testWidgets('switching to finish-by asks for a date and saves only that', (
       tester,
     ) async {

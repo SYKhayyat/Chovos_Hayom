@@ -130,7 +130,13 @@ A plan with no items reported `fine`, and a plan whose rows ask `0` counted as "
 because it checked the *type* of the ask rather than its size. Fixed: empty plan → `asksNothing`;
 `total > 0` → asking. Tested for the second case.
 
-### F10 — `Spillover.slide` is `catchUp` wearing a different name (Low, open)
+### F10 — `Spillover.slide` is `catchUp` wearing a different name (Low, unblocked)
+
+**Update:** the pacing solver now exists (`lib/domain/usecases/pacing_solver.dart`), which is what
+this item said it was waiting for. `slide` can be written against a real projection now: move the
+future asks later by the shortfall and read the new finish from `finishFor`. It is not written yet,
+so the equivalence below still stands.
+
 
 Both add the shortfall to today's ask; the only difference the plan promises is where the finish date
 lands, and that projection is not implemented. The enum documents this where it is defined rather than

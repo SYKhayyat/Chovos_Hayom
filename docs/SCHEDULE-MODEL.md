@@ -696,6 +696,13 @@ Each step ships alone and is verifiable on its own; nothing depends on a step af
    kept, and nothing written back that a later reader would have to special-case.
 5. **Pacing solver** in the editor; per-item override (`R22`); the calculator becomes its face and a
    scratchpad. The "N a day, see the finish date" path (`R8`) is the default screen here.
+   **Partly done:** `domain/usecases/pacing_solver.dart` answers both directions — `forFinish`
+   (what rate lands on a date) and `finishFor` (when a rate lands) — and both count **open days**:
+   the caller passes the plan's own amount for a day, so a rest day pushes the date out instead of
+   being counted as work. The editor shows the missing half under the pacing controls, computed
+   from the plan *as it is being edited*, so the readout cannot describe a plan the user is no
+   longer looking at. **Not done:** the per-item target (`R22`), the calculator surface, and
+   `slide` (`F10`) — the solver is what `slide` was waiting for, and it is the next thing to use it.
 6. **Units** in the catalog (`R18`, `R25`) — one scheme per node (its finest pagination), the daf map
    (arithmetic, no table), the `perekStarts` arrays, and the display scheme. The editor takes dapim and
    stores amudim; a boundary amount reads the same map. **This is the biggest data job in the plan and

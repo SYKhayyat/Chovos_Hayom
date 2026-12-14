@@ -1,6 +1,7 @@
 import '../../core/day.dart';
 import 'day_amount.dart';
 import 'learning_plan.dart';
+import 'pacing_solver.dart';
 import 'recurrence.dart';
 
 /// One day of a plan's schedule, after spillover has been applied.
@@ -93,6 +94,43 @@ class PlanSchedule {
     if (mode != SpilloverMode.slide) return 0;
     if (owed <= 0 || unitsPerDay <= 0) return 0;
     return (owed / unitsPerDay).ceil();
+  }
+
+  /// The day a **slid** plan now finishes — the one thing `slide` promises that
+  /// the daily amounts do not show.
+  ///
+  /// `slide` and `ignore` ask for the same thing on any given day ([amountFor]
+  /// returns the base for both). What separates them is where the plan ends: a
+  /// plan that owes work slides its finish later by however long that work takes.
+  /// Before this existed, the mode was `catchUp` with a different name (audit
+  /// `F10`), because the promise had nowhere to be computed.
+  ///
+  /// **Counted over open days, not calendar days.** The deficit is absorbed on
+  /// the days the plan actually asks for something — [finishFor] walks the plan's
+  /// own amounts — so a plan that rests on Shabbos does not pretend the backlog
+  /// shrank on a day nothing was done. This is why it takes a predicate rather
+  /// than a rate and a date.
+  ///
+  /// Returns [finish] unchanged for the other two modes, for a plan with nothing
+  /// owed, and when there is no rate to absorb the deficit with — no lag rather
+  /// than a made-up one.
+  static Day? slidFinish({
+    required SpilloverMode mode,
+    required Day finish,
+    required int owed,
+    required int perDay,
+    required int Function(Day day) asksOn,
+  }) {
+    if (mode != SpilloverMode.slide || owed <= 0 || perDay <= 0) return finish;
+    // The deficit is work that now comes *after* the plan's own finish, so the
+    // walk starts the day after it and ends where the extra work runs out.
+    final slide = PacingSolver.finishFor(
+      remaining: owed,
+      from: finish + 1,
+      perDay: perDay,
+      asksOn: asksOn,
+    );
+    return slide?.finish ?? finish;
   }
 
   /// Walks `from..to` inclusive and returns what each day calls for.
