@@ -1,6 +1,6 @@
 {
-  "catalogVersion": 1,
-  "source": "Ported from legacy TasksSetup.java; half-daf counted as full. Daf Yomi order and daf counts verified against the published cycle schedule (2,711 dafim): Shekalim (21) added, Kinnim (3) and Middos (4) added, Tamid corrected to 8.",
+  "catalogVersion": 2,
+  "source": "Ported from legacy TasksSetup.java; half-daf counted as full. Daf Yomi order and daf counts verified against the published cycle schedule (2,711 dafim): Shekalim (21) added, Kinnim (3) and Middos (4) added, Tamid corrected to 8. Yerushalmi daf counts corrected to the Vilna edition (39 masechtos) from a local Otzaria library toc, cross-checked against kosher_dart's Yerushalmi cycle lengths: they agree on 38 of 39, and the catalog agreed with neither. Berachot: the toc's last labelled daf is 68, the cycle counts 69.",
   "nodes": [
     {
       "id": "all",
@@ -1801,7 +1801,7 @@
       "name": "Berachos",
       "kind": "leaf",
       "sortOrder": 0,
-      "unitCount": 58,
+      "unitCount": 68,
       "unitOffset": 1,
       "unitLabel": "daf",
       "nameHebrew": "ברכות"
@@ -1812,7 +1812,7 @@
       "name": "Peah",
       "kind": "leaf",
       "sortOrder": 1,
-      "unitCount": 55,
+      "unitCount": 37,
       "unitOffset": 1,
       "unitLabel": "daf",
       "nameHebrew": "פאה"
@@ -1823,7 +1823,7 @@
       "name": "Demai",
       "kind": "leaf",
       "sortOrder": 2,
-      "unitCount": 44,
+      "unitCount": 34,
       "unitOffset": 1,
       "unitLabel": "daf",
       "nameHebrew": "דמאי"
@@ -1834,7 +1834,7 @@
       "name": "Kilayim",
       "kind": "leaf",
       "sortOrder": 3,
-      "unitCount": 56,
+      "unitCount": 44,
       "unitOffset": 1,
       "unitLabel": "daf",
       "nameHebrew": "כלאים"
@@ -1845,7 +1845,7 @@
       "name": "Shviis",
       "kind": "leaf",
       "sortOrder": 4,
-      "unitCount": 56,
+      "unitCount": 31,
       "unitOffset": 1,
       "unitLabel": "daf",
       "nameHebrew": "שביעית"
@@ -1856,7 +1856,7 @@
       "name": "Terumos",
       "kind": "leaf",
       "sortOrder": 5,
-      "unitCount": 48,
+      "unitCount": 59,
       "unitOffset": 1,
       "unitLabel": "daf",
       "nameHebrew": "תרומות"
@@ -1867,7 +1867,7 @@
       "name": "Maasros",
       "kind": "leaf",
       "sortOrder": 6,
-      "unitCount": 20,
+      "unitCount": 26,
       "unitOffset": 1,
       "unitLabel": "daf",
       "nameHebrew": "מעשרות"
@@ -1878,7 +1878,7 @@
       "name": "Maaser Sheni",
       "kind": "leaf",
       "sortOrder": 7,
-      "unitCount": 24,
+      "unitCount": 33,
       "unitOffset": 1,
       "unitLabel": "daf",
       "nameHebrew": "מעשר שני"
@@ -1889,7 +1889,7 @@
       "name": "Challah",
       "kind": "leaf",
       "sortOrder": 8,
-      "unitCount": 19,
+      "unitCount": 28,
       "unitOffset": 1,
       "unitLabel": "daf",
       "nameHebrew": "חלה"
@@ -1900,7 +1900,7 @@
       "name": "Orlah",
       "kind": "leaf",
       "sortOrder": 9,
-      "unitCount": 21,
+      "unitCount": 20,
       "unitOffset": 1,
       "unitLabel": "daf",
       "nameHebrew": "ערלה"
@@ -1911,7 +1911,7 @@
       "name": "Bikkurim",
       "kind": "leaf",
       "sortOrder": 10,
-      "unitCount": 21,
+      "unitCount": 13,
       "unitOffset": 1,
       "unitLabel": "daf",
       "nameHebrew": "ביכורים"
@@ -1922,7 +1922,7 @@
       "name": "Shabbos",
       "kind": "leaf",
       "sortOrder": 0,
-      "unitCount": 141,
+      "unitCount": 92,
       "unitOffset": 1,
       "unitLabel": "daf",
       "nameHebrew": "שבת"
@@ -1933,7 +1933,7 @@
       "name": "Eruvin",
       "kind": "leaf",
       "sortOrder": 1,
-      "unitCount": 94,
+      "unitCount": 65,
       "unitOffset": 1,
       "unitLabel": "daf",
       "nameHebrew": "עירובין"
@@ -1944,7 +1944,7 @@
       "name": "Pesachim",
       "kind": "leaf",
       "sortOrder": 2,
-      "unitCount": 86,
+      "unitCount": 71,
       "unitOffset": 1,
       "unitLabel": "daf",
       "nameHebrew": "פסחים"
@@ -1955,7 +1955,7 @@
       "name": "Yoma",
       "kind": "leaf",
       "sortOrder": 3,
-      "unitCount": 51,
+      "unitCount": 42,
       "unitOffset": 1,
       "unitLabel": "daf",
       "nameHebrew": "יומא"
@@ -1966,7 +1966,7 @@
       "name": "Shekalim",
       "kind": "leaf",
       "sortOrder": 4,
-      "unitCount": 32,
+      "unitCount": 33,
       "unitOffset": 1,
       "unitLabel": "daf",
       "nameHebrew": "שקלים"
@@ -1977,7 +1977,7 @@
       "name": "Sukkah",
       "kind": "leaf",
       "sortOrder": 5,
-      "unitCount": 49,
+      "unitCount": 26,
       "unitOffset": 1,
       "unitLabel": "daf",
       "nameHebrew": "סוכה"
@@ -1988,7 +1988,7 @@
       "name": "Rosh Hashana",
       "kind": "leaf",
       "sortOrder": 6,
-      "unitCount": 36,
+      "unitCount": 22,
       "unitOffset": 1,
       "unitLabel": "daf",
       "nameHebrew": "ראש השנה"
@@ -1999,7 +1999,7 @@
       "name": "Beitza",
       "kind": "leaf",
       "sortOrder": 7,
-      "unitCount": 46,
+      "unitCount": 22,
       "unitOffset": 1,
       "unitLabel": "daf",
       "nameHebrew": "ביצה"
@@ -2010,7 +2010,7 @@
       "name": "Taanis",
       "kind": "leaf",
       "sortOrder": 8,
-      "unitCount": 40,
+      "unitCount": 26,
       "unitOffset": 1,
       "unitLabel": "daf",
       "nameHebrew": "תענית"
@@ -2021,7 +2021,7 @@
       "name": "Megillah",
       "kind": "leaf",
       "sortOrder": 9,
-      "unitCount": 38,
+      "unitCount": 34,
       "unitOffset": 1,
       "unitLabel": "daf",
       "nameHebrew": "מגילה"
@@ -2032,7 +2032,7 @@
       "name": "Chagigah",
       "kind": "leaf",
       "sortOrder": 10,
-      "unitCount": 23,
+      "unitCount": 22,
       "unitOffset": 1,
       "unitLabel": "daf",
       "nameHebrew": "חגיגה"
@@ -2043,7 +2043,7 @@
       "name": "Moed Katan",
       "kind": "leaf",
       "sortOrder": 11,
-      "unitCount": 24,
+      "unitCount": 19,
       "unitOffset": 1,
       "unitLabel": "daf",
       "nameHebrew": "מועד קטן"
@@ -2054,7 +2054,7 @@
       "name": "Yevamos",
       "kind": "leaf",
       "sortOrder": 0,
-      "unitCount": 143,
+      "unitCount": 85,
       "unitOffset": 1,
       "unitLabel": "daf",
       "nameHebrew": "יבמות"
@@ -2065,7 +2065,7 @@
       "name": "Sotah",
       "kind": "leaf",
       "sortOrder": 1,
-      "unitCount": 73,
+      "unitCount": 47,
       "unitOffset": 1,
       "unitLabel": "daf",
       "nameHebrew": "סוטה"
@@ -2076,7 +2076,7 @@
       "name": "Kesuvos",
       "kind": "leaf",
       "sortOrder": 2,
-      "unitCount": 121,
+      "unitCount": 72,
       "unitOffset": 1,
       "unitLabel": "daf",
       "nameHebrew": "כתובות"
@@ -2087,7 +2087,7 @@
       "name": "Nedarim",
       "kind": "leaf",
       "sortOrder": 3,
-      "unitCount": 94,
+      "unitCount": 40,
       "unitOffset": 1,
       "unitLabel": "daf",
       "nameHebrew": "נדרים"
@@ -2098,7 +2098,7 @@
       "name": "Nazir",
       "kind": "leaf",
       "sortOrder": 4,
-      "unitCount": 55,
+      "unitCount": 47,
       "unitOffset": 1,
       "unitLabel": "daf",
       "nameHebrew": "נזיר"
@@ -2109,7 +2109,7 @@
       "name": "Gittin",
       "kind": "leaf",
       "sortOrder": 5,
-      "unitCount": 75,
+      "unitCount": 54,
       "unitOffset": 1,
       "unitLabel": "daf",
       "nameHebrew": "גיטין"
@@ -2120,7 +2120,7 @@
       "name": "Kidushin",
       "kind": "leaf",
       "sortOrder": 6,
-      "unitCount": 43,
+      "unitCount": 48,
       "unitOffset": 1,
       "unitLabel": "daf",
       "nameHebrew": "קידושין"
@@ -2131,7 +2131,7 @@
       "name": "Bava Kama",
       "kind": "leaf",
       "sortOrder": 0,
-      "unitCount": 85,
+      "unitCount": 44,
       "unitOffset": 1,
       "unitLabel": "daf",
       "nameHebrew": "בבא קמא"
@@ -2142,7 +2142,7 @@
       "name": "Bava Metzia",
       "kind": "leaf",
       "sortOrder": 1,
-      "unitCount": 84,
+      "unitCount": 37,
       "unitOffset": 1,
       "unitLabel": "daf",
       "nameHebrew": "בבא מציעא"
@@ -2153,7 +2153,7 @@
       "name": "Bava Basra",
       "kind": "leaf",
       "sortOrder": 2,
-      "unitCount": 76,
+      "unitCount": 34,
       "unitOffset": 1,
       "unitLabel": "daf",
       "nameHebrew": "בבא בתרא"
@@ -2164,7 +2164,7 @@
       "name": "Sanhedrin",
       "kind": "leaf",
       "sortOrder": 3,
-      "unitCount": 89,
+      "unitCount": 57,
       "unitOffset": 1,
       "unitLabel": "daf",
       "nameHebrew": "סנהדרין"
@@ -2175,7 +2175,7 @@
       "name": "Shevuos",
       "kind": "leaf",
       "sortOrder": 4,
-      "unitCount": 58,
+      "unitCount": 44,
       "unitOffset": 1,
       "unitLabel": "daf",
       "nameHebrew": "שבועות"
@@ -2186,7 +2186,7 @@
       "name": "Avodah Zarah",
       "kind": "leaf",
       "sortOrder": 5,
-      "unitCount": 60,
+      "unitCount": 37,
       "unitOffset": 1,
       "unitLabel": "daf",
       "nameHebrew": "עבודה זרה"
@@ -2197,7 +2197,7 @@
       "name": "Makkos",
       "kind": "leaf",
       "sortOrder": 6,
-      "unitCount": 28,
+      "unitCount": 9,
       "unitOffset": 1,
       "unitLabel": "daf",
       "nameHebrew": "מכות"
@@ -2208,7 +2208,7 @@
       "name": "Horayos",
       "kind": "leaf",
       "sortOrder": 7,
-      "unitCount": 20,
+      "unitCount": 19,
       "unitOffset": 1,
       "unitLabel": "daf",
       "nameHebrew": "הוריות"
@@ -2219,7 +2219,7 @@
       "name": "Niddah",
       "kind": "leaf",
       "sortOrder": 0,
-      "unitCount": 25,
+      "unitCount": 13,
       "unitOffset": 1,
       "unitLabel": "daf",
       "nameHebrew": "נדה"

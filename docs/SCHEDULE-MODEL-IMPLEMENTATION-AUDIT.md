@@ -82,7 +82,7 @@ Still open from these steps: the write doors (`today_screen`, `cycles_screen`) d
 plan id (`F14`), the grid and the tree still write `null`, and the pickers have not adopted the
 package's units (`R18`).
 
-### F2 — The unit maps have no data (High, **closed for the Bavli**)
+### F2 — The unit maps have no data (High, **closed**)
 
 `UnitMap`, the bigger-half rule and `boundaryRemaining` are implemented and tested against a fixture.
 
@@ -90,34 +90,33 @@ package's units (`R18`).
 derives the primary unit the catalog lacks: **76 Bavli and Yerushalmi leaves get two amudim per daf**
 (Berachos 63 dapim → 126 amudim), 178 perakim leaves keep perakim, 14 siman leaves keep simanim.
 
-**The map itself now exists**, for **36 of the 40 Shas masechtos, 306 perakim**, in
-`assets/catalog/perakim.json`. It is not recalled or derived — `tool/extract_perakim.py` reads it out of
-a local Otzaria library (`seforim.db`, whose `alt_toc_structure(key='Chapters')` carries the same
-per-book table of contents Sefaria's export has, and whose line refs are printed references like
-`ברכות, יג., טז`). `chv catalog import` picks the file up from beside the catalog and answers "a perek
-a day" for those sefers; `test/data/perakim_test.dart` pins the shape, the absences, and Berachos' nine
-perakim written out by hand from a printed Gemara.
+**The map now exists for 74 sefers and 579 perakim**, in `assets/catalog/perakim.json`. It is not
+recalled or derived: `tool/extract_perakim.py` reads it out of a local Otzaria library
+(`seforim.db`), whose per-book table of contents is the Sefaria structure and whose lines are
+addressable — `Chapters` for the Bavli (`ברכות, יג., טז`), and for the Yerushalmi a `Vilna` toc with
+the perakim above and each `דף א.` / `דף א:` beneath them. `chv catalog import` picks the file up from
+beside the catalog.
 
-**The refs are `daf + amud`, not daf numbers, and that is the whole subtlety**: 127 of the 306 perakim
+**The refs are `daf + amud`, not daf numbers, and that is the whole subtlety**: 253 of the 579 perakim
 begin on the *second* amud of a daf, and the bundled catalog counts dapim — a daf-space map would move
-a third of the boundaries an amud early and be believed. Storing `17b` keeps the fact, and the CLI
-converts into amud indices where the sefer is amud-indexed (`R18`). The extractor's own first run had
-this wrong (it read the amud marker off the line number field and produced `17a`), which is what the
-hand-written Berachos assertion exists to catch.
+those boundaries an amud early and be believed. The extractor's own first run had exactly that bug (it
+read the amud marker off the line-number field and produced `17a` everywhere); what caught it was
+writing Berachos' nine starts out by hand from a printed Gemara as a test, which is the one assertion
+in `test/data/perakim_test.dart` that does not depend on the extractor agreeing with itself.
 
-**Four are absent, each for a stated reason**, because an absent map is a sefer that cannot be asked
-for "a perek a day" and a guessed one is a wrong answer:
+**Five sefers are absent, each for a stated reason**, because an absent map is a sefer that cannot be
+asked for "a perek a day" and a guessed one is a wrong answer:
 
-* `Shekalim`, `Kinnim`, `Middos` — the library has no Bavli base book for them; the cycle takes
-  Shekalim from Yerushalmi and the other two from Mishnayos, so their pagination is the cycle's, not
-  the Bavli's.
-* `Tamid` — the library's book starts at daf 25 and the catalog starts the sefer at 26 (the shared
+* `Shekalim`, `Kinnim`, `Middos` — no Bavli base book in the library; the cycle takes Shekalim from
+  Yerushalmi and the other two from Mishnayos, so their pagination is the cycle's, not the Bavli's.
+* `Tamid` — the library's book starts at daf 25, the catalog starts the sefer at 26 (the shared
   Kodashim run, `F19`), so its perakim do not land in the catalog's own units.
+* Yerushalmi `Shabbos` — the toc repeats `92a` for its last four perakim, so there is no boundary to
+  read. A map claiming four perakim begin on one amud would be a wrong answer in the shape of a right
+  one, and `UnitMap` requires strictly ascending starts — which is the type doing its job.
 
-Still open: **the Yerushalmi maps.** `F19`'s sibling question — a Vilna-amud Yerushalmi leaf needs the
-same treatment from the same source, and the library does have those books (`תלמוד ירושלמי ...`), but
-their perakim are Mishnaic chapters over Vilna amudim, which is the bigger-half rule `R18` describes
-and has not been exercised on real data yet. That is the next piece, not a missing decision.
+**The Yerushalmi half paid for itself before it shipped** (`F25`, below): reading its daf counts out of
+the same source showed that every one of the 39 was wrong in the bundled catalog.
 
 ### F3 — A review resolved its amount before asking whether it ran (Medium, fixed)
 
@@ -571,6 +570,35 @@ from the day *before* the one being asked about** (`R9`): counting today's own m
 ask under the user's finger, the first tick cutting six to five. The clamp applies to a non-wrapping
 scope only — a wrapping scope is endless on purpose, and clamping it would silently shorten every
 Daf Yomi pass.
+
+### F25 — Every Yerushalmi daf count in the catalog was wrong (High, **fixed**)
+
+The bundled catalog's 39 Yerushalmi leaves disagreed with the Vilna edition on **all 39**
+masechtos, and not by a daf: Shabbos claimed 141 where the edition has 92, Nedarim 94 against 40,
+Yoma 51 against 42, Yevamos 143 against 85. The catalog's own `source` line says it was "ported from
+legacy `TasksSetup.java`", and these numbers came across with the rest.
+
+Nothing caught it because nothing had ever compared them to anything. The Bavli had `F19`'s published
+cycle to check against; the Yerushalmi had no such table, and a daf count is the kind of number that
+looks like data rather than a claim.
+
+**Two independent sources, and they agree.** The Vilna toc in a local Otzaria library gives the last
+labelled daf of each book; kosher_dart's Yerushalmi cycle gives the same 39 lengths, position for
+position. The catalog agreed with neither, which is what made this a fix rather than a preference. All
+39 are corrected (`catalogVersion` 2) and pinned in `test/data/yerushalmi_catalog_test.dart`, whose
+table carries both sources' names and the one place they differ. Both checks are one command each:
+`python3 tool/extract_perakim.py --yerushalmi-counts` and
+`dart run tool/yerushalmi_cycle_lengths.dart` (which prints the lengths and says plainly that its
+*names* are out of step with them). The difference:
+
+**Berachos is 68 in the edition and 69 in the cycle.** The toc's last labelled daf is 68a; the cycle
+counts 69 days for that masechta. The sefer's extent follows the edition, and there is no built-in
+Yerushalmi plan yet, so nothing is off by one today — but a plan built from the cycle would need a
+sefer authored with 69, and the test says so where the number is.
+
+What this does *not* do is re-interpret marks: no unit index changed meaning, because a count only
+grows or shrinks the **end** of a sefer. A profile that had marks past a corrected count — Shabbos 93
+to 141, which no edition has — would now hold marks outside the sefer, and there are no such profiles.
 
 ## Verification
 

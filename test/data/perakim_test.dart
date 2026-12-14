@@ -6,7 +6,8 @@ import 'package:chovos_hayom/domain/entities/catalog_node.dart';
 import 'package:chovos_hayom/domain/entities/enums.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-/// `assets/catalog/perakim.json` — where each perek begins, in printed references.
+/// `assets/catalog/perakim.json` — where each perek begins, in printed references, for
+/// both Talmuds.
 ///
 /// `R25` lets a rule ask for "the rest of the perek", which needs one number per perek,
 /// and those numbers are editorial (`L9`): an even split would put the wrong perek on
@@ -15,7 +16,7 @@ import 'package:flutter_test/flutter_test.dart';
 /// sefers that are deliberately absent, and one masechta written out in full so a
 /// regenerated file cannot quietly drift.
 ///
-/// **The refs are `daf + amud` (`17b`), not daf numbers.** 127 of the 306 perakim
+/// **The refs are `daf + amud` (`17b`), not daf numbers.** 253 of the 579 perakim
 /// begin on the *second* amud of a daf, and the bundled catalog counts dapim — so a
 /// daf-space map would move those boundaries an amud early. The amud is the fact; the
 /// daf count is the catalog's own simplification.
@@ -28,8 +29,8 @@ void main() {
           as Map<String, Object?>;
   final sefers = (raw['sefers'] as Map).cast<String, Object?>();
 
-  /// The leaves under `shas`, by id.
-  Map<String, CatalogNode> shasLeaves() {
+  /// Every leaf the maps may speak about, by id: both Talmuds.
+  Map<String, CatalogNode> talmudLeaves() {
     final out = <String, CatalogNode>{};
     void walk(String id) {
       for (final child in catalog.childrenOf(id)) {
@@ -42,11 +43,12 @@ void main() {
     }
 
     walk('shas');
+    walk('yerushalmi');
     return out;
   }
 
   test('every map is for a daf leaf of the bundled catalog, and no other', () {
-    final leaves = shasLeaves();
+    final leaves = talmudLeaves();
     expect(sefers.keys, everyElement(isIn(leaves.keys)));
     expect(
       {for (final id in sefers.keys) leaves[id]!.unitLabel},
@@ -57,22 +59,32 @@ void main() {
     );
   });
 
-  test('the four sefers without a map are the four that cannot have one', () {
+  test('the five sefers without a map are the five that cannot have one', () {
     // Named rather than counted, because "36 of 40" would hide the reason: three are
     // not Bavli in the library at all (the cycle takes Shekalim from Yerushalmi and
     // Kinnim/Middos from Mishnayos), and Tamid's printed run in the library starts at
     // daf 25 while the catalog starts it at 26, so its perakim do not land in the
     // catalog's own units. Absent is the honest answer; a guessed map is not.
-    final missing = shasLeaves().keys
+    final missing = talmudLeaves().keys
         .where((id) => !sefers.containsKey(id))
         .toSet();
-    expect(missing, {'shekalimShas', 'kinnimShas', 'tamidShas', 'middosShas'});
+    // Yerushalmi Shabbos joins them for a different reason: the library's Vilna toc
+    // repeats `92a` for its last four perakim, so there is no boundary to read — and a
+    // map that claimed four perakim begin on one amud would be a wrong answer in the
+    // shape of a right one.
+    expect(missing, {
+      'shekalimShas',
+      'kinnimShas',
+      'tamidShas',
+      'middosShas',
+      'shabbosYerushalmi',
+    });
   });
 
   test(
     'every perek starts inside its sefer, in order, and the first is the first daf',
     () {
-      final leaves = shasLeaves();
+      final leaves = talmudLeaves();
       for (final entry in sefers.entries) {
         final leaf = leaves[entry.key]!;
         final refs = (entry.value as List<Object?>).cast<String>();
@@ -123,14 +135,31 @@ void main() {
     ]);
   });
 
-  test('306 perakim, 127 of them on a second amud', () {
+  test('Berachos Yerushalmi is the nine perakim the Vilna edition has', () {
+    // The Yerushalmi is amud-indexed (`R18`): the Vilna edition starts each perek on an
+    // amud boundary, and the library's toc lists each `דף`/amud under the perek it falls
+    // in — so these are read, not rounded from an even split.
+    expect(sefers['berachosYerushalmi'], [
+      '1a',
+      '12a',
+      '21b',
+      '29a',
+      '36b',
+      '41a',
+      '51a',
+      '56b',
+      '62a',
+    ]);
+  });
+
+  test('579 perakim, 253 of them on a second amud', () {
     // A fingerprint, not a fact about the world: it is here so a regenerated file that
     // loses an amud marker (the extractor's one subtlety) fails loudly rather than
     // making boundaries quietly earlier.
     final all = [
       for (final v in sefers.values) ...(v as List<Object?>).cast<String>(),
     ];
-    expect(all.length, 306);
-    expect(all.where((ref) => ref.endsWith('b')).length, 127);
+    expect(all.length, 579);
+    expect(all.where((ref) => ref.endsWith('b')).length, 253);
   });
 }

@@ -218,7 +218,9 @@ void main() {
   {"id": "berachosShas", "parentId": "zeraimShas", "name": "Berachos", "kind": "leaf",
    "unitCount": 63, "unitOffset": 2, "unitLabel": "daf"},
   {"id": "berachos", "parentId": "zeraim", "name": "Berachos", "kind": "leaf",
-   "unitCount": 9, "unitOffset": 1, "unitLabel": "perek"}
+   "unitCount": 9, "unitOffset": 1, "unitLabel": "perek"},
+  {"id": "berachosYerushalmi", "parentId": "yerushalmi", "name": "Berachos", "kind": "leaf",
+   "unitCount": 68, "unitOffset": 1, "unitLabel": "daf"}
 ]}
 ''');
   eq('a catalog is imported', run('catalog import ${catalog.path}'), 0);
@@ -243,7 +245,9 @@ void main() {
   // a perek can begin on the second amud of a daf and the catalog counts dapim. Imported here for
   // the same Berachos leaf, with the nine starts a Gemara has.
   File('${dir.path}/perakim.json').writeAsStringSync('''
-{"sefers": {"berachosShas": ["2a", "13a", "17b", "26a", "30b", "35a", "45a", "51b", "54a"]}}
+{"sefers": {
+  "berachosShas": ["2a", "13a", "17b", "26a", "30b", "35a", "45a", "51b", "54a"],
+  "berachosYerushalmi": ["1a", "12a", "21b"]}}
 ''');
   final fresh = '${dir.path}${Platform.pathSeparator}second.json';
   final cli2 = Cli(
@@ -258,7 +262,7 @@ void main() {
     return cli2.run(Opts.parse(['catalog', 'import', catalog.path])) == 0;
   });
   check('and counts the sefers that know their perakim', () {
-    return said().contains('1 sefers know their perakim');
+    return said().contains('2 sefers know their perakim');
   });
   check('the map lands in amudim, perek by perek', () {
     final doc = DocumentCodec.decode(File(fresh).readAsStringSync());
@@ -273,6 +277,16 @@ void main() {
     final doc = DocumentCodec.decode(File(fresh).readAsStringSync());
     return doc.seferIndex['berachosShas']!.boundaryRemaining('perek', 24);
   }(), 8);
+  // A Yerushalmi leaf arrives the same way — dapim to amudim, and the map's refs
+  // (`1a`, `12a`, `21b`) converted against an offset of 1 rather than 2.
+  eq('a Yerushalmi sefer knows its perakim too', () {
+    final doc = DocumentCodec.decode(File(fresh).readAsStringSync());
+    return doc.seferIndex['berachosYerushalmi']!.grouping!.count;
+  }(), 3);
+  eq('and counts them from its own first daf, amud 1', () {
+    final doc = DocumentCodec.decode(File(fresh).readAsStringSync());
+    return doc.seferIndex['berachosYerushalmi']!.boundaryRemaining('perek', 1);
+  }(), 22);
 
   // ------------------------------------------------------------------ errors
   eq('an unknown command exits 2', run('frobnicate'), 2);

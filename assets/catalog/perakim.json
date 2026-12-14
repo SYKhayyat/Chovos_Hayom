@@ -1,6 +1,6 @@
 {
- "source": "Otzaria seforim.db, alt_toc_structure key=Chapters (Sefaria-derived). Each entry is the printed reference the perek starts at, as read from the book's own toc, not recalled.",
- "unit": "printed daf and amud: '17b' is daf 17, second amud. Not a catalog unit index — the catalog counts dapim, and a perek that begins mid-daf has no daf of its own (see F12).",
+ "source": "Otzaria seforim.db: alt_toc_structure key=Chapters for the Bavli, key=Vilna for the Yerushalmi. Each entry is the printed reference the perek starts at, read from the book's own toc, not recalled.",
+ "unit": "printed daf and amud: '17b' is daf 17, second amud. Not a catalog unit index — the catalog counts dapim, and a perek that begins mid-daf has no daf of its own (F12).",
  "sefers": {
   "berachosShas": [
    "2a",
@@ -379,6 +379,355 @@
    "57b",
    "59b",
    "64b"
+  ],
+  "berachosYerushalmi": [
+   "1a",
+   "12a",
+   "21b",
+   "29a",
+   "36b",
+   "41a",
+   "51a",
+   "56b",
+   "62a"
+  ],
+  "peahYerushalmi": [
+   "1a",
+   "10b",
+   "14a",
+   "20a",
+   "24b",
+   "28a",
+   "31b",
+   "35a"
+  ],
+  "demaiYerushalmi": [
+   "1a",
+   "7a",
+   "11b",
+   "16b",
+   "19b",
+   "25a",
+   "29b"
+  ],
+  "kilayimYerushalmi": [
+   "1a",
+   "6a",
+   "13a",
+   "18b",
+   "23b",
+   "28a",
+   "31b",
+   "35b",
+   "39b"
+  ],
+  "shviisYerushalmi": [
+   "1a",
+   "3a",
+   "6b",
+   "9b",
+   "13a",
+   "15b",
+   "18b",
+   "21b",
+   "24b",
+   "27b"
+  ],
+  "terumosYerushalmi": [
+   "1a",
+   "8b",
+   "14b",
+   "18a",
+   "25a",
+   "31a",
+   "34b",
+   "38b",
+   "47b",
+   "50b",
+   "54b"
+  ],
+  "maasrosYerushalmi": [
+   "1a",
+   "7a",
+   "12b",
+   "18b",
+   "21a"
+  ],
+  "maaserSheniYerushalmi": [
+   "1a",
+   "8a",
+   "14a",
+   "20b",
+   "28a"
+  ],
+  "challahYerushalmi": [
+   "1a",
+   "10a",
+   "14b",
+   "22b"
+  ],
+  "orlahYerushalmi": [
+   "1a",
+   "8b",
+   "16b"
+  ],
+  "bikkurimYerushalmi": [
+   "1a",
+   "6b",
+   "10b"
+  ],
+  "eruvinYerushalmi": [
+   "1a",
+   "13b",
+   "18a",
+   "26b",
+   "30b",
+   "38a",
+   "45a",
+   "50b",
+   "56a",
+   "58b"
+  ],
+  "pesachimYerushalmi": [
+   "1a",
+   "10b",
+   "19b",
+   "25a",
+   "30b",
+   "39a",
+   "46a",
+   "57b",
+   "63b",
+   "68a"
+  ],
+  "yomaYerushalmi": [
+   "1a",
+   "8a",
+   "13b",
+   "20a",
+   "24b",
+   "32a",
+   "36b",
+   "38b"
+  ],
+  "shekalimYerushalmi": [
+   "1a",
+   "7b",
+   "11b",
+   "15a",
+   "21a",
+   "24a",
+   "28b",
+   "31b"
+  ],
+  "sukkahYerushalmi": [
+   "1a",
+   "8a",
+   "12a",
+   "17b",
+   "22a"
+  ],
+  "roshHashanaYerushalmi": [
+   "1a",
+   "10b",
+   "14b",
+   "18a"
+  ],
+  "beitzaYerushalmi": [
+   "1a",
+   "9b",
+   "13a",
+   "16a",
+   "19a"
+  ],
+  "taanisYerushalmi": [
+   "1a",
+   "7b",
+   "13b",
+   "17b"
+  ],
+  "megillahYerushalmi": [
+   "1a",
+   "18a",
+   "22b",
+   "27b"
+  ],
+  "chagigahYerushalmi": [
+   "1a",
+   "8a",
+   "15a"
+  ],
+  "moedKatanYerushalmi": [
+   "1a",
+   "7b",
+   "10a"
+  ],
+  "yevamosYerushalmi": [
+   "1a",
+   "9b",
+   "15b",
+   "22a",
+   "30a",
+   "34b",
+   "38b",
+   "43a",
+   "51a",
+   "53a",
+   "60a",
+   "65b",
+   "69b",
+   "75b",
+   "77a",
+   "81b"
+  ],
+  "sotahYerushalmi": [
+   "1a",
+   "8b",
+   "13b",
+   "18b",
+   "20b",
+   "26a",
+   "29a",
+   "34a",
+   "39b"
+  ],
+  "kesuvosYerushalmi": [
+   "1a",
+   "9a",
+   "15b",
+   "23a",
+   "31b",
+   "38b",
+   "43a",
+   "47b",
+   "51a",
+   "58a",
+   "61a",
+   "64b",
+   "67b"
+  ],
+  "nedarimYerushalmi": [
+   "1a",
+   "5a",
+   "7b",
+   "13a",
+   "17a",
+   "19b",
+   "24a",
+   "26a",
+   "28b",
+   "31b",
+   "35b"
+  ],
+  "nazirYerushalmi": [
+   "1a",
+   "5a",
+   "11a",
+   "16a",
+   "20a",
+   "24a",
+   "32b",
+   "38b",
+   "42a"
+  ],
+  "gittinYerushalmi": [
+   "1a",
+   "9a",
+   "14b",
+   "19b",
+   "26a",
+   "34a",
+   "38b",
+   "44a",
+   "49b"
+  ],
+  "kidushinYerushalmi": [
+   "1a",
+   "23a",
+   "31a",
+   "41b"
+  ],
+  "bavaKamaYerushalmi": [
+   "1a",
+   "7a",
+   "11b",
+   "17b",
+   "23a",
+   "26b",
+   "30a",
+   "34a",
+   "37b",
+   "42a"
+  ],
+  "bavaMetziaYerushalmi": [
+   "1a",
+   "6a",
+   "10a",
+   "13b",
+   "18b",
+   "25a",
+   "27b",
+   "29b",
+   "32a",
+   "35b"
+  ],
+  "bavaBasraYerushalmi": [
+   "1a",
+   "3b",
+   "7b",
+   "13a",
+   "15b",
+   "18a",
+   "20a",
+   "21b",
+   "26b",
+   "30b"
+  ],
+  "sanhedrinYerushalmi": [
+   "1a",
+   "9b",
+   "13b",
+   "20b",
+   "24a",
+   "27a",
+   "30a",
+   "41b",
+   "44b",
+   "49a",
+   "54b"
+  ],
+  "shevuosYerushalmi": [
+   "1a",
+   "8b",
+   "11b",
+   "19a",
+   "23a",
+   "27b",
+   "33b",
+   "39b"
+  ],
+  "avodahZarahYerushalmi": [
+   "1a",
+   "8b",
+   "18a",
+   "25a",
+   "31a"
+  ],
+  "makkosYerushalmi": [
+   "1a",
+   "5a",
+   "8a"
+  ],
+  "horayosYerushalmi": [
+   "1a",
+   "8a",
+   "11b"
+  ],
+  "niddahYerushalmi": [
+   "1a",
+   "6a",
+   "9a",
+   "12b"
   ]
  }
 }

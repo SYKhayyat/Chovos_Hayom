@@ -410,8 +410,8 @@ visible evidence either way.
 `{"boundary": "perek"}` — *the rest of the current perek, as far as the next boundary*. Its size varies
 by position, which is exactly what "a perek a day" means and what a fixed count cannot say. The
 boundary is read from the sefer's map (`R18`), so it is exact wherever the map is — and that map is
-data, shipped as `assets/catalog/perakim.json` for the 36 Shas masechtos a local Otzaria library can
-answer for (`tool/extract_perakim.py`; `F2`); and because the
+data, shipped as `assets/catalog/perakim.json` for 74 sefers across both Talmuds (579 perakim), read
+out of a local Otzaria library by `tool/extract_perakim.py` (`F2`); and because the
 rate's denominator counts **unit-days**, a variable-size ask does not distort it (`plan_rate.dart`
 already counts this way).
 *Why:* where the amud is primary (Bavli, Yerushalmi) a perek is not a fixed number of units, and
