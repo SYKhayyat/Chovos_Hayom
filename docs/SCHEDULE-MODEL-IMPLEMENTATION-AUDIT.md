@@ -256,6 +256,39 @@ Flutter layout engine on the same widget code but at a desktop viewport, not the
 failed**. The red line was a toolchain-path bug in this environment, reported honestly but
 not diagnosed for far too long.
 
+## Step 4's second half, as a work order
+
+The rows exist (`item_when.dart`), an item can hold them, and `DayAmount.forItem`
+reads them. What is left is the change that **changes answers**, and it is
+mechanical if it is done in this order. Measured before starting, so nothing here
+is a guess:
+
+1. **Readers, all twelve.** `DayAmount.of` is called at
+   `calendar_screen.dart:378,701`, `day_sheet.dart:203,239,520,678`,
+   `spillover.dart:116`, `recompute.dart:160,233,286`, `plan_rate.dart:378`,
+   `day_ledger.dart:160`. Each needs an *item* to ask, and each site already knows
+   which item it is walking — that is the whole point of the ledger, and why this
+   step waited until `forItem` existed.
+2. **Write path.** `plan_edit.dart:29,42,58,68,99,109` edits `dateAmounts`
+   directly; `recompute.dart:155,307` spreads `weekdayAmounts`/`dateAmounts`;
+   `day_sheet.dart:109,248,434,474` copies `dateAmounts` to edit one day. A
+   one-day edit becomes "append an `add` row covering one day" (`R17`) — one row,
+   never a rewrite, and that is what makes the undo free.
+3. **Delete** `PlanOverride` (`learning_plan.dart:73`) and the three amount maps,
+   after the two steps above have no readers left.
+4. **Legacy import, at the parse boundary only.** Old backups carry
+   `weekdayAmounts`/`dateAmounts`/`dayTypeAmounts`. Read them in `fromJson` and
+   turn them into rows on every item, then never write them again. Behaviour for
+   an old file is preserved; the format stops growing a field it cannot explain.
+5. **Test triage, not translation.** ~17 files and ~190 references. Split them
+   first: assertions about *what the plan asks on a day* get moved to `forItem`;
+   assertions about *which map was written* get deleted. `day_amount_test.dart`
+   (31 references) is almost entirely the first kind; `plans_advanced_screen_test`
+   (21) is largely the second.
+
+Starting it before that triage is how a refactor of this size turns into two
+half-migrated readers that disagree — the defect this whole model exists to kill.
+
 ## What I did not do, and why
 
 - **The rest of the app** (steps 2–9): step 1 is in (`F1`), the doors are `F14`, and the tick widget,
