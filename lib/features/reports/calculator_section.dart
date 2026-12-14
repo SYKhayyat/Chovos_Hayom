@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../application/goals.dart';
+import '../../application/targets.dart';
 import '../../application/providers.dart';
 import '../../application/settings.dart';
 import '../../application/stats.dart';
@@ -11,6 +11,7 @@ import '../../core/parse.dart';
 import '../../core/breakpoints.dart';
 import '../../domain/entities/progress_node.dart';
 import '../../domain/usecases/calculator_draft.dart';
+import '../../domain/usecases/pacing_solver.dart';
 import '../../domain/usecases/predictor.dart';
 import '../../l10n/generated/app_localizations.dart';
 import '../common/guarded.dart';
@@ -25,11 +26,12 @@ enum _CalcMode { rate, cycle, target }
 ///             and which cycle-day is today).
 ///  * Target — to finish by a date, what flat daily rate do I need?
 ///
-/// The third mode is a goal in every respect except that it could not be kept:
-/// it names a node, a target date and the pace that reaches it, which is exactly
-/// what `goalStatusProvider` evaluates, and the answer used to evaporate the
-/// moment you navigated away. **Save it** is the whole of what was missing, and
-/// it only became possible to offer once Goals stopped being a different route.
+/// The third mode is a target in every respect except that it could not be kept:
+/// it names a sefer, a target date and the pace that reaches it, which is exactly
+/// what `PlanTargets` checks — and the answer used to evaporate the moment you
+/// navigated away, because there was nowhere to put it. **Keep it** writes the
+/// date into the plan that carries the sefer (or the plan the date implies), which
+/// is one write and the same one a sefer's own flag makes.
 class CalculatorSection extends ConsumerStatefulWidget {
   const CalculatorSection({super.key});
 
@@ -165,7 +167,7 @@ class _CalculatorSectionState extends ConsumerState<CalculatorSection>
         _Result(text: _compute(l10n, selected, mode, now)),
         if (_mode == _CalcMode.target) ...[
           const SizedBox(height: 12),
-          _SaveAsGoal(node: selected, target: _target),
+          _KeepAsTarget(node: selected, target: _target),
         ],
       ],
     );
@@ -319,26 +321,25 @@ class _CalculatorSectionState extends ConsumerState<CalculatorSection>
             l10n.calculatorCycleLength(amounts.length);
 
       case _CalcMode.target:
-        // **Deliberately still [Predictor]'s arithmetic, and it is the goal line
-        // that keeps it here.** *Save as goal* sits one button below this answer
-        // and the goal line then reports the same quantity; a test asserts the two
-        // are the same number rather than two spellings of it. The goal is its own
-        // object (`R22`'s neighbour), so moving this answer onto the model means
-        // moving the goal line in the same breath — which is that step's work, not
-        // this one's. Reporting a whole-unit rate here while the goal said a
-        // fractional one would be exactly the disagreement the test exists for.
-        final rate = Predictor.requiredPerDay(
+        // **The model's arithmetic, because one button below it is the model's
+        // write.** This used to be [Predictor.requiredPerDay] — a fractional rate
+        // — with a comment saying that the goal line reported the same quantity
+        // and that moving this answer onto the model was the step which moved
+        // goals. `R22` is that step: the number here and the number the target
+        // then reports are `PacingSolver`'s, computed the same way and rendered
+        // by the same function, so pressing *Keep as a finish date* cannot change
+        // the answer under your hand.
+        //
+        // A whole unit, not a fraction, because a plan asks for whole units:
+        // `ceil(155 / 92) = 2`, and "1.69 a day" was a rate no screen could ever
+        // ask for — following it exactly still finishes late.
+        final perDay = PacingSolver.perDayFlat(
           remaining: remaining,
-          from: today,
-          target: Day.of(_target),
+          days: Day.of(_target).difference(today) + 1,
         );
-        if (rate == double.infinity) return l10n.calculatorPickFutureDate;
-        // The same rendering the goal line uses — which matters here more than
-        // anywhere, because *Save as goal* is right underneath: the number this
-        // sentence shows and the number that goal then reports are the same
-        // arithmetic, and were two spellings of it.
+        if (perDay <= 0) return l10n.calculatorPickFutureDate;
         return l10n.calculatorRequiredRate(
-          requiredPerDayText(rate),
+          measuredPerDayText(perDay.toDouble()),
           DateDisplay.format(_target, mode),
         );
     }
@@ -358,14 +359,14 @@ class _CalculatorSectionState extends ConsumerState<CalculatorSection>
   }
 }
 
-/// Keeps what the "By date" mode just worked out, as a goal on the node it was
-/// worked out for.
+/// Keeps what the "By date" mode just worked out, as a finish date on the plan
+/// that carries the sefer — or on a plan the date implies, if none does.
 ///
-/// Disabled rather than hidden when a goal for this node already exists: the
-/// button is the answer to "can I keep this", and a control that vanishes when
-/// the answer is *you already did* is a control that reads as broken.
-class _SaveAsGoal extends ConsumerWidget {
-  const _SaveAsGoal({required this.node, required this.target});
+/// Disabled rather than hidden when this exact date is already the answer: the
+/// button is the answer to "can I keep this", and a control that vanishes when the
+/// answer is *you already did* is a control that reads as broken.
+class _KeepAsTarget extends ConsumerWidget {
+  const _KeepAsTarget({required this.node, required this.target});
 
   final ProgressNode node;
   final DateTime target;
@@ -373,13 +374,14 @@ class _SaveAsGoal extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
-    final existing = ref.watch(goalsProvider)[node.id];
-    final already = existing != null && Day.of(existing) == Day.of(target);
+    final existing = ref.watch(nodeTargetProvider(node.id));
+    final already =
+        existing != null && existing.check.finishBy == Day.of(target);
     return Align(
       child: FilledButton.icon(
         icon: const Icon(Icons.flag_outlined, size: 18),
         label: Text(
-          already ? l10n.calculatorGoalSaved : l10n.calculatorSaveGoal,
+          already ? l10n.calculatorTargetSaved : l10n.calculatorSaveTarget,
         ),
         onPressed: already ? null : () => _save(context, ref),
       ),
@@ -387,14 +389,13 @@ class _SaveAsGoal extends ConsumerWidget {
   }
 
   Future<void> _save(BuildContext context, WidgetRef ref) async {
-    final goals = ref.read(goalsProvider.notifier);
     final guard = WriteGuard.of(context, ref);
     final l10n = AppLocalizations.of(context);
     final name = nodeName(l10n, node.node);
     await guard.run(
-      () => goals.setGoal(node.id, target),
-      what: l10n.whatSettingGoal(name),
-      success: l10n.calculatorGoalSetFor(name),
+      () => setTargetForNode(ref, node.id, Day.of(target)),
+      what: l10n.whatSettingTarget(name),
+      success: l10n.calculatorTargetSetFor(name),
     );
   }
 }

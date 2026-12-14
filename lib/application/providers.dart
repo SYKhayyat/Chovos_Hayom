@@ -171,44 +171,54 @@ final mergedCatalogProvider = Provider<AsyncValue<Catalog>>((ref) {
   return base.when(
     loading: () => const AsyncValue.loading(),
     error: AsyncValue.error,
-    data: (c) => custom.whenData((nodes) {
-      // The per-profile override layer: a custom row whose id matches a built-in
-      // node *replaces* that node's fields; a new id *adds* a node; `hidden`
-      // removes a node (and its subtree). This makes every node editable and
-      // deletable without ever mutating the bundled catalog.
-      final byId = {for (final n in c.all) n.id: n};
-      for (final n in nodes) {
-        byId[n.id] = n;
-      }
-      final hiddenIds = {
-        for (final entry in byId.entries)
-          if (entry.value.hidden) entry.key,
-      };
-      if (hiddenIds.isEmpty) return Catalog(byId.values.toList());
-
-      // Cascade: hiding a node hides its whole subtree.
-      final childIds = <String?, List<String>>{};
-      for (final n in byId.values) {
-        (childIds[n.parentId] ??= []).add(n.id);
-      }
-      final removed = <String>{};
-      void removeSubtree(String id) {
-        if (!removed.add(id)) return;
-        for (final child in childIds[id] ?? const <String>[]) {
-          removeSubtree(child);
-        }
-      }
-
-      for (final h in hiddenIds) {
-        removeSubtree(h);
-      }
-      return Catalog([
-        for (final n in byId.values)
-          if (!removed.contains(n.id)) n,
-      ]);
-    }),
+    data: (c) => custom.whenData((nodes) => mergeCatalog(c, nodes)),
   );
 });
+
+/// The merge itself, **callable outside the provider graph**.
+///
+/// Extracted so a caller that has the two values as futures — the backup import,
+/// which must plan for a sefer *after* the file's own custom nodes have landed —
+/// gets the same tree the rest of the app is looking at. A second copy of this
+/// rule (add, override, hide, cascade) would be a second answer to "what is in
+/// the catalog", and the two would drift the first time hiding grew a rule.
+///
+/// The per-profile override layer: a custom row whose id matches a built-in node
+/// *replaces* that node's fields; a new id *adds* a node; `hidden` removes a node
+/// (and its subtree). This makes every node editable and deletable without ever
+/// mutating the bundled catalog.
+Catalog mergeCatalog(Catalog base, List<CatalogNode> custom) {
+  final byId = {for (final n in base.all) n.id: n};
+  for (final n in custom) {
+    byId[n.id] = n;
+  }
+  final hiddenIds = {
+    for (final entry in byId.entries)
+      if (entry.value.hidden) entry.key,
+  };
+  if (hiddenIds.isEmpty) return Catalog(byId.values.toList());
+
+  // Cascade: hiding a node hides its whole subtree.
+  final childIds = <String?, List<String>>{};
+  for (final n in byId.values) {
+    (childIds[n.parentId] ??= []).add(n.id);
+  }
+  final removed = <String>{};
+  void removeSubtree(String id) {
+    if (!removed.add(id)) return;
+    for (final child in childIds[id] ?? const <String>[]) {
+      removeSubtree(child);
+    }
+  }
+
+  for (final h in hiddenIds) {
+    removeSubtree(h);
+  }
+  return Catalog([
+    for (final n in byId.values)
+      if (!removed.contains(n.id)) n,
+  ]);
+}
 
 /// Look up a single node (base or custom) by id.
 ///

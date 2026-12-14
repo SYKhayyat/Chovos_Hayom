@@ -159,7 +159,7 @@ void main() {
       await tester.pumpWidget(stats());
       await tester.pumpAndSettle();
 
-      for (final tab in ['Calculator', 'Goals', 'Siyumim', 'Mefarshim']) {
+      for (final tab in ['Calculator', 'Targets', 'Siyumim', 'Mefarshim']) {
         await tester.scrollUntilVisible(
           find.widgetWithText(Tab, tab),
           60,

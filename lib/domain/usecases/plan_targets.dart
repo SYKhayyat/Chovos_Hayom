@@ -172,7 +172,34 @@ class PlanTargets {
       asOf,
       layers: layers,
     );
-    final index = position.itemIndex;
+    return forItem(
+      plan,
+      catalog,
+      fold,
+      asOf,
+      position.itemIndex,
+      layers: layers,
+      dayTypes: dayTypes,
+      recentDays: recentDays,
+    );
+  }
+
+  /// The target on one **named step**, whoever is currently working it.
+  ///
+  /// [current] answers "the step in hand" because that is what a plan screen shows;
+  /// a sefer's own grid asks a different question — *this sefer's* date — and the
+  /// step it names is whichever of the plan's steps covers it. Both go through this
+  /// one body so the two readings cannot drift into two kinds of arithmetic.
+  static TargetCheck? forItem(
+    LearningPlan plan,
+    Catalog catalog,
+    LogFold fold,
+    Day asOf,
+    int index, {
+    LayerRoles? layers,
+    DayTypesOf dayTypes = noDayTypes,
+    int recentDays = PlanRate.recentWindow,
+  }) {
     if (index < 0 || index >= plan.items.length) return null;
     final item = plan.items[index];
     final finishBy = item.finishBy;

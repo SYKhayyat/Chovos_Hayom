@@ -77,7 +77,7 @@ enum ImportMode {
 }
 
 /// Parsed backup payload. Newer fields ([customLayers], [layerConfigs],
-/// [settings], [goals]) are absent in older backups and default to empty.
+/// [settings]) are absent in older backups and default to empty.
 class BackupData {
   const BackupData({
     required this.version,
@@ -113,15 +113,18 @@ class BackupData {
   final List<LayerConfigEntry> layerConfigs;
   final Map<String, dynamic> settings;
 
-  /// Target finish dates by node id. Lives outside the repository (in
-  /// preferences), so the caller applies it — but it is a backup field in its
-  /// own right, not a preference, because goals are profile data.
+  /// Target finish dates by node id, **as a file older than v8 carried them**.
+  ///
+  /// A target is a plan's `finishBy` now (`R22`) and plans travel in [settings],
+  /// so nothing writes this any more. It is still read: the import turns each
+  /// entry into a plan step rather than dropping the date, which is the doctrine
+  /// every other key here follows — an old file opens whole, or it says why.
   final Map<String, DateTime> goals;
 }
 
 /// Serialises and restores everything a profile owns: the event log (the source
 /// of truth) plus all customization — custom sefarim, custom mefarshim, layer
-/// settings, goals, and app preferences. A backup fully round-trips the app.
+/// settings, and app preferences. A backup fully round-trips the app.
 class BackupService {
   const BackupService(this._repo);
 
@@ -141,7 +144,7 @@ class BackupService {
   /// That is the reason the field is nullable rather than required — a required
   /// one would make v6 backups unreadable for the sake of a distinction they
   /// genuinely do carry.
-  static const currentVersion = 7;
+  static const currentVersion = 8;
 
   /// Build a portable JSON string for [profileId].
   ///
@@ -153,14 +156,12 @@ class BackupService {
   /// only discover is incomplete when you restore it is the worst kind, and the
   /// fix that holds is having nowhere to pass the wrong thing in.
   ///
-  /// [settings] and [goals] stay parameters because they genuinely do not live
-  /// in the repository — they are preferences, owned by two controllers — and a
-  /// service that reached into Riverpod to fetch them would be a worse coupling
-  /// than an argument.
+  /// [settings] stays a parameter because it genuinely does not live in the
+  /// repository — it is a preference, owned by a controller — and a service that
+  /// reached into Riverpod to fetch it would be a worse coupling than an argument.
   Future<String> export(
     String profileId, {
     Map<String, dynamic> settings = const {},
-    Map<String, DateTime> goals = const {},
   }) async {
     final events = await _repo.getEvents(profileId);
     final made = await ProfileCustomisations.of(_repo, profileId);
@@ -172,7 +173,6 @@ class BackupService {
       'customLayers': made.layers.map((l) => l.toJson()).toList(),
       'layerConfigs': made.configs.map((r) => r.toJson()).toList(),
       'settings': settings,
-      'goals': goals.map((k, v) => MapEntry(k, v.toIso8601String())),
     });
   }
 

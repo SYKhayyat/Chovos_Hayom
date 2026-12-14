@@ -446,15 +446,21 @@ void main() {
     });
   });
 
-  test('goals round-trip through a backup', () async {
+  test('a v7 goal map is still read, and a v8 file no longer writes one', () async {
+    // `R22`: a target date is a plan's `finishBy` now, and plans travel in
+    // `settings`. The old key is read for one release so a file exported before
+    // the change still opens whole — but nothing writes it, so a file exported
+    // today has no `goals` to find.
     final source = memoryRepository();
-    final json = await BackupService(
-      source,
-    ).export('a', goals: {'shas': DateTime(2030, 6, 1)});
-    final target = memoryRepository();
+    final json = await BackupService(source).export('a');
+    expect(json.contains('"goals"'), isFalse);
+
+    final legacy =
+        '{"version":7,"events":[],"settings":{},'
+        '"goals":{"shas":"2030-06-01T00:00:00.000"}}';
     final data = await BackupService(
-      target,
-    ).importInto('b', BackupService.parse(json));
+      memoryRepository(),
+    ).importInto('b', BackupService.parse(legacy));
     expect(data.goals, {'shas': DateTime(2030, 6, 1)});
   });
 

@@ -1,5 +1,7 @@
-import 'package:chovos_hayom/application/goals.dart';
+import 'package:chovos_hayom/application/plans.dart';
 import 'package:chovos_hayom/application/providers.dart';
+import 'package:chovos_hayom/core/day.dart';
+import 'package:chovos_hayom/domain/usecases/learning_plan.dart';
 import 'package:chovos_hayom/main.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -52,19 +54,33 @@ void main() {
   }
 
   testWidgets(
-    'a mark with a goal set survives the trip back to the dashboard',
+    'a mark on a sefer with a finish date survives the trip back to the dashboard',
     (tester) async {
       await pumpApp(tester);
       await tester.pumpAndSettle();
 
-      // A goal makes `goalStatusProvider` live on the grid *and* the goal row —
-      // and its chain to the log is the longest in the app: goal status, pace,
-      // the day index, the log. Without one, the whole chain is never built and
-      // the scenario proves nothing.
+      // A finish date makes `nodeTargetProvider` live on the grid *and* in the
+      // report's Targets list — and its chain to the log is the longest in the
+      // app: the target, the plan, the fold, the day index, the log. Without one,
+      // the whole chain is never built and the scenario proves nothing.
       final scope = tester.element(find.byType(ChovosHayomApp));
       await ProviderScope.containerOf(scope, listen: false)
-          .read(goalsProvider.notifier)
-          .setGoal('shas.moed.shabbos', DateTime(2027, 1, 1));
+          .read(plansConfigProvider.notifier)
+          .save(
+            LearningPlan(
+              id: 'target-shabbos',
+              name: 'Shabbos',
+              unitsPerDay: 2,
+              startDay: Day.of(DateTime(2026, 1, 1)),
+              items: [
+                PlanItem(
+                  id: 'target-shabbos-1',
+                  nodeId: 'shas.moed.shabbos',
+                  finishBy: Day.of(DateTime(2027, 1, 1)),
+                ),
+              ],
+            ),
+          );
       await tester.pumpAndSettle();
 
       await openShabbosGrid(tester);
@@ -75,7 +91,7 @@ void main() {
       expect(
         tester.takeException(),
         isNull,
-        reason: 'the grid re-derives its goal banner while the mark lands',
+        reason: 'the grid re-derives its target banner while the mark lands',
       );
 
       await tester.pageBack();

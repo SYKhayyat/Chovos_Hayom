@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../application/goals.dart';
 import '../../application/providers.dart';
+import '../../application/targets.dart';
 import '../../application/stats.dart';
 import '../../core/day.dart';
 import '../../core/bar_actions.dart';
@@ -11,7 +11,7 @@ import '../../domain/entities/catalog_node.dart';
 import '../../domain/usecases/fold_log.dart';
 import '../../l10n/generated/app_localizations.dart';
 import '../common/error_view.dart';
-import '../common/goal_status.dart';
+import '../common/target_banner.dart';
 import '../common/guarded.dart';
 import '../common/missing_item.dart';
 import '../common/naming.dart';
@@ -55,9 +55,10 @@ class _UnitGrid extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final foldAsync = ref.watch(foldProvider);
-    final goal = ref.watch(goalStatusProvider(node.id));
+    final target = ref.watch(nodeTargetProvider(node.id));
     final l10n = AppLocalizations.of(context);
     final name = nodeName(l10n, node);
+    final finished = (ref.watch(progressNodeProvider(node.id))?.remaining ?? 1) <= 0;
 
     return Scaffold(
       appBar: AppBar(
@@ -78,14 +79,17 @@ class _UnitGrid extends ConsumerWidget {
           ),
           BarAction(
             icon: Icons.flag_outlined,
-            label: l10n.tooltipSetGoalDate,
-            onPressed: () => _setGoal(context, ref),
+            label: l10n.tooltipSetTargetDate,
+            // A finished sefer has nothing left to plan, so the flag is off
+            // rather than present and inert.
+            onPressed: finished ? null : () => _setFinish(context, ref),
           ),
         ], moreTooltip: l10n.tooltipMore),
       ),
       body: Column(
         children: [
-          if (goal != null) GoalBanner(goal: goal, nodeId: node.id, name: name),
+          if (target != null)
+            TargetBanner(target: target, nodeId: node.id, name: name),
           Expanded(
             child: foldAsync.when(
               loading: () => const Center(child: CircularProgressIndicator()),
@@ -106,13 +110,24 @@ class _UnitGrid extends ConsumerWidget {
     );
   }
 
-  Future<void> _setGoal(BuildContext context, WidgetRef ref) async {
+  /// "Finish this sefer by a date" — **the one-tap path into a plan**.
+  ///
+  /// This is what is left of the old per-sefer goal, and it writes what the plan
+  /// editor would have written: a `finishBy` on the step that already covers this
+  /// sefer, or a plan of its own when none does, with the base rate the date
+  /// implies so the plan asks something on its first day (`L4` — the casual case
+  /// must not get slower, and it is most of the users).
+  ///
+  /// Refused when the sefer is finished, because there is no date to race: the
+  /// button is disabled in that case rather than the write being silently dropped.
+  Future<void> _setFinish(BuildContext context, WidgetRef ref) async {
     // Through the clock, like every other "what day is it" in the app — reading
-    // the wall clock here made the one screen that *creates* a goal the one
+    // the wall clock here made the one screen that *creates* a target the one
     // screen no test could place in time.
     final now = ref.read(clockProvider)();
     final guard = WriteGuard.of(context, ref);
     final l10n = AppLocalizations.of(context);
+    final name = nodeName(l10n, node);
     final picked = await showDatePicker(
       context: context,
       initialDate: (Day.of(now) + 180).midnight,
@@ -121,8 +136,9 @@ class _UnitGrid extends ConsumerWidget {
     );
     if (picked == null) return;
     await guard.run(
-      () => ref.read(goalsProvider.notifier).setGoal(node.id, picked),
-      what: l10n.whatSettingGoal(nodeName(l10n, node)),
+      () => setTargetForNode(ref, node.id, Day.of(picked)),
+      what: l10n.whatSettingTarget(name),
+      success: l10n.targetSetFor(name),
     );
   }
 

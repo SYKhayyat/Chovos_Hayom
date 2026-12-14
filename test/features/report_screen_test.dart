@@ -1,16 +1,19 @@
 import 'dart:convert';
 
 import 'package:chovos_hayom/app/routes.dart';
+import 'package:chovos_hayom/application/plans.dart';
 import 'package:chovos_hayom/application/providers.dart';
 import 'package:chovos_hayom/application/stats.dart';
 import 'package:chovos_hayom/core/preferences.dart';
 import 'package:chovos_hayom/domain/entities/enums.dart';
 import 'package:chovos_hayom/domain/entities/layer.dart';
 import 'package:chovos_hayom/domain/entities/learning_event.dart';
+import 'package:chovos_hayom/core/day.dart';
 import 'package:chovos_hayom/domain/repositories/progress_repository.dart';
+import 'package:chovos_hayom/domain/usecases/learning_plan.dart';
 import 'package:chovos_hayom/features/reports/calculator_section.dart';
 import 'package:chovos_hayom/features/reports/chazara_section.dart';
-import 'package:chovos_hayom/features/reports/goals_section.dart';
+import 'package:chovos_hayom/features/reports/targets_section.dart';
 import 'package:chovos_hayom/features/reports/mefarshim_section.dart';
 import 'package:chovos_hayom/features/reports/overview_section.dart';
 import 'package:chovos_hayom/features/reports/report_screen.dart';
@@ -31,8 +34,8 @@ import '../support/memory_database.dart';
 /// puts the domain's numbers on the screen. On top of that the *shell* is
 /// checked for the guarantee the merge had to keep — every old route name still
 /// opens the report, on its own tab — and for the thing the merge made possible:
-/// the Calculator's "By date" answer can now be kept as a goal, so the Goals
-/// section is no longer a screen whose only verb is delete.
+/// the Calculator's "By date" answer can now be kept as a finish date, so the
+/// Targets section is no longer a screen whose only verb is delete.
 void main() {
   const profile = 'default';
 
@@ -90,7 +93,7 @@ void main() {
       const expected = {
         Routes.stats: ReportSection.overview,
         Routes.calculator: ReportSection.calculator,
-        Routes.goals: ReportSection.goals,
+        Routes.targets: ReportSection.targets,
         Routes.siyumim: ReportSection.siyumim,
         Routes.mefarshim: ReportSection.mefarshim,
         // #46: the chazara report is a tab, and the route name it used to have
@@ -227,10 +230,11 @@ void main() {
     });
 
     testWidgets(
-      '"By date" keeps its answer as a goal, and says it already has',
+      '"By date" keeps its answer as a finish date, and says it already has',
       (tester) async {
         // The finding this whole merge came from called the By-date mode "a goal
-        // you can't save". This is the assertion that it is one you can.
+        // you can't save". It can now — and what it saves is a *plan step*, not a
+        // separate map, so the answer is kept where a target lives (`R22`).
         final prefs = InMemoryPreferences();
         await tester.pumpWidget(
           section(
@@ -246,165 +250,218 @@ void main() {
         await tester.pumpAndSettle();
         expect(find.textContaining('per day to finish by'), findsOneWidget);
 
-        await tester.tap(find.text('Save as goal'));
+        await tester.tap(find.text('Keep as a finish date'));
         await tester.pumpAndSettle();
 
         final saved =
-            jsonDecode(prefs.getString(PrefKeys.goalsFor(profile))!) as Map;
+            jsonDecode(
+                  prefs.getString(PrefKeys.scoped(profile, PrefKeys.plans))!,
+                )
+                as Map;
+        final plans = PlansConfig.fromJson(
+          saved.cast<String, dynamic>(),
+        ).plans;
         expect(
-          saved.keys,
+          plans,
           hasLength(1),
-          reason: 'the node the calculator was pointed at, and only that one',
+          reason: 'one plan, for the one sefer the calculator was pointed at',
         );
-        expect(
-          saved.values.single,
-          startsWith('2027-01-01'),
-          reason: 'a year out, which is what the picker opened on',
-        );
+        final step = plans.single.items.single;
+        expect(step.finishBy, Day.of(DateTime(2027, 1, 1)));
+        // `startUnit` is the log's answer for a leaf and null for a category,
+        // where one number cannot say "skip the leaves I have finished and not
+        // the others" — so what is asserted is that the step names the node the
+        // calculator was pointed at, whichever kind it is.
+        expect(step.nodeId, isNotEmpty);
 
         // Disabled rather than gone: a control that vanishes once it has worked
         // reads as broken.
-        expect(find.text('Save as goal'), findsNothing);
+        expect(find.text('Keep as a finish date'), findsNothing);
         final button = tester.widget<FilledButton>(
           find.byType(FilledButton).first,
         );
         expect(button.onPressed, isNull);
-        expect(find.text('Saved as a goal'), findsOneWidget);
+        expect(find.text('Finish date kept'), findsOneWidget);
       },
     );
 
-    testWidgets('and the rate it showed is the rate that goal then reports', (
-      tester,
-    ) async {
-      // The two used to render the same quantity through two `toStringAsFixed`
-      // calls in two files, which is one number with two spellings sitting one
-      // button apart — press *Save as goal* and the answer could change under
-      // you. They go through `requiredPerDayText` now.
-      final prefs = InMemoryPreferences();
-      await tester.pumpWidget(
-        app(
-          const ReportScreen(section: ReportSection.calculator),
-          memoryRepository(),
-          prefs: prefs,
-          now: DateTime(2026, 1, 1, 12),
-        ),
-      );
-      await tester.pumpAndSettle();
+    testWidgets(
+      'and the rate it showed is the rate that target then reports',
+      (tester) async {
+        // Two places, one arithmetic. The calculator answers in whole units now
+        // (`PacingSolver.perDayFlat`), because a plan asks for whole units — so
+        // this asserts the same string appears in both, which is the only
+        // assertion that survives the two being different functions in different
+        // files.
+        final prefs = InMemoryPreferences();
+        await tester.pumpWidget(
+          app(
+            const ReportScreen(section: ReportSection.calculator),
+            memoryRepository(),
+            prefs: prefs,
+            now: DateTime(2026, 1, 1, 12),
+          ),
+        );
+        await tester.pumpAndSettle();
 
-      await tester.tap(find.text('By date'));
-      await tester.pumpAndSettle();
+        await tester.tap(find.text('By date'));
+        await tester.pumpAndSettle();
 
-      final answer = tester
-          .widgetList<Text>(find.textContaining('per day to finish by'))
-          .first
-          .data!;
-      final rate = RegExp(
-        r'Learn ([\d.]+) per day',
-      ).firstMatch(answer)!.group(1);
-      expect(rate, isNotNull);
+        final answer = tester
+            .widgetList<Text>(find.textContaining('per day to finish by'))
+            .first
+            .data!;
+        final rate = RegExp(r'Learn (\S+) per day').firstMatch(answer)!.group(1);
+        expect(rate, isNotNull);
 
-      await tester.tap(find.text('Save as goal'));
-      await tester.pumpAndSettle();
-      await tester.tap(find.text('Goals'));
-      await tester.pumpAndSettle();
+        await tester.tap(find.text('Keep as a finish date'));
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('Targets'));
+        await tester.pumpAndSettle();
 
-      expect(find.textContaining('need $rate/day'), findsOneWidget);
-    });
+        expect(find.textContaining('Needs $rate a day'), findsOneWidget);
+      },
+    );
   });
 
-  group('Goals', () {
-    testWidgets('says so when there are none, and offers to make one', (
+  group('Targets', () {
+    // A target is a plan's `finishBy` now, so the section lists plans rather
+    // than a map of its own — and it is read through `planTargetsProvider`, the
+    // same numbers the plan screen shows.
+    InMemoryPreferences withTarget({String id = 'shabbos-plan'}) =>
+        InMemoryPreferences({
+          PrefKeys.scoped(profile, PrefKeys.plans): jsonEncode(
+            PlansConfig(
+              plans: [
+                LearningPlan(
+                  id: id,
+                  name: 'Shabbos',
+                  unitsPerDay: 2,
+                  startDay: Day.of(DateTime(2026, 1, 5)),
+                  items: [
+                    PlanItem(
+                      id: '$id-1',
+                      nodeId: 'shas.moed.shabbos',
+                      finishBy: Day.of(DateTime(2026, 4, 11)),
+                    ),
+                  ],
+                ),
+              ],
+            ).toJson(),
+          ),
+        });
+
+    testWidgets('says so when there are none, and offers to work one out', (
       tester,
     ) async {
       await tester.pumpWidget(
-        section(const GoalsSection(), memoryRepository()),
+        section(const TargetsSection(), memoryRepository()),
       );
       await tester.pumpAndSettle();
 
-      expect(find.textContaining('No goals yet'), findsOneWidget);
+      expect(find.textContaining('No finish dates yet'), findsOneWidget);
       // The affordance is a control now, not a sentence naming another route.
-      expect(find.text('Set a goal'), findsOneWidget);
+      expect(find.text('Work one out'), findsOneWidget);
     });
 
     testWidgets('and that offer moves to the Calculator tab', (tester) async {
       await tester.pumpWidget(
         app(
-          const ReportScreen(section: ReportSection.goals),
+          const ReportScreen(section: ReportSection.targets),
           memoryRepository(),
         ),
       );
       await tester.pumpAndSettle();
 
-      await tester.tap(find.text('Set a goal'));
+      await tester.tap(find.text('Work one out'));
       await tester.pumpAndSettle();
 
       expect(selectedTab(tester), ReportSection.calculator.index);
       expect(find.byType(CalculatorSection), findsOneWidget);
     });
 
-    testWidgets('a goal shows its date, its required pace and whether it holds', (
+    testWidgets('a target shows its date, its required pace and its verdict', (
       tester,
     ) async {
-      final prefs = InMemoryPreferences({
-        PrefKeys.goalsFor(profile): jsonEncode({
-          'shas.moed.shabbos': '2026-04-11T00:00:00.000',
-        }),
-      });
       final repo = memoryRepository();
       await repo.addEvent(done(2, id: 'a'));
 
       await tester.pumpWidget(
         section(
-          const GoalsSection(),
+          const TargetsSection(),
           repo,
-          prefs: prefs,
+          prefs: withTarget(),
           now: DateTime(2026, 1, 10),
         ),
       );
       await tester.pumpAndSettle();
 
       expect(find.text('Shabbos'), findsOneWidget);
-      // 155 units left over 92 inclusive days is 1.6847…/day, and nothing else
-      // on the screen computes that number — `goalStatusProvider` does, and this
-      // row and the unit grid's banner now say it through the same function.
-      //
-      // **1.69, not 1.68.** This is a requirement, not a measurement: 1.68 a
-      // day for 92 days is 154.56 dapim, so the number that used to be shown
-      // was one you could follow exactly and still not finish.
-      // `requiredPerDayText` rounds up, in both of the two places this quantity
-      // is rendered.
-      expect(find.textContaining('need 1.69/day'), findsOneWidget);
+      expect(find.textContaining('by 2026-04-11'), findsOneWidget);
+      // 155 dapim over the 92 days from 10 January to 11 April inclusive is 1.68
+      // a day, and a plan asks whole units — so 2, which is the number the plan
+      // itself will demand. The old goal line showed 1.69 (rounded up from a
+      // fraction), a rate no day could ever ask for.
+      expect(find.textContaining('Needs 2 a day'), findsOneWidget);
+      // 156, not 155: the one daf marked in this profile carries no plan id, so
+      // it counts for the learner and not for the plan (`R2`). The number the
+      // row shows is the plan's own remainder, which is the one its rate is for.
+      expect(find.textContaining('156 left'), findsOneWidget);
     });
 
-    testWidgets('removing a goal is undoable', (tester) async {
+    testWidgets('a plan with no date is not in the list', (tester) async {
+      // The section answers "what am I racing", and a plan that is not racing
+      // anything has no row here — it is still on the Plans screen.
       final prefs = InMemoryPreferences({
-        PrefKeys.goalsFor(profile): jsonEncode({
-          'shas.moed.shabbos': '2026-04-11T00:00:00.000',
-        }),
+        PrefKeys.scoped(profile, PrefKeys.plans): jsonEncode(
+          const PlansConfig(
+            plans: [
+              LearningPlan(
+                id: 'plain',
+                name: 'Plain',
+                unitsPerDay: 1,
+                items: [PlanItem(id: 'plain-1', nodeId: 'shas.moed.shabbos')],
+              ),
+            ],
+          ).toJson(),
+        ),
       });
-
       await tester.pumpWidget(
-        section(const GoalsSection(), memoryRepository(), prefs: prefs),
+        section(const TargetsSection(), memoryRepository(), prefs: prefs),
       );
       await tester.pumpAndSettle();
 
-      await tester.tap(find.byTooltip('Remove goal'));
-      await tester.pumpAndSettle();
+      expect(find.text('Plain'), findsNothing);
+      expect(find.textContaining('No finish dates yet'), findsOneWidget);
+    });
 
-      expect(find.text('Shabbos'), findsNothing);
-      // Named, which the banner's copy of this flow never was: it said only
-      // "Goal removed", so undoing from there did not say what came back.
-      expect(find.textContaining('Goal for'), findsOneWidget);
-
-      await tester.tap(find.text('Undo'));
-      await tester.pumpAndSettle();
-
-      expect(
-        find.text('Shabbos'),
-        findsOneWidget,
-        reason: 'the undo restores the same target date, not a blank goal',
+    testWidgets('a row is a link to the plan, not a second editor', (
+      tester,
+    ) async {
+      // The date lives on the plan and is changed there. A report that could
+      // rewrite a schedule would be the second editor this redesign exists to
+      // avoid — so the row's only affordance is the chevron, and the tap's whole
+      // job is `Routes.plan(id)`. (The navigation itself is covered by
+      // `routes_test` and the plans list, which own the route table this unit
+      // harness does not build.)
+      await tester.pumpWidget(
+        section(
+          const TargetsSection(),
+          memoryRepository(),
+          prefs: withTarget(),
+        ),
       );
-      expect(find.textContaining('By '), findsOneWidget);
+      await tester.pumpAndSettle();
+
+      expect(find.byIcon(Icons.chevron_right), findsOneWidget);
+      expect(find.byIcon(Icons.delete_outline), findsNothing);
+      final row = tester.widget<InkWell>(
+        find.ancestor(
+          of: find.text('Shabbos'),
+          matching: find.byType(InkWell),
+        ),
+      );
+      expect(row.onTap, isNotNull);
     });
   });
 

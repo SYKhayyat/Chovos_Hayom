@@ -777,6 +777,25 @@ Each step ships alone and is verifiable on its own; nothing depends on a step af
    The proof is one test: walking the 14th cycle day by day for 2,711 days must produce units
    `1 … 2711` with nothing repeated or skipped — which covers the order of forty masechtos, every daf
    count, and the four that share one pagination.
+   **Goals are gone, and what replaced them is a filter.** `GoalEvaluator`, `GoalsController`, the
+   `Map<String, DateTime>` in preferences and in the backup, `goalStatusProvider` and the Goals section
+   are deleted. A target date is a plan's `finishBy` (`R22`), so "what am I aiming at" is
+   `plansWithTargetsProvider` — a filter over the plans the user has, read through the same
+   `PlanTargets` the plan screen reads. Setting one has **one writer**
+   (`TargetSetting.forNode`): the step that already covers the sefer takes the date, or a plan is made
+   whose only step is that sefer, carrying the date *and* the base rate the date implies — a plan that
+   carried only a date would ask for nothing on its first day, and the one-tap path would be slower
+   than the object it replaced (`L4`).
+   Three things fell out of it, all of them simplifications:
+   * **The date always sits on a step, never on the plan's pacing.** One field for the banner to read
+     and the remove button to clear; a plan built *from* a date would otherwise carry it twice.
+   * **The calculator's "By date" answer is the model's arithmetic now.** It was `Predictor`'s fraction
+     with a comment saying it had to move in the same breath as goals; it is `PacingSolver.perDayFlat`
+     — a whole unit, because a plan asks for whole units. "Learn 1.69 a day" was a rate no day could
+     ever ask for.
+   * **"Clear settings" no longer claims to remove goals** (it would have been a warning under the
+     wrong name), and a restore-everything no longer counts them separately: a plan travels in the
+     settings map, which that mode already replaces wholesale.
 9. Re-baseline the coverage floors and add the conformance vectors.
 10. **The CLI** — a thin shell over the package (`§6`): `today`, `mark`, `day --why`, `plan preview`,
     `due`, `next --minutes`, `kind mark`, `check`. Last because it needs the preview and the document

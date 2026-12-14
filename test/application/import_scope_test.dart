@@ -1,7 +1,6 @@
 import 'dart:io';
 
 import 'package:chovos_hayom/application/backup_service.dart';
-import 'package:chovos_hayom/application/goals.dart';
 import 'package:chovos_hayom/application/providers.dart';
 import 'package:chovos_hayom/application/settings.dart';
 import 'package:chovos_hayom/core/preferences.dart';
@@ -34,6 +33,16 @@ import 'package:flutter_test/flutter_test.dart';
 /// `W5` in the builder's report) and each fixed the layer it could see. The
 /// point of enumerating the contract here is that the next store added to a
 /// profile does not get to be the fourth.
+///
+/// **Goals left this contract by leaving the store.** A target finish date used
+/// to be a preference map of its own, applied after `importInto` with its own
+/// three-mode rules — the third store, and a fourth set of answers to "what does
+/// restoreEverything mean". It is a plan's `finishBy` now, and a plan travels in
+/// the settings map, so it is covered by the settings contract above and no
+/// longer needs one of its own. What is left of the old map is a *reader*: a
+/// pre-v8 file's `goals` becomes plan steps at the boundary, and that mapping is
+/// tested where it lives (`test/domain/target_setting_test.dart`, and the
+/// round-trip in `backup_validation_test.dart`).
 void main() {
   late InMemoryPreferences prefs;
   late ProviderContainer container;
@@ -48,7 +57,6 @@ void main() {
   tearDown(() => container.dispose());
 
   SettingsNotifier settings() => container.read(settingsProvider.notifier);
-  GoalsController goals() => container.read(goalsProvider.notifier);
 
   String? stored(String key) =>
       prefs.getString(PrefKeys.scoped('default', key));
@@ -166,89 +174,6 @@ void main() {
       for (final key in PrefKeys.deviceWide) {
         expect(prefs.getString(key), isNot('theirs'));
       }
-    });
-  });
-
-  group('the goals contract', () {
-    final march = DateTime(2027, 3, 1);
-    final june = DateTime(2027, 6, 1);
-
-    test('a merge honours the file and keeps what it does not name', () async {
-      await goals().setGoal('mine', june);
-      await goals().setGoal('shared', june);
-
-      final deleted = await goals().applyBackup({
-        'shared': march,
-        'theirs': march,
-      }, ImportMode.merge);
-
-      expect(
-        container.read(goalsProvider),
-        {'mine': june, 'shared': march, 'theirs': march},
-        reason:
-            'unlike the settings map, a node is only named here because '
-            'somebody picked a date for it — so naming it is the intent, and '
-            'honouring it is the right merge',
-      );
-      expect(deleted, 0);
-    });
-
-    test('the narrow restore leaves goals alone', () async {
-      await goals().setGoal('mine', june);
-
-      final deleted = await goals().applyBackup(
-        const {},
-        ImportMode.restoreLog,
-      );
-
-      expect(container.read(goalsProvider), {'mine': june});
-      expect(deleted, 0);
-    });
-
-    test('restore everything drops a goal the backup does not name', () async {
-      await goals().setGoal('mine', june);
-      await goals().setGoal('shared', june);
-
-      final deleted = await goals().applyBackup({
-        'shared': march,
-      }, ImportMode.restoreEverything);
-
-      expect(
-        container.read(goalsProvider),
-        {'shared': march},
-        reason:
-            'a target date set since the backup is exactly the kind of '
-            'thing "make this profile match the file" is for undoing',
-      );
-      expect(
-        deleted,
-        1,
-        reason: 'reported, so the summary can say what it did',
-      );
-    });
-
-    test('what the confirmation counts is what the import deletes', () async {
-      // The two numbers come from one function for the reason
-      // BackupService._customisationsToRemove is one function: a preview
-      // computed separately from the outcome is one that will eventually
-      // disagree with it, and this one is telling the user what they will lose.
-      await goals().setGoal('a', june);
-      await goals().setGoal('b', june);
-      await goals().setGoal('c', june);
-      final backup = {'a': march};
-
-      final predicted = GoalsController.goalsRemovedBy(
-        container.read(goalsProvider),
-        backup,
-        ImportMode.restoreEverything,
-      ).length;
-      final actual = await goals().applyBackup(
-        backup,
-        ImportMode.restoreEverything,
-      );
-
-      expect(predicted, 2);
-      expect(actual, predicted);
     });
   });
 

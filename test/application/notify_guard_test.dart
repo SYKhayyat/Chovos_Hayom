@@ -109,7 +109,10 @@ void main() {
       'ProgressNode': 'lib/domain/entities/progress_node.dart',
       'SeriesPoint': 'lib/domain/usecases/progress_series.dart',
       'BackupStatus': 'lib/domain/usecases/backup_reminder.dart',
-      'GoalStatus': 'lib/domain/usecases/goal_evaluator.dart',
+      // `GoalStatus` became `TargetCheck` when a goal became a plan's target
+      // (`R22`): a provider still hands one straight out — `nodeTargetProvider` —
+      // so the same rule applies to it.
+      'TargetCheck': 'lib/domain/usecases/plan_targets.dart',
       'StatsSummary': 'lib/application/stats.dart',
       'SettingsState': 'lib/application/settings.dart',
       'SortConfig': 'lib/application/sorting.dart',

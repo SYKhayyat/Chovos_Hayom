@@ -176,11 +176,11 @@ void main() {
       await pump(tester);
       expect(find.text('By when'), findsOneWidget);
       expect(find.textContaining('Everything, by'), findsOneWidget);
-      // 24 units left over the six open days from today to the finish date.
-      expect(
-        find.text('Needs 4 a day over the 24 days it asks'),
-        findsOneWidget,
-      );
+      // 24 units left over the six open days from today to the finish date: four
+      // a day. The second number is the **units**, not the days — it used to be
+      // read as days and printed "over the 24 days it asks" about a six-day
+      // window (`F20`).
+      expect(find.text('Needs 4 a day · 24 left'), findsOneWidget);
     });
 
     testWidgets('a plan that slides says where it ends instead', (

@@ -10,18 +10,21 @@ import '../../app/routes.dart';
 import '../../application/backup_service.dart';
 import '../../application/backup_status.dart';
 import '../../application/cycles.dart';
-import '../../application/goals.dart';
 import '../../application/profile_customisations.dart';
+import '../../application/plans.dart';
 import '../../application/providers.dart';
+import '../../application/targets.dart';
 import '../../application/settings.dart';
 import '../../application/stats.dart';
 import '../../core/calendar.dart';
+import '../../core/day.dart';
 import '../../core/parse.dart';
 import '../../domain/entities/layer.dart';
 import '../../domain/entities/learning_event.dart';
 import '../../domain/repositories/progress_repository.dart';
 import '../../domain/usecases/fold_log.dart';
 import '../../domain/usecases/layer_roles.dart';
+import '../../domain/usecases/target_setting.dart';
 import '../../l10n/generated/app_localizations.dart';
 import '../common/guarded.dart';
 import '../common/naming.dart';
@@ -40,7 +43,6 @@ class RestoreDiff {
     required this.removed,
     required this.staleEvents,
     this.customisations = 0,
-    this.goals = 0,
   });
 
   /// Custom sefarim, custom mefarshim and layer settings a
@@ -48,16 +50,14 @@ class RestoreDiff {
   /// which is exactly what makes the two different.
   final int customisations;
 
-  /// Target finish dates a [ImportMode.restoreEverything] would delete, counted
-  /// separately from [customisations] rather than added to it because the
-  /// sentence the user reads names what it is deleting, and "3 custom sefarim"
-  /// is not a truthful way to say "your goal for Berachos".
-  ///
-  /// The profile's *settings* are reset by the same mode and are deliberately
-  /// not counted anywhere: unlike a sefer or a goal, a preference cannot be
-  /// lost, only returned to what the file says, and there is no number of them
-  /// that would tell the user something a sentence does not.
-  final int goals;
+  /// **Finish dates are no longer counted here, and that is a decision.**
+  /// A target is a plan's `finishBy`, and a plan travels in the settings map —
+  /// which this mode replaces wholesale, exactly as it replaces the cycle list.
+  /// Counting plans separately would warn about one of two lists the same mode
+  /// clears, and the only honest count would be "plans", which is a different
+  /// sentence about a different object. The conservation that matters is at the
+  /// other end: a backup carries every plan, so a restore cannot lose one the
+  /// file had.
 
   /// Units the backup has marked that this profile currently does not.
   final int restored;
@@ -72,8 +72,7 @@ class RestoreDiff {
       restored == 0 &&
       removed == 0 &&
       staleEvents == 0 &&
-      customisations == 0 &&
-      goals == 0;
+      customisations == 0;
 }
 
 class SettingsScreen extends ConsumerWidget {
@@ -354,7 +353,6 @@ class SettingsScreen extends ConsumerWidget {
     final repo = ref.read(progressRepositoryProvider);
     final profileId = ref.read(activeProfileProvider);
     final settings = ref.read(settingsProvider.notifier);
-    final goals = ref.read(goalsProvider.notifier);
 
     await guard.run(
       () async {
@@ -365,11 +363,11 @@ class SettingsScreen extends ConsumerWidget {
         final made = await ProfileCustomisations.of(repo, profileId);
 
         await settings.clearAll();
-        // Goals are configuration, not history: they travel with the settings
-        // in a backup, and `GoalsController.clearAll` was written for this call
-        // and then never wired to it — so "clear settings" left every target
-        // date behind while claiming to have reset the preferences.
-        await goals.clearAll();
+        // Finish dates are no longer cleared here. They are plans' `finishBy`,
+        // and plans are the user's work — the same reason "clear settings" does
+        // not delete a plan. Clearing them would be a data loss announced under
+        // the wrong name. (`PrefKeys.goalsFor` survives in `ownedBy` so that a
+        // profile deleted on an older build still takes its old key with it.)
         // Cycles are per-profile prefs (`PrefKeys.cycles` ∈ perProfile), so
         // `settings.clearAll` already removed them from disk — but their own
         // controller cached them at build time, so invalidate it to re-read the
@@ -441,14 +439,14 @@ class SettingsScreen extends ConsumerWidget {
     return BackupService(repo).export(
       ref.read(activeProfileProvider),
       settings: ref.read(settingsProvider.notifier).toBackup(),
-      goals: ref.read(goalsProvider),
     );
   }
 
-  /// Import [jsonStr], applying repo data + settings + goals. Returns a sentence
-  /// describing what actually happened. Validation and the repository write
-  /// happen inside `importInto`; the preference-backed parts (settings, goals)
-  /// are applied after it succeeds.
+  /// Import [jsonStr], applying repo data + settings + an older file's goals.
+  /// Returns a sentence describing what actually happened. Validation and the
+  /// repository write happen inside `importInto`; the preference-backed parts
+  /// (settings, and the goal map a pre-v8 file still carries) are applied after
+  /// it succeeds.
   ///
   /// Import is a **merge**: it adds events the profile doesn't already have, and
   /// never removes ones it does. Re-importing a backup into the profile it came
@@ -480,9 +478,10 @@ class SettingsScreen extends ConsumerWidget {
     await ref
         .read(settingsProvider.notifier)
         .applyBackup(data.settings, mode); // write-guard: ok — see above
-    final deletedGoals = await ref
-        .read(goalsProvider.notifier)
-        .applyBackup(data.goals, mode); // write-guard: ok — see above
+    // An old file's target dates arrive as a map and leave as plans (`R22`).
+    // Same guard, same order: the repository half has already landed, so the
+    // nodes these plans name exist by the time they are written.
+    await _importGoalsAsPlans(ref, data.goals); // write-guard: ok — see above
     // Cycles ride in the settings map (they are a per-profile preference) but
     // are owned by a separate controller that read the pref at build time, so it
     // must re-read now that applyBackup has rewritten it — otherwise the imported
@@ -505,7 +504,6 @@ class SettingsScreen extends ConsumerWidget {
               staleEvents: data.removedEvents,
             ),
         deletedCustomisations: data.removedCustomisations,
-        deletedGoals: deletedGoals,
       );
     }
     final added = data.events.length;
@@ -517,6 +515,58 @@ class SettingsScreen extends ConsumerWidget {
     return inFile == 0
         ? l10n.backupNoEvents
         : l10n.backupAlreadyUpToDate(inFile);
+  }
+
+  /// Turn a file's goal map into what a target is now: **a plan step** (`R22`).
+  ///
+  /// A pre-v8 backup stores a target date per sefer, with no plan around it. That
+  /// object no longer exists, but the user's intent does — so each entry goes
+  /// through the same writer a sefer's flag uses, which puts the date on the plan
+  /// that already covers the sefer or makes the plan the date implies. Doing
+  /// anything else (dropping the key, or importing it as a "goal" nobody reads)
+  /// would be the silent loss the backup doctrine forbids.
+  ///
+  /// Read off the *merged* catalog, after the repository half has landed, so a
+  /// custom sefer the same file brought in can be planned for. A sefer the catalog
+  /// does not know is skipped rather than given a plan over nothing: a plan whose
+  /// node is missing opens as "this item no longer exists", and inventing one for
+  /// a date from a stranger's file is worse than the date not arriving.
+  Future<void> _importGoalsAsPlans(
+    WidgetRef ref,
+    Map<String, DateTime> goals,
+  ) async {
+    if (goals.isEmpty) return;
+    // Awaited rather than read: the mapping must see the catalog *with* the
+    // custom sefarim this same file has just imported, and the log with every
+    // event it has just merged — otherwise a target would be planned for the
+    // wrong starting unit.
+    final catalog = mergeCatalog(
+      await ref.read(catalogProvider.future),
+      await ref.read(customNodesProvider.future),
+    );
+    final fold = FoldLog.fold(await ref.read(eventsProvider.future));
+    final layers = ref.read(layerRolesProvider);
+    final today = Day.of(ref.read(clockProvider)());
+    final plans = ref.read(plansConfigProvider.notifier);
+    for (final entry in goals.entries) {
+      final node = catalog.byId(entry.key);
+      if (node == null) continue;
+      final plan = TargetSetting.forNode(
+        catalog: catalog,
+        node: node,
+        target: Day.of(entry.value),
+        today: today,
+        remaining: remainingUnder(catalog, fold, node, layers),
+        firstUnit: firstUndone(catalog, fold, node, layers),
+        // Re-read every time: two goals for two sefarim that one plan covers
+        // must land on that plan's two steps, not on two plans.
+        plans: ref.read(plansConfigProvider).plans,
+      );
+      // One of the writes belonging to `_applyImport`, which both of its callers
+      // run inside `guarded(...)`: it is awaited there, reported there and — on
+      // failure — recorded there, as one import.
+      if (plan != null) await plans.save(plan); // write-guard: ok — see above
+    }
   }
 
   /// Import failures are shown verbatim when we know what is wrong — "unit count
@@ -711,7 +761,6 @@ class SettingsScreen extends ConsumerWidget {
     profileId: ref.read(activeProfileProvider),
     currentRoles: ref.read(layerRolesProvider),
     catalogParents: parentsOf(ref.read(mergedCatalogProvider).asData?.value),
-    currentGoals: ref.read(goalsProvider),
     backup: backup,
     mode: mode,
   );
@@ -726,7 +775,6 @@ class SettingsScreen extends ConsumerWidget {
     required String profileId,
     required LayerRoles currentRoles,
     required Map<String, String?> catalogParents,
-    required Map<String, DateTime> currentGoals,
     required BackupData backup,
     required ImportMode mode,
   }) async {
@@ -775,11 +823,6 @@ class SettingsScreen extends ConsumerWidget {
       customisations: mode.replacesCustomisation
           ? await BackupService(repo).customisationsAtRisk(profileId, backup)
           : 0,
-      goals: GoalsController.goalsRemovedBy(
-        currentGoals,
-        backup.goals,
-        mode,
-      ).length,
     );
   }
 
@@ -792,11 +835,8 @@ class SettingsScreen extends ConsumerWidget {
     AppLocalizations l10n,
     RestoreDiff diff, {
     int deletedCustomisations = 0,
-    int deletedGoals = 0,
   }) {
-    if (diff.changesNothing &&
-        deletedCustomisations == 0 &&
-        deletedGoals == 0) {
+    if (diff.changesNothing && deletedCustomisations == 0) {
       return l10n.restoreAlreadyMatched;
     }
     final parts = [
@@ -804,7 +844,6 @@ class SettingsScreen extends ConsumerWidget {
       if (diff.removed > 0) l10n.restoreSummaryRemoved(diff.removed),
       if (deletedCustomisations > 0)
         l10n.restoreSummaryDeletedCustom(deletedCustomisations),
-      if (deletedGoals > 0) l10n.restoreSummaryDeletedGoals(deletedGoals),
     ];
     return parts.isEmpty
         // The log changed but nothing you can see did — e.g. only a re-log of
@@ -822,12 +861,10 @@ class SettingsScreen extends ConsumerWidget {
   ) async {
     final l10n = AppLocalizations.of(context);
     // What this restore is about to destroy — marked units, and for the wide one
-    // the customisations and goals too. All three feed the red button: a dialog
-    // that colours itself by units alone would look harmless while deleting a
-    // sefer, and one that counts sefarim alone would look harmless while
-    // deleting every target date the learner has set.
+    // the customisations too. Both feed the red button: a dialog that colours
+    // itself by units alone would look harmless while deleting a sefer.
     final losing = diff.removed;
-    final destructive = losing > 0 || diff.customisations > 0 || diff.goals > 0;
+    final destructive = losing > 0 || diff.customisations > 0;
     final ok = await showDialog<bool>(
       context: context,
       builder: (dialogContext) => AlertDialog(
@@ -842,8 +879,6 @@ class SettingsScreen extends ConsumerWidget {
                   if (losing > 0) l10n.restoreConfirmLosing(losing),
                   if (diff.customisations > 0)
                     l10n.restoreConfirmLosingCustom(diff.customisations),
-                  if (diff.goals > 0)
-                    l10n.restoreConfirmLosingGoals(diff.goals),
                   if (diff.restored > 0)
                     l10n.restoreConfirmGaining(diff.restored),
                   l10n.restoreConfirmBackupFirst,

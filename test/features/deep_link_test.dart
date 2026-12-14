@@ -164,7 +164,7 @@ void main() {
       Routes.calculator,
       Routes.cycles,
       Routes.newCycle,
-      Routes.goals,
+      Routes.targets,
       Routes.siyumim,
       Routes.journal,
       Routes.mefarshim,

@@ -1,8 +1,6 @@
 {
   "@@locale": "he",
-
   "appTitle": "חובות היום",
-
   "actionCancel": "ביטול",
   "actionSave": "שמירה",
   "actionDelete": "מחיקה",
@@ -24,11 +22,9 @@
   "labelNameEnglish": "שם (אנגלית)",
   "labelNameHebrew": "שם (עברית)",
   "namePairHelp": "די באחד מהם. האפליקציה מציגה את זה שמתאים לשפה שבה אתה משתמש, ונופלת לשני אם הוא חסר.",
-
   "writeFailed": "{what} — נכשל.",
   "notFoundTitle": "לא נמצא",
   "notFoundBody": "אין כאן דבר.\n\n״{name}״ אינו מסך שקיים בגרסה זו של האפליקציה.",
-
   "expandAll": "פתיחת הכול",
   "collapseAll": "סגירת הכול",
   "tooltipExpand": "פתיחה",
@@ -49,7 +45,6 @@
   "navProfiles": "פרופילים",
   "navAddCustomSefer": "הוספת ספר משלך",
   "navSettings": "הגדרות",
-
   "progressCount": "{learned} / {total}  ({percent}%)",
   "meforishCoverage": "{learned}/{total}",
   "nodeMenuTooltip": "מפרשים / עריכה / הוספה / הסתרה",
@@ -67,7 +62,6 @@
   "clonedNode": "״{name}״ שוכפל",
   "whatHiding": "הסתרת ״{name}״",
   "whatResetting": "איפוס ״{name}״",
-
   "unitLabelPerek": "פרק",
   "unitLabelDaf": "דף",
   "unitLabelAmud": "עמוד",
@@ -88,10 +82,8 @@
   "unitLabelPluralUnknown": "יחידות",
   "nodeAndUnit": "{node} · {unit}",
   "nodeWithPath": "{name} — {path}",
-
   "tooltipBulkActions": "סיום הכול / ניקוי הכול",
   "tooltipMefarshim": "מפרשים",
-  "tooltipSetGoalDate": "קביעת תאריך יעד",
   "gridCellSemanticDone": "{unit}, נלמד",
   "gridCellSemanticNotDone": "{unit}, לא נלמד",
   "gridCellSemanticPartial": "{unit}, נלמד חלקית, {percent}%",
@@ -100,7 +92,6 @@
   "whatMarkingLearned": "סימון {unit} כנלמד",
   "whatUnmarking": "ביטול הסימון של {unit}",
   "whatLogging": "רישום {unit}",
-  "whatSettingGoal": "קביעת יעד עבור {name}",
   "cellMenuViewEditDetails": "הצגה / עריכה של הפרטים",
   "cellMenuViewEditDetailsSubtitle": "מתי סיימת, כמה זמן, ההערה שלך",
   "cellMenuRelog": "רישום מחדש עם תאריך / משך / הערה",
@@ -112,19 +103,6 @@
   "itemMissing": "הפריט הזה כבר לא קיים.\nייתכן שהוסתר או נמחק.",
   "itemMissingRenamed": "הפריט הזה כבר לא קיים.\nייתכן שהוסר או ששמו שונה.",
   "cycleMissing": "המחזור הזה כבר לא קיים.\nייתכן שנמחק, או שהוא שייך לפרופיל אחר.",
-
-  "goalReached": "הגעת ליעד! 🎉",
-  "goalStatus": "עד {date} · נדרש {rate} ליום · {status}",
-  "goalOnTrack": "בקצב",
-  "goalBehind": "בפיגור",
-  "tooltipRemoveGoal": "הסרת היעד",
-  "whatRemovingGoal": "הסרת היעד עבור {name}",
-  "whatRestoringGoal": "החזרת היעד עבור {name}",
-
-  "goalsEmpty": "אין עדיין יעדים.\nקבע תאריך יעד במחשבון, או פתח ספר כלשהו והקש על הדגל.",
-  "goalsSetOne": "קביעת יעד",
-  "goalRemovedFor": "היעד עבור ״{name}״ הוסר",
-
   "layersComplete": "הושלם — כל המפרשים הנדרשים נלמדו.",
   "layersRemaining": "נותרו {missing} מתוך {total} מפרשים נדרשים.",
   "deletedMeforish": "מפרש שנמחק",
@@ -135,7 +113,6 @@
   "whatUnmarkingLayer": "ביטול הסימון של {layer} על {unit}",
   "whatMarkingEveryRequired": "סימון כל המפרשים הנדרשים על {unit}",
   "whatClearingUnit": "ניקוי {unit}",
-
   "logSheetWhatYouLearned": "מה למדת:",
   "logSheetManualDateTime": "קביעת תאריך ושעה ידנית",
   "logSheetDefaultsToNow": "ברירת המחדל היא עכשיו",
@@ -155,12 +132,10 @@
   "whatPausingTimer": "השהיית שעון הלימוד",
   "whatResettingTimer": "איפוס שעון הלימוד",
   "whatEndingTimer": "סיום שעון הלימוד",
-
   "addChazaraTitle": "הוספת חזרה",
   "addChazaraReviewed": "נחזר:",
   "addChazaraSubmit": "רישום החזרה",
   "whatLoggingChazara": "רישום חזרה על {unit}",
-
   "detailsNotLearnedYet": "עדיין לא נלמד.",
   "detailsFinished": "הסתיים",
   "detailsTimeToLearn": "זמן הלימוד",
@@ -179,7 +154,6 @@
   "durationMinutes": "{minutes} דקות",
   "durationHours": "{hours} שעות",
   "durationHoursMinutes": "{hours} שע׳ {minutes} ד׳",
-
   "bulkTitle": "פעולות מרוכזות",
   "bulkAllUnitsUnderneath": "{name} · כל היחידות שמתחתיו",
   "bulkFinishAll": "סיום הכול",
@@ -214,7 +188,6 @@
   "rangeTo": "עד",
   "rangeErrorTwoNumbers": "הזן שני מספרים.",
   "rangeErrorBounds": "היחידות נעות בין {first} ל־{last}.",
-
   "bulkHistoryTitle": "היסטוריית פעולות מרוכזות",
   "bulkHistoryEmpty": "אין עדיין פעולות מרוכזות.\n\nכל סיום או ניקוי מרוכז יופיע כאן, ויישאר ניתן לביטול עד שתבטל אותו.",
   "bulkHistoryFinishedEntry": "{count, plural, =1{הסתיימה יחידה אחת} other{הסתיימו {count} יחידות}} · {where}",
@@ -226,7 +199,6 @@
   "bulkHistoryUndoClearBody": "{count, plural, =1{מחזיר את היחידה האחת שהפעולה הזו ניקתה.} other{מחזיר את {count} היחידות שהפעולה הזו ניקתה.}}",
   "whatUndoingThisBulk": "ביטול הפעולה המרוכזת הזו",
   "bulkHistoryUndone": "{count, plural, =1{בוטל — רשומה אחת הוסרה} other{בוטל — {count} רשומות הוסרו}}",
-
   "mefarshimTitle": "מפרשים",
   "mefarshimExplainer": "כל מפרש הוא כבוי, זמין לסימון כאן, או חובה — יחידה נחשבת גמורה רק לאחר שכל חובה נלמד. חל על כל מה שמתחת לפריט הזה, אלא אם נקבע אחרת.",
   "mefarshimSetHere": "נקבע על פריט זה.",
@@ -249,38 +221,36 @@
   "whatResettingMefarshim": "איפוס המפרשים של {name}",
   "whatDeletingMeforish": "מחיקת ״{name}״",
   "whatAddingMeforish": "הוספת המפרש ״{name}״",
-
   "mefarshimProgressEmpty": "עדיין לא נלמד דבר.\nככל שתסמן מפרשים, הסיכומים שלהם יופיעו כאן.",
-
   "@_REPORT_CHAZARA": {},
   "reportTabChazara": "חזרות",
   "chazaraEmpty": "אין עדיין חזרות.\nלמד משהו וחזור עליו, והוא יופיע כאן.",
   "chazaraRepeatedCount": "{count, plural, =1{יחידה אחת שחזרת עליה} other{{count} יחידות שחזרת עליהן}}",
-  "@chazaraRepeatedCount": { "placeholders": { "count": { "type": "int" } } },
+  "@chazaraRepeatedCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "chazaraPassHint": "הושלם יותר מפעם אחת",
-
   "siyumEmpty": "אין עדיין סיומים.\nסיים כל יחידה בספר — או בסדר שלם — והוא יופיע כאן. חזק!",
   "siyumCount": "{count, plural, =1{סיום אחד} other{{count} סיומים}} — יישר כח!",
   "siyumCompleted": "הסתיים {date} · {units}",
   "siyumEverythingUnderneath": " · כל מה שמתחתיו",
-
   "journalTitle": "יומן הערות",
   "journalSearchHint": "חיפוש בהערות…",
   "journalEmpty": "אין עדיין הערות.\nהוסף אחת כשאתה רושם או עורך דף — שדה ״הערה״ מגיע לכאן.",
   "journalNoMatches": "אין הערות התואמות ל״{query}״.",
   "journalUnknownItem": "פריט לא ידוע",
   "journalSubtitle": "{location} · {date}",
-
   "searchPrompt": "חיפוש ספרים, מסכתות, דפים…",
   "searchNoMatches": "אין תוצאות.",
-
   "reportsTitle": "דוחות",
   "reportTabOverview": "סקירה",
   "reportTabCalculator": "מחשבון",
-  "reportTabGoals": "יעדים",
   "reportTabSiyumim": "סיומים",
   "reportTabMefarshim": "מפרשים",
-
   "statsOverall": "סך הכול",
   "statsLearned": "נלמד",
   "statsStreak": "רצף",
@@ -295,7 +265,6 @@
   "statsProgressOverTime": "התקדמות לאורך זמן",
   "statsActivity": "פעילות (12 השבועות האחרונים)",
   "statsNeedMoreData": "למד עוד כמה יחידות כדי לראות מגמה.",
-
   "calculatorWhatFinishing": "מה אתה מסיים?",
   "calculatorRemaining": "נותרו {remaining} מתוך {total}",
   "calculatorModeRate": "קצב",
@@ -310,9 +279,6 @@
   "calculatorCycleDayHelper": "1 = הכמות הראשונה למעלה; 4 = אתה ביום הרביעי",
   "calculatorTarget": "יעד: {date}",
   "calculatorPickDate": "בחירת תאריך",
-  "calculatorSaveGoal": "שמירה כיעד",
-  "calculatorGoalSaved": "נשמר כיעד",
-  "calculatorGoalSetFor": "נקבע יעד עבור ״{name}״",
   "calculatorAlreadyFinished": "כבר סיימת! 🎉",
   "calculatorEnterDailyAmount": "הזן כמות יומית גדולה מ־0.",
   "calculatorEnterAmounts": "הזן כמויות, לדוגמה ״5, 5, 0, 10״.",
@@ -322,7 +288,6 @@
   "calculatorFinishOn": "תסיים בתאריך {date}\n(בעוד {days, plural, =1{יום אחד} other{{days} ימים}} בערך).",
   "calculatorCycleLength": "\nאורך המחזור: {days, plural, =1{יום אחד} other{{days} ימים}}.",
   "calculatorRequiredRate": "למד {rate} ליום כדי לסיים עד\n{date}.",
-
   "cyclesTitle": "מחזורי לימוד",
   "cyclesWhichToShow": "אילו מחזורים להציג",
   "cyclesNew": "מחזור חדש",
@@ -353,7 +318,6 @@
   "cycleLinkTitle": "קישור ״{name}״ אל…",
   "whatLinkingSefer": "קישור ״{from}״ אל {to}",
   "cycleLinked": "״{from}״ קושר אל {to}",
-
   "editCycleTitle": "עריכת מחזור",
   "newCycleTitle": "מחזור חדש",
   "editCycleNameHint": "לדוגמה משנה יומית, רמב״ם יומי, סדר החזרה שלי",
@@ -378,7 +342,6 @@
   "editCycleNeedPerDay": "יחידות ליום חייב להיות לפחות 1.",
   "editCycleNeedSegment": "הוסף לפחות ספר אחד שהמחזור יעבור עליו.",
   "whatSavingCycle": "שמירת המחזור ״{name}״",
-
   "addNodeTitle": "הוספה",
   "editNodeTitle": "עריכת ״{name}״",
   "addNodeParent": "פריט אב",
@@ -398,7 +361,6 @@
   "addNodeTooManyNames": "רשמת {names} שמות יחידות אך יש רק {units} יחידות.",
   "whatSavingNode": "שמירת ״{name}״",
   "whatAddingNode": "הוספת ״{name}״",
-
   "profilesTitle": "פרופילים",
   "profilesNew": "פרופיל חדש",
   "profilesActive": "פעיל",
@@ -412,7 +374,6 @@
   "profileLastOneKept": "חייב להישאר לפחות פרופיל אחד, ולכן ״{name}״ נשמר.",
   "profileDeleteFailed": "מחיקת ״{name}״ נכשלה.",
   "whatCreatingProfile": "יצירת הפרופיל ״{name}״",
-
   "sortSheetTitle": "מיון העץ",
   "sortDescending": "סדר יורד",
   "sortDescendingSubtitle": "הגבוה / האחרון תחילה",
@@ -427,7 +388,6 @@
   "sortMetricLearned": "כמות שנלמדה",
   "sortMetricRemaining": "כמות שנותרה",
   "sortMetricLastLearned": "נלמד לאחרונה",
-
   "sessionLearning": "{clock}  ·  לומד",
   "sessionPaused": "{clock}  ·  מושהה",
   "sessionLabelled": "{clock}  ·  {label}",
@@ -437,7 +397,6 @@
   "whatPausingSession": "השהיית הלימוד",
   "whatResumingSession": "המשך הלימוד",
   "whatDiscardingSession": "ביטול הלימוד",
-
   "settingsTitle": "הגדרות",
   "settingsSectionCalendar": "לוח שנה",
   "settingsCalendarGregorian": "לועזי (גרגוריאני)",
@@ -460,7 +419,6 @@
   "settingsDaySheetCollapsedHelp": "שורה לכל תוכנית, עם כמה ממנה נעשה. פותחים תוכנית כדי להגיע ליחידות שלה.",
   "settingsDaySheetLayoutExplain": "מספר התוכניות שנופלות על יום הוא בדרך כלל אותו דבר מיום ליום, ולכן זו הגדרה ולא בחירה לכל יום.",
   "whatChangingDaySheetLayout": "שינוי אופן הסידור של יום",
-
   "settingsSectionReminders": "תזכורות",
   "settingsDailyNudge": "תזכורת לימוד יומית",
   "settingsDailyNudgeSubtitle": "הצגת תזכורת באפליקציה אם עדיין לא למדת היום",
@@ -494,10 +452,9 @@
   "settingsClearSettings": "ניקוי ההגדרות",
   "settingsClearSettingsSubtitle": "איפוס ההעדפות והסרת היעדים, מחזורי הלימוד, הספרים שהוספת, המפרשים והגדרות החובה. יומן הלימוד שלך נשמר.",
   "settingsClearTitle": "לנקות את כל ההגדרות?",
-  "settingsClearBody": "פעולה זו מאפסת את ההעדפות ומסירה את היעדים, מחזורי הלימוד, הספרים שהוספת, המפרשים שהוספת והגדרות המפרשים הנדרשים. יומן הלימוד שלך (כל מה שסימנת כנלמד) אינו נוגע.",
+  "settingsClearBody": "פעולה זו מאפסת את ההעדפות ומסירה את מחזורי הלימוד, הספרים שהוספת, המפרשים שהוספת והגדרות המפרשים הנדרשים. יומן הלימוד שלך (כל מה שסימנת כנלמד) והתוכניות שלך — כולל תאריכי הסיום שבהן — אינם נוגעים.",
   "whatClearingSettings": "ניקוי ההגדרות",
   "settingsCleared": "ההגדרות נוקו",
-
   "settingsBackupReminder": "הזכר לי לגבות",
   "settingsBackupReminderSubtitle": "הודעה כשיש לימוד שאף ייצוא אינו כולל. הנתונים שלך לעולם אינם יוצאים מהמכשיר מעצמם — הייצוא הזה הוא העותק היחיד שישרוד את אובדנו.",
   "whatChangingBackupReminder": "שינוי תזכורת הגיבוי",
@@ -518,7 +475,6 @@
   "backupBannerAction": "גיבוי",
   "backupBannerDismiss": "כיבוי התזכורת הזו",
   "backupBannerDismissed": "תזכורת הגיבוי כבויה — אפשר להפעילה שוב בהגדרות ← גיבוי",
-
   "backupSaveDialogTitle": "שמירת גיבוי",
   "backupChooseFile": "בחירת קובץ גיבוי",
   "backupChooseRestoreFile": "בחירת גיבוי לשחזור",
@@ -545,9 +501,7 @@
   "restoreConfirmIntro": "פעולה זו מתאימה את היסטוריית הלימוד שלך לגיבוי במדויק, ומבטלת כל מה שנרשם מאז.",
   "restoreConfirmIntroEverything": "פעולה זו מתאימה את כל הפרופיל לגיבוי, ומבטלת כל מה שנרשם מאז — כולל הספרים והיעדים שהוספת, וההגדרות שלך חוזרות למה שכתוב בגיבוי.",
   "restoreConfirmLosingCustom": "{count, plural, =1{ספר מיוחד, מפרש או הגדרת מפרשים אחת שהוספת מאז הגיבוי יימחקו.} other{{count} ספרים מיוחדים, מפרשים והגדרות מפרשים שהוספת מאז הגיבוי יימחקו.}}",
-  "restoreConfirmLosingGoals": "{count, plural, =1{תאריך יעד אחד שקבעת מאז הגיבוי יימחק.} other{{count} תאריכי יעד שקבעת מאז הגיבוי יימחקו.}}",
   "restoreSummaryDeletedCustom": "{count, plural, =1{ספר מיוחד או הגדרה אחת נמחקו} other{{count} ספרים מיוחדים והגדרות נמחקו}}",
-  "restoreSummaryDeletedGoals": "{count, plural, =1{יעד אחד נמחק} other{{count} יעדים נמחקו}}",
   "restoreConfirmLosing": "{count, plural, =1{יחידה אחת שסימנת מאז הגיבוי לא תהיה מסומנת עוד.} other{{count} יחידות שסימנת מאז הגיבוי לא יהיו מסומנות עוד.}}",
   "restoreConfirmGaining": "{count, plural, =1{יחידה אחת תסומן מחדש.} other{{count} יחידות יסומנו מחדש.}}",
   "restoreConfirmBackupFirst": "ייצא גיבוי טרי תחילה אם ברצונך לשמור על ההתקדמות החדשה יותר.",
@@ -556,7 +510,6 @@
   "restoreSummary": "שוחזר לגיבוי: {changes}",
   "restoreSummaryRestored": "{count, plural, =1{יחידה אחת מסומנת מחדש} other{{count} יחידות מסומנות מחדש}}",
   "restoreSummaryRemoved": "{count, plural, =1{יחידה אחת אינה מסומנת עוד} other{{count} יחידות אינן מסומנות עוד}}",
-
   "plannerTodayTitle": "יעדים להיום",
   "plannerTodayEmpty": "אין דבר מתוכנן להיום.",
   "plannerTodayScheduled": "מתוכנן להיום",
@@ -573,7 +526,6 @@
   "plannerCalendarPreviousDay": "היום שלפני",
   "plannerCalendarNextDay": "היום שאחרי",
   "plannerCalendarSiyum": "סיום",
-
   "navLearningPlans": "תוכניות",
   "plansTitle": "תוכניות",
   "plansEmpty": "אין תוכניות עדיין. הוסיפו אחת כדי להתחיל לתכנן.",
@@ -610,7 +562,11 @@
   "plansAmountInvalid": "הזינו מספר שלם, אפס או יותר.",
   "plansDeleteConfirm": "למחוק את {name}?",
   "@plansDeleteConfirm": {
-    "placeholders": { "name": { "type": "String" } }
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
   },
   "plansCancel": "ביטול",
   "plansDeleteConfirmAction": "מחיקה",
@@ -640,13 +596,17 @@
   "@dateEntryMeans": {
     "description": "התאריך שהשדה הבין, מחזר לקריאה כדי שאפשר יהיה להבחין בין שגיאת הקלדה לבין תאריך אמיתי. התאריך מודפס בלוח השנה של הקורא, שאינו בהכרח זה שהוקלד.",
     "placeholders": {
-      "date": { "type": "String" }
+      "date": {
+        "type": "String"
+      }
     }
   },
   "@dateEntryAmbiguous": {
     "description": "שדה תאריך בעל שני קריאות תקינות, ושתיהן מוצגות. לעולם אינו נפתר בשקט: חריג תאריך ביום הלא נכון הוא תכנון ששקט דורש כלום.",
     "placeholders": {
-      "dates": { "type": "String" }
+      "dates": {
+        "type": "String"
+      }
     }
   },
   "plansDateAdd": "הוספת תאריך",
@@ -657,7 +617,7 @@
   "plansSequenceAdd": "הוספת ספר",
   "plansUnitsDue": "{count} יחידות",
   "plansDaySheetNothing": "אין דבר מתוכנן ביום הזה.",
-    "plansLedgerDone": "נלמד ביום זה",
+  "plansLedgerDone": "נלמד ביום זה",
   "plansLedgerRecordedNotCounted": "נרשם ביומן אך לא נספר לתוכנית הזו — סימון יוסיף אותו לכאן",
   "plansRecompute": "חישוב מחדש מיום זה",
   "plansReviewAdd": "הוספת שלב חזרה",
@@ -704,7 +664,6 @@
   "plansDaySheetSetFor": "כמות עבור {plan} ביום הזה",
   "plansSequenceTotal": "{count} יחידות בסך הכול",
   "plansSequenceTotalOpen": "{count} יחידות נלמדו, ללא סיום",
-
   "plansRange": "טווח יחידות",
   "plansRangeHelp": "השאירו גבול ריק כדי להשתמש בכל הספר.",
   "plansRangeFrom": "יחידה ראשונה",
@@ -719,7 +678,7 @@
   "planTargetsTitle": "עד מתי",
   "planTargetsStep": "{what} עד {date}",
   "planTargetsChain": "הכול, עד {date}",
-  "planTargetsNeeds": "צריך {perDay} ביום על פני {days} הימים שבהם זה נדרש",
+  "planTargetsNeeds": "צריך {perDay} ביום · נותרו {units}",
   "planTargetsDoing": "בפועל {perDay} ביום",
   "planTargetsLands": "בקצב הזה זה נוחת ב-{date}",
   "planTargetsNoRate": "אין עדיין קצב — לא סומן כלום בשבוע האחרון",
@@ -737,14 +696,12 @@
   "plansPacingFitsOn": "בקצב הזה זה יסתיים ב-{date}",
   "plansPacingNeedsPerDay": "לשם כך צריך {perDay} ביום",
   "plansPacingNoFit": "אי אפשר לסיים בחלון הזה — התוכנית לא דורשת כלום בימים האלה",
-
   "planStandingTitle": "מה המצב",
   "planStandingProgress": "{done} מתוך {total} יחידות נלמדו",
   "planStandingCount": "{done} יחידות נלמדו",
   "planStandingOn": "ב{unit}",
   "planStandingFinished": "הושלם.",
   "planStandingNone": "התוכנית הזאת עדיין לא מפנה לספר, ולכן אין כאן מה למדוד. הוסיפו אחד בחריגים ובסדר כדי לראות איך היא מתקדמת.",
-
   "planRateTitle": "איך היא מתקדמת",
   "planRateAverage": "עושה {rate} ביום מאז {date}",
   "planRateRecent": "עושה {rate} ביום, לאורך {days, plural, =1{היום האחרון} =2{שני הימים האחרונים} other{{days} הימים האחרונים}} שבהם ביקשה",
@@ -755,19 +712,16 @@
   "planRecomputeFrom": "חישוב מחדש מיום מסוים",
   "planRecomputeFromHelp": "בחרו את היום שממנו לחשב מחדש. זה אותו חישוב שגיליון היום ביומן מציע.",
   "planRecomputeDayTitle": "לחשב מחדש מאיזה יום?",
-
   "plansReview": "חזרה",
   "plansReviewDueCount": "{count} מחויבים בחזרה",
   "plansReviewNotToday": "אין מה לחזור עליו היום.",
   "plansReviewLearnedOn": "נלמד או נחזר ב־{date}",
-
   "crashLogTitle": "יומן קריסות",
   "crashLogCopy": "העתקה ללוח",
   "crashLogClear": "ניקוי היומן",
   "crashLogCopied": "יומן הקריסות הועתק",
   "whatCopyingCrashLog": "העתקת יומן הקריסות",
   "crashLogEmpty": "דבר לא קרס.\n\nאם משהו יקרוס אי־פעם, הפרטים יגיעו לכאן — במכשיר הזה בלבד — כדי שתוכל להעתיק אותם לדיווח על תקלה.",
-
   "errorCatalogTitle": "לא ניתן היה לטעון את הקטלוג",
   "errorCatalogBody": "רשימת הספרים המובנית לא נטענה, ולכן אי אפשר להציג את העץ. יומן הלימוד שלך לא נפגע.",
   "errorLogTitle": "לא ניתן היה לקרוא את יומן הלימוד",
@@ -779,7 +733,6 @@
   "errorHideDetails": "הסתרת הפרטים",
   "errorOpenCrashLog": "פתיחת יומן הקריסות",
   "errorDetailsHint": "השגיאה המלאה מופיעה למטה, וכבר נרשמה ביומן הקריסות.",
-
   "dayTypeTitle": "סוג יום",
   "dayTypeHelp": "שם שאתם בוחרים לסוג של יום — בין הזמנים, יום טוב, יום תענית — והימים שנושאים אותו. תוכנית יכולה לומר מה לעשות ביום כזה.",
   "dayTypeNone": "עוד אין סוגי יום.",
@@ -792,5 +745,19 @@
   "dayTypeMarkRangeHelp": "כל יום מהתאריך הראשון עד השני.",
   "dayTypeRangeFrom": "היום הראשון",
   "dayTypeRangeTo": "היום האחרון",
-  "dayTypeRangeReversed": "היום האחרון לפני הראשון — לא סומן דבר."
+  "dayTypeRangeReversed": "היום האחרון לפני הראשון — לא סומן דבר.",
+  "targetsEmpty": "אין עדיין תאריכי סיום.",
+  "targetsSetOne": "לחשב תאריך",
+  "reportTabTargets": "יעדים",
+  "tooltipRemoveTarget": "הסרת תאריך סיום",
+  "whatRemovingTarget": "הסרת תאריך הסיום עבור {name}",
+  "targetRemovedFor": "תאריך הסיום עבור ״{name}״ הוסר",
+  "whatRestoringTarget": "החזרת תאריך הסיום עבור {name}",
+  "whatSettingTarget": "קביעת תאריך סיום עבור {name}",
+  "calculatorSaveTarget": "שמירה כתאריך סיום",
+  "calculatorTargetSaved": "תאריך הסיום נשמר",
+  "calculatorTargetSetFor": "נקבע תאריך סיום עבור ״{name}״",
+  "tooltipSetTargetDate": "קביעת תאריך סיום",
+  "targetSetFor": "נקבע תאריך סיום עבור ״{name}״",
+  "targetsOpenPlan": "פתיחת התוכנית"
 }

@@ -72,7 +72,7 @@ void main() {
         Routes.stats,
         Routes.calculator,
         Routes.cycles,
-        Routes.goals,
+        Routes.targets,
         Routes.siyumim,
         Routes.journal,
         Routes.mefarshim,

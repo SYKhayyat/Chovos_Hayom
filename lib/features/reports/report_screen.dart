@@ -4,7 +4,7 @@ import '../../core/breakpoints.dart';
 import '../../core/focus.dart';
 import '../../l10n/generated/app_localizations.dart';
 import 'calculator_section.dart';
-import 'goals_section.dart';
+import 'targets_section.dart';
 import 'chazara_section.dart';
 import 'mefarshim_section.dart';
 import 'overview_section.dart';
@@ -38,7 +38,7 @@ import 'siyumim_section.dart';
 enum ReportSection {
   overview,
   calculator,
-  goals,
+  targets,
   siyumim,
   mefarshim,
   chazara;
@@ -46,7 +46,7 @@ enum ReportSection {
   String label(AppLocalizations l10n) => switch (this) {
     ReportSection.overview => l10n.reportTabOverview,
     ReportSection.calculator => l10n.reportTabCalculator,
-    ReportSection.goals => l10n.reportTabGoals,
+    ReportSection.targets => l10n.reportTabTargets,
     ReportSection.siyumim => l10n.reportTabSiyumim,
     ReportSection.mefarshim => l10n.reportTabMefarshim,
     ReportSection.chazara => l10n.reportTabChazara,
@@ -71,8 +71,8 @@ enum ReportSection {
 /// scrollable instead of arriving frozen and waiting for somebody to notice on
 /// a device they do not have.
 ///
-/// The two sections that do **not** use this are not oversights. Goals is rows
-/// of remove buttons and the Calculator is a form; both are full of focusable
+/// The two sections that do **not** use this are not oversights. Targets is rows
+/// of cards and the Calculator is a form; both are full of focusable
 /// widgets, so ordinary traversal reaches them and scrolls as it goes, and
 /// claiming the arrow keys ahead of it would make the D-pad scroll *past* the
 /// controls instead of onto them.
@@ -174,7 +174,7 @@ class ReportScreen extends StatelessWidget {
           children: [
             OverviewSection(),
             CalculatorSection(),
-            GoalsSection(),
+            TargetsSection(),
             SiyumimSection(),
             MefarshimSection(),
             ChazaraSection(),

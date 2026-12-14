@@ -64,7 +64,7 @@ final Map<String, List<String>> harnessCovers = {
     'principles/compact-layout-holds',
   ],
   Routes.calculator: ['reports/tabs', 'reports/calculator-answers'],
-  Routes.goals: ['reports/tabs', 'reports/goal-round-trip'],
+  Routes.targets: ['reports/tabs', 'reports/target-round-trip'],
   Routes.siyumim: ['reports/tabs', 'reports/siyum-round-trip'],
   Routes.mefarshim: ['reports/tabs', 'reports/meforish-round-trip'],
   Routes.cycles: [

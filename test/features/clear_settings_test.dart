@@ -1,6 +1,6 @@
 import 'dart:convert';
 
-import 'package:chovos_hayom/application/goals.dart';
+import 'package:chovos_hayom/application/plans.dart';
 import 'package:chovos_hayom/application/providers.dart';
 import 'package:chovos_hayom/application/sorting.dart';
 import 'package:chovos_hayom/application/settings.dart';
@@ -8,6 +8,7 @@ import 'package:chovos_hayom/core/preferences.dart';
 import 'package:chovos_hayom/domain/entities/catalog_node.dart';
 import 'package:chovos_hayom/domain/entities/enums.dart';
 import 'package:chovos_hayom/domain/entities/learning_event.dart';
+import 'package:chovos_hayom/domain/usecases/learning_plan.dart';
 import 'package:chovos_hayom/features/settings/settings_screen.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -19,14 +20,15 @@ import '../support/memory_database.dart';
 
 /// *Clear settings* names what it removes, and removes exactly that.
 ///
-/// `GoalsController.clearAll` was written for this call — its doc comment says
-/// so — and then never wired to it, so a reset that promised to reset the
-/// preferences quietly kept every target date. Goals are configuration, not
-/// history: they travel with the settings in a backup, so they go with them
-/// here too, and the confirmation says so before anything happens.
+/// It used to name goals among them, and once goals became plans' finish dates
+/// (`R22`) that sentence would have promised to delete a plan's target while doing
+/// nothing of the kind — a warning under the wrong name is worse than no warning,
+/// because it invites the press. So the sentence and the behaviour now agree: a
+/// plan is the user's work, not a preference, and clearing preferences leaves it
+/// alone. This test holds both halves.
 void main() {
   testWidgets(
-    'clearing settings clears goals and custom sefarim, not the log',
+    'clearing settings clears custom sefarim and preferences, not plans or the log',
     (tester) async {
       final repo = memoryRepository();
       await repo.addCustomNode(
@@ -53,9 +55,18 @@ void main() {
         ),
       );
       final prefs = InMemoryPreferences({
-        PrefKeys.goalsFor('default'): jsonEncode({
-          'shas.moed.shabbos': '2027-01-01T00:00:00.000',
-        }),
+        PrefKeys.scoped('default', PrefKeys.plans): jsonEncode(
+          const PlansConfig(
+            plans: [
+              LearningPlan(
+                id: 'mine',
+                name: 'Finish Shabbos',
+                unitsPerDay: 2,
+                items: [PlanItem(id: 'mine-1', nodeId: 'shas.moed.shabbos')],
+              ),
+            ],
+          ).toJson(),
+        ),
         PrefKeys.themeMode: 'dark',
         PrefKeys.scoped('default', PrefKeys.sortMetric): 'percent',
       });
@@ -77,7 +88,7 @@ void main() {
       final container = ProviderScope.containerOf(
         tester.element(find.byType(SettingsScreen)),
       );
-      expect(container.read(goalsProvider), isNotEmpty);
+      expect(container.read(plansConfigProvider).plans, isNotEmpty);
       expect(container.read(settingsProvider).sort.metric, SortMetric.percent);
 
       await tester.scrollUntilVisible(find.text('Clear settings'), 200);
@@ -88,12 +99,14 @@ void main() {
       await tester.tap(find.text('Clear settings'));
       await tester.pumpAndSettle();
 
-      // The confirmation says what goes, before it goes.
-      expect(find.textContaining('removes your goals'), findsOneWidget);
+      // The confirmation says what goes — and what does not.
+      expect(find.textContaining('are not touched'), findsOneWidget);
       await tester.tap(find.widgetWithText(FilledButton, 'Clear'));
       await tester.pumpAndSettle();
 
-      expect(container.read(goalsProvider), isEmpty);
+      // A plan is the user's work, not a preference: a reset that deleted one
+      // would be a data loss announced under the wrong name.
+      expect(container.read(plansConfigProvider).plans, hasLength(1));
       expect(
         container.read(settingsProvider).sort.metric,
         isNot(SortMetric.percent),

@@ -414,6 +414,65 @@ The door is one button on the cycles card, shown only for Bavli (the Yerushalmi 
 subtree) and only while the plan does not exist — an offer that outlived its plan would be an
 invitation to overwrite one the user had since personalised.
 
+**The second half of step 8 is done too: goals are a query.** `GoalEvaluator`,
+`GoalsController`, `goalStatusProvider`, `lib/features/reports/goals_section.dart`,
+`lib/features/common/goal_status.dart` and the `goals:<profile>` preference are deleted. What
+replaces them:
+
+* **`TargetSetting`** (`lib/domain/usecases/target_setting.dart`) — the one writer. A date set from a
+  sefer's flag or carried out of the calculator goes on the step that already covers the sefer
+  (`PlanItem.finishBy`), or into a plan made for it, which also gets the base rate the date implies.
+  The date is **always on a step, never on the plan's pacing**, so the banner that reads it and the
+  button that removes it look at one field.
+* **`plansWithTargetsProvider` / `nodeTargetProvider`** (`lib/application/targets.dart`) — the report's
+  list and a sefer's banner, both read through `PlanTargets`, which is what the plan screen reads.
+  `PlanTargets.forItem` was extracted from `current` so "the step in hand" and "the step over this
+  sefer" are one body.
+* **`TargetLine`** (`lib/features/common/target_line.dart`) — one rendering of a target, and
+  `report_guard_test` now bans `planTargetsNeeds(` outside it, because that is exactly the drift
+  `goal_status.dart` used to exist to prevent.
+
+Three things the migration changed in the app's own words, each because the model changed:
+
+* **The calculator's "By date" answer moved onto the model** — `PacingSolver.perDayFlat` instead of
+  `Predictor.requiredPerDay`. Whole units, because a plan asks for whole units: "learn 1.69 a day"
+  was a rate no day could ever ask for, and following it exactly still finishes late.
+* **`planTargetsNeeds` said the wrong noun** (`F20`, below).
+* **"Clear settings" no longer claims to remove goals**, and a restore-everything no longer counts
+  them: a plan travels in the settings map, which that mode already replaces wholesale. A warning
+  that names the wrong object invites the press.
+
+**A v7 file's `goals` map is still read.** `BackupService` stopped writing the key (v8) and keeps
+parsing it; the import turns each entry into a plan step through the same writer, against the
+**merged** catalog and the log as it stands *after* the file's own custom sefarim and events have
+landed (`mergeCatalog` was extracted from `mergedCatalogProvider` for exactly this). A sefer the
+catalog does not know is skipped rather than given a plan over nothing.
+
+**Two bugs the tests found, both worth the paragraph.** The banner's undo reached through the
+`ConsumerWidget` that *owned the banner* — and removing the last target removes the banner, so Undo
+ran against a disposed `ref` and silently did nothing; the notifier is now captured before the write
+(the same thing the goal code did, for the same reason). And `target_setting.dart` computed its day
+count from a `Duration`, which `day_math_guard_test` caught: a calendar day is 23 or 25 hours twice a
+year and `inDays` truncates the 23 to zero.
+
+### F20 — A target line said "days" and meant "units" (Low, **fixed**)
+
+`planTargetsNeeds` was `"Needs {perDay} a day over the {days} days it asks"`, and the value passed for
+`{days}` was `TargetCheck.remaining` — **units still owed**, not days. A plan with 24 dapim left and
+six open days read "Needs 4 a day over the 24 days it asks": two numbers, one of them labelled as a
+thing it is not, on a line whose whole job is to be checkable.
+
+Nothing caught it because the message is only *rendered*, and the test that read it asserted the
+sentence as a whole — `find.text('Needs 4 a day over the 24 days it asks')` — so the label and the
+number were confirmed together, in the same breath, by a test written from the same reading.
+
+Step 8's second half put this sentence on a **third** surface (a sefer's banner, the report's list,
+and the plan screen), which is when a wrong noun becomes three wrong sentences. So the message is now
+`"Needs {perDay} a day · {units} left"`, the placeholder is named for what it holds, and the ARB
+declares it as `int` — `arb_guard_test` checks the declaration and now fails if a message interpolates
+an undeclared placeholder, which is how the missing `@targetSetFor` block was caught in this same
+change.
+
 ## Verification
 
 - `dart analyze --fatal-infos` — clean.

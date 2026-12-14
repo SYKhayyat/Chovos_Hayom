@@ -21,10 +21,12 @@ import '../support/source_scan.dart';
 ///    about any one section, and a fourth figures-only section that forgets it
 ///    is not broken in any way a test on a touchscreen can see.
 ///
-/// 3. **A goal is rendered in one place.** The unit grid's banner and the Goals
-///    section used to write the same three facts out separately, against two ARB
-///    templates that differed only in their first word. `goal_status.dart` is
-///    where that sentence lives; `l10n.goalStatus` may only be read there.
+/// 3. **A target is rendered in one place.** A sefer's banner and the plan screen
+///    both say *"this date, this rate, on pace or behind"*, and there used to be a
+///    `GoalStatus` rendering it in one and a plan `finishBy` rendering it in the
+///    other. `target_line.dart` is where that sentence lives now — one object
+///    (`TargetCheck`), one rendering — so a headline or a verdict may only be
+///    built there.
 ///
 /// 4. **There is one form that records learning.** `add_chazara_sheet.dart` was
 ///    the log sheet again, and every one of the three ways it had drifted was a
@@ -43,7 +45,7 @@ void main() {
   const homes = <String, String>{
     'Scaffold': 'lib/features/reports/report_screen.dart',
     'DpadScroll': 'lib/features/reports/report_screen.dart',
-    'goalStatus': 'lib/features/common/goal_status.dart',
+    'targetHeadline': 'lib/features/common/target_line.dart',
     'logSheetManualDateTime': 'lib/features/unit_grid/log_unit_sheet.dart',
   };
 
@@ -66,11 +68,11 @@ void main() {
     ),
     (
       why:
-          'renders the goal sentence outside goal_status.dart — that is how '
-          'the banner and the row came to say the same thing two ways',
-      pattern: r'l10n\.goalStatus\(|\.goalStatus\(',
-      sample: 'final text = l10n.goalStatus(date, rate, status);',
-      home: 'goalStatus',
+          'builds the target sentence outside target_line.dart — that is how '
+          'the banner and the plan screen came to say the same thing two ways',
+      pattern: r'\bplanTargetsNeeds\(|\bplanTargetsBehind\b|\bplanTargetsOnPace\b',
+      sample: 'Text(l10n.planTargetsNeeds(rate, remaining))',
+      home: 'targetHeadline',
     ),
     (
       why:

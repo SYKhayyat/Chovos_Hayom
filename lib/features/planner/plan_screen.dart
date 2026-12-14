@@ -1,11 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../application/day_kinds.dart';
 import '../../application/plans.dart';
 import '../../application/providers.dart';
 import '../../application/settings.dart';
 import '../../application/stats.dart';
+import '../../application/targets.dart';
 import '../../app/routes.dart';
 import '../../core/calendar.dart';
 import '../../core/day.dart';
@@ -16,10 +16,10 @@ import '../../domain/usecases/learning_plan.dart';
 import '../../domain/usecases/plan_position.dart';
 import '../../domain/usecases/plan_rate.dart';
 import '../../domain/usecases/review_due.dart';
-import '../../domain/usecases/plan_targets.dart';
 import '../../l10n/generated/app_localizations.dart';
 import '../common/date_field.dart';
 import '../common/naming.dart';
+import '../common/target_line.dart';
 import 'reflow_sheet.dart';
 
 /// One plan's own screen: where it stands, how fast it is actually moving, and
@@ -381,129 +381,13 @@ class _Targets extends ConsumerWidget {
       children: [
         Text(l10n.planTargetsTitle, style: theme.textTheme.titleMedium),
         const SizedBox(height: 8),
-        if (step != null) _line(context, l10n, mode, step, theme, isStep: true),
+        if (step != null) TargetLine(target: step, mode: mode, isStep: true),
         if (step != null && chain != null) const SizedBox(height: 12),
-        if (chain != null)
-          _line(context, l10n, mode, chain, theme, isStep: false),
-      ],
-    );
-  }
-
-  Widget _line(
-    BuildContext context,
-    AppLocalizations l10n,
-    CalendarMode mode,
-    TargetCheck target,
-    ThemeData theme, {
-    required bool isStep,
-  }) {
-    final date = DateDisplay.format(target.finishBy.midnight, mode);
-    final needs = target.needsPerDay;
-    final rate = target.recentPerDay;
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(
-          isStep
-              ? l10n.planTargetsStep(target.what ?? '', date)
-              : l10n.planTargetsChain(date),
-          style: theme.textTheme.bodyLarge,
-        ),
-        if (target.isComplete)
-          Text(l10n.planStandingFinished, style: theme.textTheme.bodySmall)
-        else ...[
-          if (needs != null)
-            Text(
-              l10n.planTargetsNeeds(
-                measuredPerDayText(needs.toDouble()),
-                target.remaining,
-              ),
-              style: theme.textTheme.bodySmall,
-            ),
-          if (rate == null)
-            Text(l10n.planTargetsNoRate, style: theme.textTheme.bodySmall)
-          else ...[
-            Text(
-              l10n.planTargetsDoing(measuredPerDayText(rate)),
-              style: theme.textTheme.bodySmall,
-            ),
-            if (target.finish != null)
-              Text(
-                l10n.planTargetsLands(
-                  DateDisplay.format(target.finish!.midnight, mode),
-                ),
-                style: theme.textTheme.bodySmall,
-              ),
-          ],
-          // The yes-or-no the numbers are for, coloured through the theme so it
-          // follows the app's own light/dark and error colours.
-          if (target.isBehind)
-            Text(
-              l10n.planTargetsBehind,
-              style: theme.textTheme.bodySmall?.copyWith(
-                color: theme.colorScheme.error,
-              ),
-            )
-          else if (target.isOnPace)
-            Text(l10n.planTargetsOnPace, style: theme.textTheme.bodySmall),
-          // `F10`: what a slid plan promises beyond the amounts it asks for. Only
-          // the chain ever has this — a step does not move the plan's own end.
-          if (target.slidTo != null)
-            Text(
-              l10n.planTargetsSlid(
-                DateDisplay.format(target.slidTo!.midnight, mode),
-              ),
-              style: theme.textTheme.bodySmall,
-            ),
-        ],
+        if (chain != null) TargetLine(target: chain, mode: mode),
       ],
     );
   }
 }
-
-/// Both targets in force for [planId], read once per change.
-///
-/// A record rather than a class: there is no behaviour here and no third value —
-/// the two are computed together because a screen shows them together, and a
-/// pair of providers would let one of them be stale while the other was fresh.
-/// Both targets a screen can show for one plan: the step in hand, and the chain.
-///
-/// A record alias rather than a class, because there is no behaviour here and no
-/// third value — a pair of providers would let one of them be stale while the
-/// other was fresh, and a screen shows them together.
-typedef PlanTargetPair = ({TargetCheck? step, TargetCheck? chain});
-
-final planTargetsProvider = Provider.autoDispose.family<PlanTargetPair, String>(
-  (ref, id) {
-    final catalog = ref.watch(mergedCatalogProvider).asData?.value;
-    final fold = ref.watch(foldProvider).asData?.value;
-    final plan = ref.watch(planByIdProvider(id));
-    if (catalog == null || fold == null || plan == null) {
-      return (step: null, chain: null);
-    }
-    final asOf = Day.of(ref.watch(clockProvider)());
-    final layers = ref.watch(layerRolesProvider);
-    final kinds = ref.watch(dayKindsProvider).onDay;
-    return (
-      step: PlanTargets.current(
-        plan,
-        catalog,
-        fold,
-        asOf,
-        layers: layers,
-        dayTypes: kinds,
-      ),
-      chain: PlanTargets.chain(
-        plan,
-        catalog,
-        fold,
-        asOf,
-        layers: layers,
-        dayTypes: kinds,
-      ),
-    );
-  },
-);
 
 /// How much the plan is actually doing per day, against what it asks.
 class _Rate extends StatelessWidget {

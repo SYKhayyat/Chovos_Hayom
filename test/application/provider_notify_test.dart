@@ -1,7 +1,8 @@
 import 'package:chovos_hayom/application/backup_service.dart';
 import 'package:chovos_hayom/application/backup_status.dart';
-import 'package:chovos_hayom/application/goals.dart';
+import 'package:chovos_hayom/application/plans.dart';
 import 'package:chovos_hayom/application/providers.dart';
+import 'package:chovos_hayom/application/targets.dart';
 import 'package:chovos_hayom/application/settings.dart';
 import 'package:chovos_hayom/application/sorting.dart';
 import 'package:chovos_hayom/application/stats.dart';
@@ -11,7 +12,9 @@ import 'package:chovos_hayom/domain/entities/catalog_node.dart';
 import 'package:chovos_hayom/domain/entities/enums.dart';
 import 'package:chovos_hayom/domain/entities/learning_event.dart';
 import 'package:chovos_hayom/domain/repositories/catalog_repository.dart';
+import 'package:chovos_hayom/core/day.dart';
 import 'package:chovos_hayom/domain/repositories/progress_repository.dart';
+import 'package:chovos_hayom/domain/usecases/learning_plan.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -202,73 +205,99 @@ void main() {
     });
   });
 
-  group('goalStatusProvider', () {
-    test(
-      'a mark that moves none of this goal\'s numbers does not notify it',
-      () async {
-        await container
-            .read(goalsProvider.notifier)
-            .setGoal('shas.zeraim.berachos', DateTime(2026, 6, 1));
-        final berachosGoal = _Counter();
-        container.listen(
-          goalStatusProvider('shas.zeraim.berachos'),
-          (_, _) => berachosGoal.bump(),
-        );
-
-        // A different mesechta *and* outside the 30-day pace window, so neither
-        // `remaining` nor `currentPace` moves. The provider still re-derives — it
-        // watches the log — it just has nothing new to say, and says nothing.
-        await repo.addEvent(
-          LearningEvent(
-            id: 'ancient',
-            profileId: 'default',
-            nodeId: 'shas.moed.shabbos',
-            unitIndex: 12,
-            action: EventAction.done,
-            occurredAt: DateTime(2020, 1, 1),
-            loggedAt: DateTime(2020, 1, 1),
-          ),
-        );
-        await pumpEventQueue();
-
-        expect(berachosGoal.value, 0);
-      },
-    );
-
-    test('a mark inside the pace window notifies every goal, and should', () async {
-      // The honest other half, pinned so a later "optimisation" cannot quietly
-      // take it away. `currentPace` is a whole-log average, so learning a daf of
-      // Shabbos genuinely changes whether the *Berachos* goal is on track. That
-      // rebuild is the feature, not the waste.
-      await container
-          .read(goalsProvider.notifier)
-          .setGoal('shas.zeraim.berachos', DateTime(2026, 6, 1));
-      final berachosGoal = _Counter();
-      container.listen(
-        goalStatusProvider('shas.zeraim.berachos'),
-        (_, _) => berachosGoal.bump(),
+  /// One plan whose only step is [nodeId], racing a date — what a finish date on
+  /// a sefer's grid writes, and what `nodeTargetProvider` reads back.
+  Future<void> seedTarget(String nodeId) =>
+      container.read(plansConfigProvider.notifier).save(
+        LearningPlan(
+          id: 'target-$nodeId',
+          name: nodeId,
+          unitsPerDay: 2,
+          startDay: Day.of(DateTime(2026, 1, 1)),
+          items: [
+            PlanItem(
+              id: 'target-$nodeId-1',
+              nodeId: nodeId,
+              finishBy: Day.of(DateTime(2026, 6, 1)),
+            ),
+          ],
+        ),
       );
 
-      await repo.addEvent(done('shas.moed.shabbos', 12));
+  group('nodeTargetProvider', () {
+    test('a mark that moves none of this target\'s numbers does not notify it', () async {
+      await seedTarget('shas.zeraim.berachos');
+      final berachosTarget = _Counter();
+      container.listen(
+        nodeTargetProvider('shas.zeraim.berachos'),
+        (_, _) => berachosTarget.bump(),
+      );
+
+      // A different mesechta *and* outside the 30-day rate window, so neither
+      // `remaining` nor `recentPerDay` moves. The provider still re-derives — it
+      // watches the log — it just has nothing new to say, and says nothing.
+      await repo.addEvent(
+        LearningEvent(
+          id: 'ancient',
+          profileId: 'default',
+          nodeId: 'shas.moed.shabbos',
+          unitIndex: 12,
+          action: EventAction.done,
+          occurredAt: DateTime(2020, 1, 1),
+          loggedAt: DateTime(2020, 1, 1),
+        ),
+      );
       await pumpEventQueue();
 
-      expect(berachosGoal.value, 1);
+      expect(berachosTarget.value, 0);
     });
 
-    test('a mark inside the goal\'s own node does re-evaluate it', () async {
-      await container
-          .read(goalsProvider.notifier)
-          .setGoal('shas.moed.shabbos', DateTime(2026, 6, 1));
-      final goal = _Counter();
+    test('a mark on another sefer does not notify it either, even inside the window', () async {
+      // The opposite of what the goal-era test asserted, and the difference is
+      // the model's: a goal's pace was a whole-profile average, so a daf of
+      // Shabbos genuinely moved whether *Berachos* was on track. A plan step's
+      // rate is its own sefer's marks (`PlanTargets.forItem`), so it does not —
+      // and pinning the new answer here is what stops a later "let us just use
+      // the profile pace" from quietly coming back.
+      await seedTarget('shas.zeraim.berachos');
+      final berachosTarget = _Counter();
       container.listen(
-        goalStatusProvider('shas.moed.shabbos'),
-        (_, _) => goal.bump(),
+        nodeTargetProvider('shas.zeraim.berachos'),
+        (_, _) => berachosTarget.bump(),
       );
 
       await repo.addEvent(done('shas.moed.shabbos', 12));
       await pumpEventQueue();
 
-      expect(goal.value, 1, reason: 'remaining went down; the row must say so');
+      expect(berachosTarget.value, 0);
+    });
+
+    test('a mark inside the target\'s own node does re-evaluate it', () async {
+      await seedTarget('shas.moed.shabbos');
+      final target = _Counter();
+      container.listen(
+        nodeTargetProvider('shas.moed.shabbos'),
+        (_, _) => target.bump(),
+      );
+
+      // **Carrying the plan id**, because a plan counts its own marks and no
+      // others (`R2`). A tick from the grid is a claim about the learner: it
+      // moves the sefer's progress and not this plan's remainder.
+      await repo.addEvent(
+        LearningEvent(
+          id: 'p1',
+          profileId: 'default',
+          nodeId: 'shas.moed.shabbos',
+          unitIndex: 12,
+          action: EventAction.done,
+          occurredAt: DateTime(2026, 1, 1),
+          loggedAt: DateTime(2026, 1, 1),
+          planId: 'target-shas.moed.shabbos',
+        ),
+      );
+      await pumpEventQueue();
+
+      expect(target.value, 1, reason: 'remaining went down; the row must say so');
     });
   });
 

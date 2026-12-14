@@ -60,7 +60,7 @@ abstract final class Routes {
   /// the two are not the same decision.
   static const stats = '/stats';
   static const calculator = '/calculator';
-  static const goals = '/goals';
+  static const targets = '/targets';
   static const siyumim = '/siyumim';
   static const mefarshim = '/mefarshim';
 
@@ -129,7 +129,11 @@ abstract final class AppRouter {
       ['planner', 'plans', 'edit', final id] => EditPlanScreen(planId: id),
       ['stats'] => const ReportScreen(),
       ['calculator'] => const ReportScreen(section: ReportSection.calculator),
-      ['goals'] => const ReportScreen(section: ReportSection.goals),
+      ['targets'] => const ReportScreen(section: ReportSection.targets),
+      // The address this tab had while a target date was called a "goal". Kept
+      // as an alias rather than dropped: the rename was the model's, not the
+      // user's, and a saved link is a promise the app made.
+      ['goals'] => const ReportScreen(section: ReportSection.targets),
       ['siyumim'] => const ReportScreen(section: ReportSection.siyumim),
       ['mefarshim'] => const ReportScreen(section: ReportSection.mefarshim),
       ['chazara'] => const ReportScreen(section: ReportSection.chazara),

@@ -1,12 +1,10 @@
 {
   "@@locale": "en",
-
   "@_APP": {},
   "appTitle": "Chovos Hayom",
   "@appTitle": {
     "description": "The application name. Shown in the dashboard app bar and the drawer header."
   },
-
   "@_COMMON_ACTIONS": {},
   "actionCancel": "Cancel",
   "actionSave": "Save",
@@ -35,21 +33,26 @@
   "@namePairHelp": {
     "description": "Under the paired English/Hebrew name fields on the custom-sefer and custom-meforish forms."
   },
-
   "@_WRITE_GUARD": {},
   "writeFailed": "{what} failed.",
   "@writeFailed": {
     "description": "The one failure sentence for every write. {what} is a phrase that completes '… failed', e.g. 'Marking Shabbos daf 2 learned'.",
-    "placeholders": { "what": { "type": "String" } }
+    "placeholders": {
+      "what": {
+        "type": "String"
+      }
+    }
   },
-
   "@_ROUTES": {},
   "notFoundTitle": "Not found",
   "notFoundBody": "There is nothing here.\n\n“{name}” is not a screen this version of the app has.",
   "@notFoundBody": {
-    "placeholders": { "name": { "type": "String" } }
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
   },
-
   "@_DASHBOARD": {},
   "expandAll": "Expand all",
   "collapseAll": "Collapse all",
@@ -58,7 +61,11 @@
   "tooltipSort": "Sort",
   "tooltipSortActive": "Sort: {metric}",
   "@tooltipSortActive": {
-    "placeholders": { "metric": { "type": "String" } }
+    "placeholders": {
+      "metric": {
+        "type": "String"
+      }
+    }
   },
   "tooltipSearch": "Search",
   "tooltipMore": "More actions",
@@ -66,7 +73,11 @@
   "nudgeHaventLearnedToday": "You haven't learned yet today — pick something below!",
   "drawerProfile": "Profile: {name}",
   "@drawerProfile": {
-    "placeholders": { "name": { "type": "String" } }
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
   },
   "navLearningTree": "Learning tree",
   "navLearningCycles": "Learning cycles",
@@ -77,23 +88,36 @@
   "navProfiles": "Profiles",
   "navAddCustomSefer": "Add custom sefer",
   "navSettings": "Settings",
-
   "@_PROGRESS_TILE": {},
   "progressCount": "{learned} / {total}  ({percent}%)",
   "@progressCount": {
     "description": "The count under a node's progress bar. {percent} arrives pre-rounded to one decimal.",
     "placeholders": {
-      "learned": { "type": "int", "format": "decimalPattern" },
-      "total": { "type": "int", "format": "decimalPattern" },
-      "percent": { "type": "String" }
+      "learned": {
+        "type": "int",
+        "format": "decimalPattern"
+      },
+      "total": {
+        "type": "int",
+        "format": "decimalPattern"
+      },
+      "percent": {
+        "type": "String"
+      }
     }
   },
   "meforishCoverage": "{learned}/{total}",
   "@meforishCoverage": {
     "description": "The count beside one meforish's thin coverage line.",
     "placeholders": {
-      "learned": { "type": "int", "format": "decimalPattern" },
-      "total": { "type": "int", "format": "decimalPattern" }
+      "learned": {
+        "type": "int",
+        "format": "decimalPattern"
+      },
+      "total": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
     }
   },
   "nodeMenuTooltip": "Mefarshim / edit / add / hide",
@@ -106,19 +130,46 @@
   "menuRemovePermanently": "Remove permanently",
   "hideNodeTitle": "Hide “{name}”?",
   "@hideNodeTitle": {
-    "placeholders": { "name": { "type": "String" } }
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
   },
   "hideNodeBody": "It is removed from the tree. Your logged progress stays intact, and you can restore it with “Reset to default”.",
   "hideNodeConfirm": "Hide",
   "whatCloning": "Cloning “{name}”",
-  "@whatCloning": { "placeholders": { "name": { "type": "String" } } },
+  "@whatCloning": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
   "clonedNode": "Cloned “{name}”",
-  "@clonedNode": { "placeholders": { "name": { "type": "String" } } },
+  "@clonedNode": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
   "whatHiding": "Hiding “{name}”",
-  "@whatHiding": { "placeholders": { "name": { "type": "String" } } },
+  "@whatHiding": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
   "whatResetting": "Resetting “{name}”",
-  "@whatResetting": { "placeholders": { "name": { "type": "String" } } },
-
+  "@whatResetting": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
   "@_UNIT_LABELS": {},
   "unitLabelPerek": "perek",
   "unitLabelDaf": "daf",
@@ -135,16 +186,25 @@
   "@unitHeading": {
     "description": "A unit named by its type and number, e.g. 'daf 5'. Used wherever a unit has no name of its own.",
     "placeholders": {
-      "label": { "type": "String" },
-      "number": { "type": "int" }
+      "label": {
+        "type": "String"
+      },
+      "number": {
+        "type": "int"
+      }
     }
   },
   "unitCountWithLabel": "{count} {label}",
   "@unitCountWithLabel": {
     "description": "A leaf's size, e.g. '64 dapim'. {label} is already pluralised by unitLabelPlural.",
     "placeholders": {
-      "count": { "type": "int", "format": "decimalPattern" },
-      "label": { "type": "String" }
+      "count": {
+        "type": "int",
+        "format": "decimalPattern"
+      },
+      "label": {
+        "type": "String"
+      }
     }
   },
   "unitLabelPluralPerek": "perakim",
@@ -160,51 +220,89 @@
   "@nodeWithPath": {
     "description": "A node named with where it sits, for flat lists that have no tree around them: 'Shabbos — Shas · Moed'. The qualifier is derived from the node's ancestors rather than typed into its name.",
     "placeholders": {
-      "name": { "type": "String" },
-      "path": { "type": "String" }
+      "name": {
+        "type": "String"
+      },
+      "path": {
+        "type": "String"
+      }
     }
   },
   "@nodeAndUnit": {
     "description": "A unit qualified by its sefer, e.g. 'Shabbos · daf 12'.",
     "placeholders": {
-      "node": { "type": "String" },
-      "unit": { "type": "String" }
+      "node": {
+        "type": "String"
+      },
+      "unit": {
+        "type": "String"
+      }
     }
   },
-
   "@_UNIT_GRID": {},
   "tooltipBulkActions": "Finish all / clear all",
   "tooltipMefarshim": "Mefarshim",
-  "tooltipSetGoalDate": "Set goal date",
   "gridCellSemanticDone": "{unit}, learned",
   "@gridCellSemanticDone": {
     "description": "Screen-reader label for a completed unit cell. Completion is shown visually by colour alone, so it has to be said here.",
-    "placeholders": { "unit": { "type": "String" } }
+    "placeholders": {
+      "unit": {
+        "type": "String"
+      }
+    }
   },
   "gridCellSemanticNotDone": "{unit}, not learned",
   "@gridCellSemanticNotDone": {
-    "placeholders": { "unit": { "type": "String" } }
+    "placeholders": {
+      "unit": {
+        "type": "String"
+      }
+    }
   },
   "gridCellSemanticPartial": "{unit}, partly learned, {percent}%",
   "@gridCellSemanticPartial": {
     "placeholders": {
-      "unit": { "type": "String" },
-      "percent": { "type": "int" }
+      "unit": {
+        "type": "String"
+      },
+      "percent": {
+        "type": "int"
+      }
     }
   },
   "gridCellSemanticReviews": "{count, plural, =1{1 chazara} other{{count} chazaras}}",
   "@gridCellSemanticReviews": {
-    "placeholders": { "count": { "type": "int" } }
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
   },
   "gridCellSemanticHasDetails": "has recorded details",
   "whatMarkingLearned": "Marking {unit} learned",
-  "@whatMarkingLearned": { "placeholders": { "unit": { "type": "String" } } },
+  "@whatMarkingLearned": {
+    "placeholders": {
+      "unit": {
+        "type": "String"
+      }
+    }
+  },
   "whatUnmarking": "Un-marking {unit}",
-  "@whatUnmarking": { "placeholders": { "unit": { "type": "String" } } },
+  "@whatUnmarking": {
+    "placeholders": {
+      "unit": {
+        "type": "String"
+      }
+    }
+  },
   "whatLogging": "Logging {unit}",
-  "@whatLogging": { "placeholders": { "unit": { "type": "String" } } },
-  "whatSettingGoal": "Setting a goal for {name}",
-  "@whatSettingGoal": { "placeholders": { "name": { "type": "String" } } },
+  "@whatLogging": {
+    "placeholders": {
+      "unit": {
+        "type": "String"
+      }
+    }
+  },
   "cellMenuViewEditDetails": "View / edit details",
   "cellMenuViewEditDetailsSubtitle": "When you finished, how long, your note",
   "cellMenuRelog": "Re-log with date / duration / note",
@@ -216,38 +314,17 @@
   "itemMissing": "This item no longer exists.\nIt may have been hidden or deleted.",
   "itemMissingRenamed": "This item no longer exists.\nIt may have been removed or renamed.",
   "cycleMissing": "This cycle no longer exists.\nIt may have been deleted, or it belongs to another profile.",
-
-  "@_GOAL_STATUS": {},
-  "goalReached": "Goal reached! 🎉",
-  "goalStatus": "By {date} · need {rate}/day · {status}",
-  "@goalStatus": {
-    "placeholders": {
-      "date": { "type": "String" },
-      "rate": { "type": "String" },
-      "status": { "type": "String" }
-    }
-  },
-  "goalOnTrack": "on track",
-  "goalBehind": "behind",
-  "tooltipRemoveGoal": "Remove goal",
-  "whatRemovingGoal": "Removing the goal for {name}",
-  "@whatRemovingGoal": { "placeholders": { "name": { "type": "String" } } },
-  "whatRestoringGoal": "Restoring the goal for {name}",
-  "@whatRestoringGoal": { "placeholders": { "name": { "type": "String" } } },
-
-  "@_GOALS_SECTION": {},
-  "goalsEmpty": "No goals yet.\nSet a target date on the Calculator, or open any sefer and tap the flag.",
-  "goalsSetOne": "Set a goal",
-  "goalRemovedFor": "Goal for “{name}” removed",
-  "@goalRemovedFor": { "placeholders": { "name": { "type": "String" } } },
-
   "@_UNIT_LAYERS_SHEET": {},
   "layersComplete": "Complete — all required mefarshim learned.",
   "layersRemaining": "{missing} of {total} required still to learn.",
   "@layersRemaining": {
     "placeholders": {
-      "missing": { "type": "int" },
-      "total": { "type": "int" }
+      "missing": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
     }
   },
   "deletedMeforish": "Deleted meforish",
@@ -260,22 +337,41 @@
   "whatMarkingLayer": "Marking {layer} on {unit}",
   "@whatMarkingLayer": {
     "placeholders": {
-      "layer": { "type": "String" },
-      "unit": { "type": "String" }
+      "layer": {
+        "type": "String"
+      },
+      "unit": {
+        "type": "String"
+      }
     }
   },
   "whatUnmarkingLayer": "Un-marking {layer} on {unit}",
   "@whatUnmarkingLayer": {
     "placeholders": {
-      "layer": { "type": "String" },
-      "unit": { "type": "String" }
+      "layer": {
+        "type": "String"
+      },
+      "unit": {
+        "type": "String"
+      }
     }
   },
   "whatMarkingEveryRequired": "Marking every required meforish on {unit}",
-  "@whatMarkingEveryRequired": { "placeholders": { "unit": { "type": "String" } } },
+  "@whatMarkingEveryRequired": {
+    "placeholders": {
+      "unit": {
+        "type": "String"
+      }
+    }
+  },
   "whatClearingUnit": "Clearing {unit}",
-  "@whatClearingUnit": { "placeholders": { "unit": { "type": "String" } } },
-
+  "@whatClearingUnit": {
+    "placeholders": {
+      "unit": {
+        "type": "String"
+      }
+    }
+  },
   "@_LOG_UNIT_SHEET": {},
   "logSheetWhatYouLearned": "What you learned:",
   "logSheetManualDateTime": "Set date & time manually",
@@ -285,7 +381,11 @@
   "logSheetTimer": "Timer  {clock}",
   "@logSheetTimer": {
     "description": "{clock} is an elapsed MM:SS readout.",
-    "placeholders": { "clock": { "type": "String" } }
+    "placeholders": {
+      "clock": {
+        "type": "String"
+      }
+    }
   },
   "logSheetStart": "Start",
   "logSheetStop": "Stop",
@@ -300,14 +400,18 @@
   "whatPausingTimer": "Pausing the session timer",
   "whatResettingTimer": "Resetting the session timer",
   "whatEndingTimer": "Ending the session timer",
-
   "@_CHAZARA_LOGGING": {},
   "addChazaraTitle": "Add chazara",
   "addChazaraReviewed": "Reviewed:",
   "addChazaraSubmit": "Log chazara",
   "whatLoggingChazara": "Logging a chazara on {unit}",
-  "@whatLoggingChazara": { "placeholders": { "unit": { "type": "String" } } },
-
+  "@whatLoggingChazara": {
+    "placeholders": {
+      "unit": {
+        "type": "String"
+      }
+    }
+  },
   "@_UNIT_DETAILS_SHEET": {},
   "detailsNotLearnedYet": "Not learned yet.",
   "detailsFinished": "Finished",
@@ -321,33 +425,84 @@
   "detailsAddChazara": "Add chazara",
   "detailsUnmark": "Un-mark",
   "detailsEditTitle": "Edit · {unit}",
-  "@detailsEditTitle": { "placeholders": { "unit": { "type": "String" } } },
+  "@detailsEditTitle": {
+    "placeholders": {
+      "unit": {
+        "type": "String"
+      }
+    }
+  },
   "chazaraPass": "Pass {n}",
-  "@chazaraPass": { "placeholders": { "n": { "type": "int" } } },
+  "@chazaraPass": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
   "minutesShort": "{minutes}m",
-  "@minutesShort": { "placeholders": { "minutes": { "type": "int" } } },
+  "@minutesShort": {
+    "placeholders": {
+      "minutes": {
+        "type": "int"
+      }
+    }
+  },
   "whatSavingDetails": "Saving the details for {unit}",
-  "@whatSavingDetails": { "placeholders": { "unit": { "type": "String" } } },
+  "@whatSavingDetails": {
+    "placeholders": {
+      "unit": {
+        "type": "String"
+      }
+    }
+  },
   "durationMinutes": "{minutes} min",
-  "@durationMinutes": { "placeholders": { "minutes": { "type": "int" } } },
+  "@durationMinutes": {
+    "placeholders": {
+      "minutes": {
+        "type": "int"
+      }
+    }
+  },
   "durationHours": "{hours}h",
-  "@durationHours": { "placeholders": { "hours": { "type": "int" } } },
+  "@durationHours": {
+    "placeholders": {
+      "hours": {
+        "type": "int"
+      }
+    }
+  },
   "durationHoursMinutes": "{hours}h {minutes}m",
   "@durationHoursMinutes": {
     "placeholders": {
-      "hours": { "type": "int" },
-      "minutes": { "type": "int" }
+      "hours": {
+        "type": "int"
+      },
+      "minutes": {
+        "type": "int"
+      }
     }
   },
-
   "@_BULK_ACTIONS": {},
   "bulkTitle": "Bulk actions",
   "bulkAllUnitsUnderneath": "{name} · all units underneath",
-  "@bulkAllUnitsUnderneath": { "placeholders": { "name": { "type": "String" } } },
+  "@bulkAllUnitsUnderneath": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
   "bulkFinishAll": "Finish all",
   "bulkFinishAllSubtitle": "Mark every unit’s required mefarshim done",
   "bulkMarkAllLayer": "Mark all — {layer}",
-  "@bulkMarkAllLayer": { "placeholders": { "layer": { "type": "String" } } },
+  "@bulkMarkAllLayer": {
+    "placeholders": {
+      "layer": {
+        "type": "String"
+      }
+    }
+  },
   "bulkMainTextSubtitle": "The primary text on every unit",
   "bulkFinishRange": "Finish a range…",
   "bulkFinishRangeSubtitle": "Choose a start and end unit",
@@ -357,70 +512,141 @@
   "bulkConfirmUnits": "{count, plural, =1{This changes 1 unit.} other{This changes {count} units.}}",
   "@bulkConfirmUnits": {
     "description": "The count is the whole point of the confirmation — finishing one mesechta and finishing Shas look identical until you see 64 versus 12,092.",
-    "placeholders": { "count": { "type": "int", "format": "decimalPattern" } }
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
   },
   "bulkUndoNote": "You can undo it from Settings → Bulk action history for as long as you like.",
   "bulkFinishAllTitle": "Finish all of “{name}”?",
-  "@bulkFinishAllTitle": { "placeholders": { "name": { "type": "String" } } },
+  "@bulkFinishAllTitle": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
   "bulkWhatFinishingAll": "Finishing all of “{name}”",
-  "@bulkWhatFinishingAll": { "placeholders": { "name": { "type": "String" } } },
+  "@bulkWhatFinishingAll": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
   "bulkMarkLayerTitle": "Mark {layer} on all of “{name}”?",
   "@bulkMarkLayerTitle": {
     "placeholders": {
-      "layer": { "type": "String" },
-      "name": { "type": "String" }
+      "layer": {
+        "type": "String"
+      },
+      "name": {
+        "type": "String"
+      }
     }
   },
   "bulkWhatMarkingLayer": "Marking {layer} on all of “{name}”",
   "@bulkWhatMarkingLayer": {
     "placeholders": {
-      "layer": { "type": "String" },
-      "name": { "type": "String" }
+      "layer": {
+        "type": "String"
+      },
+      "name": {
+        "type": "String"
+      }
     }
   },
   "bulkClearAllTitle": "Clear all of “{name}”?",
-  "@bulkClearAllTitle": { "placeholders": { "name": { "type": "String" } } },
+  "@bulkClearAllTitle": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
   "bulkWhatClearingAll": "Clearing all of “{name}”",
-  "@bulkWhatClearingAll": { "placeholders": { "name": { "type": "String" } } },
+  "@bulkWhatClearingAll": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
   "bulkClearWarningLeaf": "Un-marks every unit here, including any mefarshim you checked off.",
   "bulkClearWarningCategory": "Un-marks every unit under this — including all its mefarshim.",
   "bulkRangeTitle": "Finish units {start}–{end} of “{name}”?",
   "@bulkRangeTitle": {
     "placeholders": {
-      "start": { "type": "int" },
-      "end": { "type": "int" },
-      "name": { "type": "String" }
+      "start": {
+        "type": "int"
+      },
+      "end": {
+        "type": "int"
+      },
+      "name": {
+        "type": "String"
+      }
     }
   },
   "bulkWhatFinishingRange": "Finishing units {start}–{end} of “{name}”",
   "@bulkWhatFinishingRange": {
     "placeholders": {
-      "start": { "type": "int" },
-      "end": { "type": "int" },
-      "name": { "type": "String" }
+      "start": {
+        "type": "int"
+      },
+      "end": {
+        "type": "int"
+      },
+      "name": {
+        "type": "String"
+      }
     }
   },
   "bulkReportFinished": "{count, plural, =1{Finished 1 unit} other{Finished {count} units}}",
   "@bulkReportFinished": {
-    "placeholders": { "count": { "type": "int", "format": "decimalPattern" } }
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
   },
   "bulkReportCleared": "{count, plural, =1{Cleared 1 unit} other{Cleared {count} units}}",
   "@bulkReportCleared": {
-    "placeholders": { "count": { "type": "int", "format": "decimalPattern" } }
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
   },
   "bulkReportMarkedLayer": "{count, plural, =1{Marked {layer} on 1 unit} other{Marked {layer} on {count} units}}",
   "@bulkReportMarkedLayer": {
     "placeholders": {
-      "count": { "type": "int", "format": "decimalPattern" },
-      "layer": { "type": "String" }
+      "count": {
+        "type": "int",
+        "format": "decimalPattern"
+      },
+      "layer": {
+        "type": "String"
+      }
     }
   },
   "bulkReportFinishedRange": "{count, plural, =1{Finished 1 unit in {start}–{end}} other{Finished {count} units in {start}–{end}}}",
   "@bulkReportFinishedRange": {
     "placeholders": {
-      "count": { "type": "int", "format": "decimalPattern" },
-      "start": { "type": "int" },
-      "end": { "type": "int" }
+      "count": {
+        "type": "int",
+        "format": "decimalPattern"
+      },
+      "start": {
+        "type": "int"
+      },
+      "end": {
+        "type": "int"
+      }
     }
   },
   "whatUndoingBulk": "Undoing that bulk action",
@@ -428,8 +654,12 @@
   "rangeDialogBody": "Units {first}–{last}. Both ends included.",
   "@rangeDialogBody": {
     "placeholders": {
-      "first": { "type": "int" },
-      "last": { "type": "int" }
+      "first": {
+        "type": "int"
+      },
+      "last": {
+        "type": "int"
+      }
     }
   },
   "rangeFrom": "From",
@@ -438,60 +668,101 @@
   "rangeErrorBounds": "Units run from {first} to {last}.",
   "@rangeErrorBounds": {
     "placeholders": {
-      "first": { "type": "int" },
-      "last": { "type": "int" }
+      "first": {
+        "type": "int"
+      },
+      "last": {
+        "type": "int"
+      }
     }
   },
-
   "@_BULK_HISTORY": {},
   "bulkHistoryTitle": "Bulk action history",
   "bulkHistoryEmpty": "No bulk actions yet.\n\nAnything you finish or clear in bulk shows up here, and stays undoable until you undo it.",
   "bulkHistoryFinishedEntry": "{count, plural, =1{Finished 1 unit} other{Finished {count} units}} · {where}",
   "@bulkHistoryFinishedEntry": {
     "placeholders": {
-      "count": { "type": "int", "format": "decimalPattern" },
-      "where": { "type": "String" }
+      "count": {
+        "type": "int",
+        "format": "decimalPattern"
+      },
+      "where": {
+        "type": "String"
+      }
     }
   },
   "bulkHistoryClearedEntry": "{count, plural, =1{Cleared 1 unit} other{Cleared {count} units}} · {where}",
   "@bulkHistoryClearedEntry": {
     "placeholders": {
-      "count": { "type": "int", "format": "decimalPattern" },
-      "where": { "type": "String" }
+      "count": {
+        "type": "int",
+        "format": "decimalPattern"
+      },
+      "where": {
+        "type": "String"
+      }
     }
   },
   "bulkHistorySefarimCount": "{count, plural, =1{1 sefer} other{{count} sefarim}}",
   "@bulkHistorySefarimCount": {
-    "placeholders": { "count": { "type": "int" } }
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
   },
   "bulkHistoryWhereWithCount": "{name} ({count, plural, =1{1 sefer} other{{count} sefarim}})",
   "@bulkHistoryWhereWithCount": {
     "placeholders": {
-      "name": { "type": "String" },
-      "count": { "type": "int" }
+      "name": {
+        "type": "String"
+      },
+      "count": {
+        "type": "int"
+      }
     }
   },
   "bulkHistoryUndoTitle": "Undo this bulk action?",
   "bulkHistoryUndoFinishBody": "{count, plural, =1{Removes the 1 mark this action made.} other{Removes the {count} marks this action made.}} Anything you had learned before it is untouched.",
   "@bulkHistoryUndoFinishBody": {
-    "placeholders": { "count": { "type": "int", "format": "decimalPattern" } }
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
   },
   "bulkHistoryUndoClearBody": "{count, plural, =1{Restores the 1 unit this action cleared.} other{Restores the {count} units this action cleared.}}",
   "@bulkHistoryUndoClearBody": {
-    "placeholders": { "count": { "type": "int", "format": "decimalPattern" } }
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
   },
   "whatUndoingThisBulk": "Undoing this bulk action",
   "bulkHistoryUndone": "{count, plural, =1{Undone — 1 event removed} other{Undone — {count} events removed}}",
   "@bulkHistoryUndone": {
-    "placeholders": { "count": { "type": "int", "format": "decimalPattern" } }
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
   },
-
   "@_MEFARSHIM_CONFIG": {},
   "mefarshimTitle": "Mefarshim",
   "mefarshimExplainer": "Each meforish is off, available to check off here, or required — a unit is done only once every required one is learned. Applies to everything under this item unless overridden.",
   "mefarshimSetHere": "Set on this item.",
   "mefarshimInheritedFrom": "Inherited from {name}. Saving pins them here.",
-  "@mefarshimInheritedFrom": { "placeholders": { "name": { "type": "String" } } },
+  "@mefarshimInheritedFrom": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
   "mefarshimDefault": "Default (text only). Saving pins a set here.",
   "mefarshimAvailable": "Available",
   "mefarshimOff": "Off",
@@ -499,84 +770,154 @@
   "mefarshimResetToInherited": "Reset to inherited",
   "mefarshimNewTitle": "New meforish",
   "mefarshimEditTitle": "Edit “{name}”",
-  "@mefarshimEditTitle": { "placeholders": { "name": { "type": "String" } } },
+  "@mefarshimEditTitle": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
   "mefarshimNeedName": "Give the meforish a name, in either language.",
   "tooltipEditMeforish": "Edit meforish",
   "whatSavingMeforish": "Saving the meforish “{name}”",
-  "@whatSavingMeforish": { "placeholders": { "name": { "type": "String" } } },
+  "@whatSavingMeforish": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
   "tooltipDeleteMeforish": "Delete meforish",
   "mefarshimDeleteTitle": "Delete “{name}”?",
-  "@mefarshimDeleteTitle": { "placeholders": { "name": { "type": "String" } } },
+  "@mefarshimDeleteTitle": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
   "mefarshimDeleteRequiredWarning": "{count, plural, =1{It is currently required in 1 place.} other{It is currently required in {count} places.}} Those units will go back to not needing it, so anything they were waiting on it for becomes complete.",
   "@mefarshimDeleteRequiredWarning": {
-    "placeholders": { "count": { "type": "int" } }
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
   },
   "mefarshimDeleteLogNote": "Chazaras and learning you already recorded against it stay in your log.",
   "whatSavingMefarshim": "Saving the mefarshim for {name}",
-  "@whatSavingMefarshim": { "placeholders": { "name": { "type": "String" } } },
+  "@whatSavingMefarshim": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
   "whatResettingMefarshim": "Resetting the mefarshim for {name}",
-  "@whatResettingMefarshim": { "placeholders": { "name": { "type": "String" } } },
+  "@whatResettingMefarshim": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
   "whatDeletingMeforish": "Deleting “{name}”",
-  "@whatDeletingMeforish": { "placeholders": { "name": { "type": "String" } } },
+  "@whatDeletingMeforish": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
   "whatAddingMeforish": "Adding the meforish “{name}”",
-  "@whatAddingMeforish": { "placeholders": { "name": { "type": "String" } } },
-
+  "@whatAddingMeforish": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
   "@_REPORT_MEFARSHIM": {},
   "mefarshimProgressEmpty": "Nothing learned yet.\nAs you check off mefarshim, their totals appear here.",
-
   "@_REPORT_SIYUMIM": {},
   "@_REPORT_CHAZARA": {},
   "reportTabChazara": "Chazara",
   "chazaraEmpty": "Nothing chazara'd yet.\nLearn something, go back to it, and it will be listed here.",
   "chazaraRepeatedCount": "{count, plural, =1{1 unit you have gone back to} other{{count} units you have gone back to}}",
-  "@chazaraRepeatedCount": { "placeholders": { "count": { "type": "int" } } },
+  "@chazaraRepeatedCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "chazaraPassHint": "finished more than once",
-
   "siyumEmpty": "No siyumim yet.\nFinish every unit of a sefer — or of a whole seder — and it will appear here. חזק!",
   "siyumCount": "{count, plural, =1{1 siyum} other{{count} siyumim}} — יישר כח!",
-  "@siyumCount": { "placeholders": { "count": { "type": "int" } } },
+  "@siyumCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "siyumCompleted": "Completed {date} · {units}",
   "@siyumCompleted": {
     "placeholders": {
-      "date": { "type": "String" },
-      "units": { "type": "String" }
+      "date": {
+        "type": "String"
+      },
+      "units": {
+        "type": "String"
+      }
     }
   },
   "siyumEverythingUnderneath": " · everything underneath",
-
   "@_NOTES_JOURNAL": {},
   "journalTitle": "Notes Journal",
   "journalSearchHint": "Search haaros…",
   "journalEmpty": "No haaros yet.\nAdd one when you log or edit a daf — the “Haara” field lands here.",
   "journalNoMatches": "No haaros match “{query}”.",
-  "@journalNoMatches": { "placeholders": { "query": { "type": "String" } } },
+  "@journalNoMatches": {
+    "placeholders": {
+      "query": {
+        "type": "String"
+      }
+    }
+  },
   "journalUnknownItem": "Unknown item",
   "journalSubtitle": "{location} · {date}",
   "@journalSubtitle": {
     "placeholders": {
-      "location": { "type": "String" },
-      "date": { "type": "String" }
+      "location": {
+        "type": "String"
+      },
+      "date": {
+        "type": "String"
+      }
     }
   },
-
   "@_SEARCH": {},
   "searchPrompt": "Search sefarim, mesechtos, dafim…",
   "searchNoMatches": "No matches.",
-
   "@_REPORT": {},
   "reportsTitle": "Reports",
   "reportTabOverview": "Overview",
   "reportTabCalculator": "Calculator",
-  "reportTabGoals": "Goals",
   "reportTabSiyumim": "Siyumim",
   "reportTabMefarshim": "Mefarshim",
-
   "@_REPORT_OVERVIEW": {},
   "statsOverall": "Overall",
   "statsLearned": "Learned",
   "statsStreak": "Streak",
   "statsStreakValue": "{count, plural, =1{1 day} other{{count} days}}",
-  "@statsStreakValue": { "placeholders": { "count": { "type": "int" } } },
+  "@statsStreakValue": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "statsAvgPerDay": "Avg / day (30d)",
   "statsTimeLearned": "Time learned",
   "statsTimeThisMonth": "Time this month",
@@ -584,24 +925,41 @@
   "statsLearnedValue": "{learned} / {total}",
   "@statsLearnedValue": {
     "placeholders": {
-      "learned": { "type": "int", "format": "decimalPattern" },
-      "total": { "type": "int", "format": "decimalPattern" }
+      "learned": {
+        "type": "int",
+        "format": "decimalPattern"
+      },
+      "total": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
     }
   },
   "statsPercentValue": "{percent}%",
-  "@statsPercentValue": { "placeholders": { "percent": { "type": "String" } } },
+  "@statsPercentValue": {
+    "placeholders": {
+      "percent": {
+        "type": "String"
+      }
+    }
+  },
   "statsNone": "—",
   "statsProgressOverTime": "Progress over time",
   "statsActivity": "Activity (last 12 weeks)",
   "statsNeedMoreData": "Learn a few units to see your trend.",
-
   "@_CALCULATOR": {},
   "calculatorWhatFinishing": "What are you finishing?",
   "calculatorRemaining": "{remaining} of {total} left",
   "@calculatorRemaining": {
     "placeholders": {
-      "remaining": { "type": "int", "format": "decimalPattern" },
-      "total": { "type": "int", "format": "decimalPattern" }
+      "remaining": {
+        "type": "int",
+        "format": "decimalPattern"
+      },
+      "total": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
     }
   },
   "calculatorModeRate": "Rate",
@@ -615,12 +973,14 @@
   "calculatorCycleDay": "Which cycle-day is today?",
   "calculatorCycleDayHelper": "1 = first amount above; 4 = you are on day 4",
   "calculatorTarget": "Target: {date}",
-  "@calculatorTarget": { "placeholders": { "date": { "type": "String" } } },
+  "@calculatorTarget": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
   "calculatorPickDate": "Pick date",
-  "calculatorSaveGoal": "Save as goal",
-  "calculatorGoalSaved": "Saved as a goal",
-  "calculatorGoalSetFor": "Goal set for “{name}”",
-  "@calculatorGoalSetFor": { "placeholders": { "name": { "type": "String" } } },
   "calculatorAlreadyFinished": "Already finished! 🎉",
   "calculatorEnterDailyAmount": "Enter a daily amount above 0.",
   "calculatorEnterAmounts": "Enter amounts, e.g. “5, 5, 0, 10”.",
@@ -630,20 +990,34 @@
   "calculatorFinishOn": "You will finish on {date}\n(about {days, plural, =1{1 day} other{{days} days}} from today).",
   "@calculatorFinishOn": {
     "placeholders": {
-      "date": { "type": "String" },
-      "days": { "type": "int", "format": "decimalPattern" }
+      "date": {
+        "type": "String"
+      },
+      "days": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
     }
   },
   "calculatorCycleLength": "\nCycle length: {days, plural, =1{1 day} other{{days} days}}.",
-  "@calculatorCycleLength": { "placeholders": { "days": { "type": "int" } } },
+  "@calculatorCycleLength": {
+    "placeholders": {
+      "days": {
+        "type": "int"
+      }
+    }
+  },
   "calculatorRequiredRate": "Learn {rate} per day to finish by\n{date}.",
   "@calculatorRequiredRate": {
     "placeholders": {
-      "rate": { "type": "String" },
-      "date": { "type": "String" }
+      "rate": {
+        "type": "String"
+      },
+      "date": {
+        "type": "String"
+      }
     }
   },
-
   "@_CYCLES": {},
   "cyclesTitle": "Learning cycles",
   "cyclesWhichToShow": "Which cycles to show",
@@ -651,7 +1025,13 @@
   "cyclesAsPlan": "Learn as a plan",
   "cyclesAsPlanDone": "Daf Yomi added as a plan",
   "cyclesToday": "Today · {date}",
-  "@cyclesToday": { "placeholders": { "date": { "type": "String" } } },
+  "@cyclesToday": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
   "cyclesEmpty": "No cycles yet. Turn on a built-in one, or define your own — any sefarim, in any order, at any pace.",
   "cyclesBuiltInExplainer": "Built-in cycles are the ones the Hebrew calendar can work out exactly. For anything else, define your own.",
   "cycleBavliName": "Daf Yomi (Bavli)",
@@ -659,57 +1039,126 @@
   "cycleYerushalmiName": "Daf Yomi (Yerushalmi)",
   "cycleYerushalmiDescription": "One daf of Talmud Yerushalmi a day",
   "whatShowingCycle": "Showing {name}",
-  "@whatShowingCycle": { "placeholders": { "name": { "type": "String" } } },
+  "@whatShowingCycle": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
   "whatHidingCycle": "Hiding {name}",
-  "@whatHidingCycle": { "placeholders": { "name": { "type": "String" } } },
+  "@whatHidingCycle": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
   "cycleNumber": "{description} · cycle {number}",
   "@cycleNumber": {
     "placeholders": {
-      "description": { "type": "String" },
-      "number": { "type": "int" }
+      "description": {
+        "type": "String"
+      },
+      "number": {
+        "type": "int"
+      }
     }
   },
   "tooltipEditCycle": "Edit cycle",
   "cycleNothingToday": "This cycle has nothing scheduled for today.",
   "cycleDeleteTitle": "Delete “{name}”?",
-  "@cycleDeleteTitle": { "placeholders": { "name": { "type": "String" } } },
+  "@cycleDeleteTitle": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
   "cycleDeleteBody": "Only the cycle is removed. Everything you learned through it stays in your log.",
   "whatDeletingCycle": "Deleting the cycle “{name}”",
-  "@whatDeletingCycle": { "placeholders": { "name": { "type": "String" } } },
+  "@whatDeletingCycle": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
   "cycleUnitOutOfRange": "“{name}” doesn’t have a unit {unit}, so this can’t be logged. Check the sefer’s unit count, or link this cycle to a different one.",
   "@cycleUnitOutOfRange": {
     "placeholders": {
-      "name": { "type": "String" },
-      "unit": { "type": "int" }
+      "name": {
+        "type": "String"
+      },
+      "unit": {
+        "type": "int"
+      }
     }
   },
   "cycleAlreadyLearned": "Already learned ✓",
   "cycleLearnedOn": "Learned {date} ✓",
-  "@cycleLearnedOn": { "placeholders": { "date": { "type": "String" } } },
+  "@cycleLearnedOn": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
   "cycleLogButton": "Log {unit}",
-  "@cycleLogButton": { "placeholders": { "unit": { "type": "String" } } },
+  "@cycleLogButton": {
+    "placeholders": {
+      "unit": {
+        "type": "String"
+      }
+    }
+  },
   "cycleLogged": "Logged {unit}",
-  "@cycleLogged": { "placeholders": { "unit": { "type": "String" } } },
+  "@cycleLogged": {
+    "placeholders": {
+      "unit": {
+        "type": "String"
+      }
+    }
+  },
   "cycleSeferNotInCatalog": "“{name}” isn’t in your catalog under that name.",
-  "@cycleSeferNotInCatalog": { "placeholders": { "name": { "type": "String" } } },
+  "@cycleSeferNotInCatalog": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
   "cycleLinkToSefer": "Link it to a sefer",
   "cycleLinkTitle": "Link “{name}” to…",
-  "@cycleLinkTitle": { "placeholders": { "name": { "type": "String" } } },
+  "@cycleLinkTitle": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
   "whatLinkingSefer": "Linking “{from}” to {to}",
   "@whatLinkingSefer": {
     "placeholders": {
-      "from": { "type": "String" },
-      "to": { "type": "String" }
+      "from": {
+        "type": "String"
+      },
+      "to": {
+        "type": "String"
+      }
     }
   },
   "cycleLinked": "Linked “{from}” to {to}",
   "@cycleLinked": {
     "placeholders": {
-      "from": { "type": "String" },
-      "to": { "type": "String" }
+      "from": {
+        "type": "String"
+      },
+      "to": {
+        "type": "String"
+      }
     }
   },
-
   "@_EDIT_CYCLE": {},
   "editCycleTitle": "Edit cycle",
   "newCycleTitle": "New cycle",
@@ -722,7 +1171,12 @@
   "editCycleSefarimInOrder": "Sefarim, in order",
   "editCycleTotalUnits": "{count, plural, =1{1 unit} other{{count} units}}",
   "@editCycleTotalUnits": {
-    "placeholders": { "count": { "type": "int", "format": "decimalPattern" } }
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
   },
   "editCycleEmpty": "Add the sefarim this cycle walks through.",
   "editCycleAddSefer": "Add a sefer",
@@ -731,8 +1185,13 @@
   "editCycleSegmentSubtitle": "{count} units from {offset}",
   "@editCycleSegmentSubtitle": {
     "placeholders": {
-      "count": { "type": "int", "format": "decimalPattern" },
-      "offset": { "type": "int" }
+      "count": {
+        "type": "int",
+        "format": "decimalPattern"
+      },
+      "offset": {
+        "type": "int"
+      }
     }
   },
   "tooltipMoveUp": "Move up",
@@ -744,12 +1203,23 @@
   "editCycleNeedPerDay": "Units per day must be at least 1.",
   "editCycleNeedSegment": "Add at least one sefer for the cycle to walk.",
   "whatSavingCycle": "Saving the cycle “{name}”",
-  "@whatSavingCycle": { "placeholders": { "name": { "type": "String" } } },
-
+  "@whatSavingCycle": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
   "@_ADD_CUSTOM_NODE": {},
   "addNodeTitle": "Add",
   "editNodeTitle": "Edit “{name}”",
-  "@editNodeTitle": { "placeholders": { "name": { "type": "String" } } },
+  "@editNodeTitle": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
   "addNodeParent": "Parent",
   "addNodeTopLevel": "— Top level —",
   "addNodeIsLeaf": "Trackable sefer (has units)",
@@ -767,43 +1237,103 @@
   "addNodeTooManyNames": "You listed {names} unit names but only have {units} units.",
   "@addNodeTooManyNames": {
     "placeholders": {
-      "names": { "type": "int" },
-      "units": { "type": "int" }
+      "names": {
+        "type": "int"
+      },
+      "units": {
+        "type": "int"
+      }
     }
   },
   "whatSavingNode": "Saving “{name}”",
-  "@whatSavingNode": { "placeholders": { "name": { "type": "String" } } },
+  "@whatSavingNode": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
   "whatAddingNode": "Adding “{name}”",
-  "@whatAddingNode": { "placeholders": { "name": { "type": "String" } } },
-
+  "@whatAddingNode": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
   "@_PROFILES": {},
   "profilesTitle": "Profiles",
   "profilesNew": "New profile",
   "profilesActive": "Active",
   "profilesRenameTitle": "Rename profile",
   "profilesDeleteTitle": "Delete “{name}”?",
-  "@profilesDeleteTitle": { "placeholders": { "name": { "type": "String" } } },
+  "@profilesDeleteTitle": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
   "profilesDeleteBody": "This permanently deletes the profile and all of its learning history, custom sefarim, and goals. This cannot be undone.",
   "whatSwitchingProfile": "Switching to “{name}”",
-  "@whatSwitchingProfile": { "placeholders": { "name": { "type": "String" } } },
+  "@whatSwitchingProfile": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
   "whatRenamingProfile": "Renaming “{from}” to “{to}”",
   "@whatRenamingProfile": {
     "placeholders": {
-      "from": { "type": "String" },
-      "to": { "type": "String" }
+      "from": {
+        "type": "String"
+      },
+      "to": {
+        "type": "String"
+      }
     }
   },
   "whatDeletingProfile": "Deleting “{name}”",
-  "@whatDeletingProfile": { "placeholders": { "name": { "type": "String" } } },
+  "@whatDeletingProfile": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
   "profileDeleted": "Deleted “{name}”.",
-  "@profileDeleted": { "placeholders": { "name": { "type": "String" } } },
+  "@profileDeleted": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
   "profileLastOneKept": "There has to be at least one profile, so “{name}” was kept.",
-  "@profileLastOneKept": { "placeholders": { "name": { "type": "String" } } },
+  "@profileLastOneKept": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
   "profileDeleteFailed": "Deleting “{name}” failed.",
-  "@profileDeleteFailed": { "placeholders": { "name": { "type": "String" } } },
+  "@profileDeleteFailed": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
   "whatCreatingProfile": "Creating the profile “{name}”",
-  "@whatCreatingProfile": { "placeholders": { "name": { "type": "String" } } },
-
+  "@whatCreatingProfile": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
   "@_SORT_SHEET": {},
   "sortSheetTitle": "Sort the tree",
   "sortDescending": "Descending",
@@ -812,7 +1342,13 @@
   "sortAllLevels": "All levels",
   "sortChildren": "Children",
   "sortLevel": "Level {n}",
-  "@sortLevel": { "placeholders": { "n": { "type": "int" } } },
+  "@sortLevel": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
   "whatSavingSortOrder": "Saving the sort order",
   "sortMetricCatalog": "Catalog order",
   "sortMetricName": "Name",
@@ -820,17 +1356,32 @@
   "sortMetricLearned": "Amount done",
   "sortMetricRemaining": "Amount remaining",
   "sortMetricLastLearned": "Last learned",
-
   "@_SESSION_BANNER": {},
   "sessionLearning": "{clock}  ·  learning",
-  "@sessionLearning": { "placeholders": { "clock": { "type": "String" } } },
+  "@sessionLearning": {
+    "placeholders": {
+      "clock": {
+        "type": "String"
+      }
+    }
+  },
   "sessionPaused": "{clock}  ·  paused",
-  "@sessionPaused": { "placeholders": { "clock": { "type": "String" } } },
+  "@sessionPaused": {
+    "placeholders": {
+      "clock": {
+        "type": "String"
+      }
+    }
+  },
   "sessionLabelled": "{clock}  ·  {label}",
   "@sessionLabelled": {
     "placeholders": {
-      "clock": { "type": "String" },
-      "label": { "type": "String" }
+      "clock": {
+        "type": "String"
+      },
+      "label": {
+        "type": "String"
+      }
     }
   },
   "tooltipPauseSession": "Pause session",
@@ -839,7 +1390,6 @@
   "whatPausingSession": "Pausing the session",
   "whatResumingSession": "Resuming the session",
   "whatDiscardingSession": "Discarding the session",
-
   "@_SETTINGS": {},
   "settingsTitle": "Settings",
   "settingsSectionCalendar": "Calendar",
@@ -863,7 +1413,6 @@
   "settingsDaySheetCollapsedHelp": "One line per plan, showing how much of it is done. Open a plan to reach its units.",
   "settingsDaySheetLayoutExplain": "How many plans fall on a day is usually the same from day to day, so this is a setting rather than a choice on each day.",
   "whatChangingDaySheetLayout": "Changing how a day is laid out",
-
   "settingsSectionReminders": "Reminders",
   "settingsDailyNudge": "Daily learning nudge",
   "settingsDailyNudgeSubtitle": "Show a reminder in the app if you have not learned today",
@@ -871,16 +1420,34 @@
   "settingsSectionMeforishBars": "Mefarshim bars",
   "settingsMeforishBarsExplainer": "Show or hide each meforish’s coverage line under the tree’s progress bars.",
   "whatShowingBar": "Showing the {name} bar",
-  "@whatShowingBar": { "placeholders": { "name": { "type": "String" } } },
+  "@whatShowingBar": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
   "whatHidingBar": "Hiding the {name} bar",
-  "@whatHidingBar": { "placeholders": { "name": { "type": "String" } } },
+  "@whatHidingBar": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
   "settingsSectionProfiles": "Profiles",
   "settingsManageProfiles": "Manage profiles",
   "settingsSectionHistory": "History",
   "settingsBulkHistory": "Bulk action history",
   "settingsBulkHistoryEmpty": "Undo a finish-all or clear-all, any time",
   "settingsBulkHistoryCount": "{count, plural, =1{1 undoable action} other{{count} undoable actions}}",
-  "@settingsBulkHistoryCount": { "placeholders": { "count": { "type": "int" } } },
+  "@settingsBulkHistoryCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "settingsSectionBackup": "Backup",
   "settingsExportFile": "Export to file",
   "settingsExportFileSubtitle": "Save all progress as a JSON file",
@@ -900,10 +1467,9 @@
   "settingsClearSettings": "Clear settings",
   "settingsClearSettingsSubtitle": "Reset preferences, goals, learning cycles, custom sefarim, mefarshim, and required-set settings. Your learning log is kept.",
   "settingsClearTitle": "Clear all settings?",
-  "settingsClearBody": "This resets preferences and removes your goals, learning cycles, custom sefarim, custom mefarshim, and required-mefarshim settings. Your learning log (everything you marked done) is not touched.",
+  "settingsClearBody": "This resets preferences and removes your learning cycles, custom sefarim, custom mefarshim, and required-mefarshim settings. Your learning log (everything you marked done) and your plans — including any finish dates on them — are not touched.",
   "whatClearingSettings": "Clearing your settings",
   "settingsCleared": "Settings cleared",
-
   "@_BACKUP_REMINDER": {},
   "settingsBackupReminder": "Remind me to back up",
   "settingsBackupReminderSubtitle": "Say so when there is learning no export contains. Your data never leaves this device on its own — this export is the only copy that survives losing it.",
@@ -911,7 +1477,11 @@
   "settingsBackupInterval": "Remind me after",
   "settingsBackupIntervalSubtitle": "{days, plural, =1{1 day of unsaved learning} other{{days} days of unsaved learning}}",
   "@settingsBackupIntervalSubtitle": {
-    "placeholders": { "days": { "type": "int" } }
+    "placeholders": {
+      "days": {
+        "type": "int"
+      }
+    }
   },
   "settingsBackupIntervalBody": "How many days of learning you are willing to have only on this device before the app mentions it.",
   "settingsBackupIntervalLabel": "Days",
@@ -920,7 +1490,11 @@
   "backupNeverExported": "Never exported",
   "backupLastExported": "Last exported {date}",
   "@backupLastExported": {
-    "placeholders": { "date": { "type": "String" } }
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
   },
   "backupNothingUnsaved": "Everything you have learned is in that backup",
   "backupNothingToSaveYet": "Nothing to back up yet — export as soon as you have learned something",
@@ -929,24 +1503,39 @@
   },
   "backupUnsavedUnits": "{count, plural, =1{1 unit learned since — it exists only on this device} other{{count} units learned since — they exist only on this device}}",
   "@backupUnsavedUnits": {
-    "placeholders": { "count": { "type": "int", "format": "decimalPattern" } }
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
   },
   "backupBannerNever": "{count, plural, =1{1 unit of your learning has never been backed up.} other{{count} units of your learning have never been backed up.}}",
   "@backupBannerNever": {
-    "placeholders": { "count": { "type": "int", "format": "decimalPattern" } }
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
   },
   "backupBannerStale": "{count, plural, =1{1 unit learned since your last backup} other{{count} units learned since your last backup}} {days, plural, =1{1 day ago} other{{days} days ago}}.",
   "@backupBannerStale": {
     "placeholders": {
-      "count": { "type": "int", "format": "decimalPattern" },
-      "days": { "type": "int", "format": "decimalPattern" }
+      "count": {
+        "type": "int",
+        "format": "decimalPattern"
+      },
+      "days": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
     }
   },
   "backupBannerWhy": "It lives only on this device — nothing is copied anywhere automatically.",
   "backupBannerAction": "Back up",
   "backupBannerDismiss": "Turn off this reminder",
   "backupBannerDismissed": "Backup reminder off — turn it back on in Settings → Backup",
-
   "@_BACKUP": {},
   "backupSaveDialogTitle": "Save backup",
   "backupChooseFile": "Choose a backup file",
@@ -966,7 +1555,11 @@
   "backupImportFailed": "Import failed: {reason}",
   "@backupImportFailed": {
     "description": "{reason} is the validator's own sentence, which names the bad field.",
-    "placeholders": { "reason": { "type": "String" } }
+    "placeholders": {
+      "reason": {
+        "type": "String"
+      }
+    }
   },
   "backupImportUnreadable": "Import failed: the file could not be read — it is not text.",
   "backupImportAppFailure": "Import failed inside the app, not in your file. Keep the file — it is fine. Details says what went wrong.",
@@ -975,12 +1568,22 @@
   },
   "backupImported": "{count, plural, =1{Imported 1 new event} other{Imported {count} new events}}",
   "@backupImported": {
-    "placeholders": { "count": { "type": "int", "format": "decimalPattern" } }
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
   },
   "backupNoEvents": "That backup has no learning events in it",
   "backupAlreadyUpToDate": "Already up to date — all {count} events were already here. Import merges, so it cannot undo anything you did since. Use “Restore from file” for that.",
   "@backupAlreadyUpToDate": {
-    "placeholders": { "count": { "type": "int", "format": "decimalPattern" } }
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
   },
   "restoreConfirmTitle": "Restore from this backup?",
   "restoreConfirmNoChange": "This profile already matches the backup — nothing will change.",
@@ -988,27 +1591,39 @@
   "restoreConfirmIntroEverything": "This makes the whole profile match the backup, undoing everything recorded since it — including the sefarim and goals you have added, and your settings, which go back to what the backup says.",
   "restoreConfirmLosingCustom": "{count, plural, =1{1 custom sefer, meforish or mefarshim setting added since the backup will be deleted.} other{{count} custom sefarim, mefarshim and mefarshim settings added since the backup will be deleted.}}",
   "@restoreConfirmLosingCustom": {
-    "placeholders": { "count": { "type": "int", "format": "decimalPattern" } }
-  },
-  "restoreConfirmLosingGoals": "{count, plural, =1{1 target finish date set since the backup will be deleted.} other{{count} target finish dates set since the backup will be deleted.}}",
-  "@restoreConfirmLosingGoals": {
-    "placeholders": { "count": { "type": "int", "format": "decimalPattern" } }
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
   },
   "restoreSummaryDeletedCustom": "{count, plural, =1{1 custom sefer or setting deleted} other{{count} custom sefarim and settings deleted}}",
   "@restoreSummaryDeletedCustom": {
-    "placeholders": { "count": { "type": "int", "format": "decimalPattern" } }
-  },
-  "restoreSummaryDeletedGoals": "{count, plural, =1{1 goal deleted} other{{count} goals deleted}}",
-  "@restoreSummaryDeletedGoals": {
-    "placeholders": { "count": { "type": "int", "format": "decimalPattern" } }
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
   },
   "restoreConfirmLosing": "{count, plural, =1{1 unit you have marked since the backup will no longer be marked.} other{{count} units you have marked since the backup will no longer be marked.}}",
   "@restoreConfirmLosing": {
-    "placeholders": { "count": { "type": "int", "format": "decimalPattern" } }
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
   },
   "restoreConfirmGaining": "{count, plural, =1{1 unit will be marked again.} other{{count} units will be marked again.}}",
   "@restoreConfirmGaining": {
-    "placeholders": { "count": { "type": "int", "format": "decimalPattern" } }
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
   },
   "restoreConfirmBackupFirst": "Export a fresh backup first if you want to keep the newer progress.",
   "restoreAlreadyMatched": "Restored — this profile already matched that backup",
@@ -1016,17 +1631,30 @@
   "restoreSummary": "Restored to the backup: {changes}",
   "@restoreSummary": {
     "description": "{changes} is one or both of restoreSummaryRestored / restoreSummaryRemoved, joined by '; '.",
-    "placeholders": { "changes": { "type": "String" } }
+    "placeholders": {
+      "changes": {
+        "type": "String"
+      }
+    }
   },
   "restoreSummaryRestored": "{count, plural, =1{1 unit is marked again} other{{count} units are marked again}}",
   "@restoreSummaryRestored": {
-    "placeholders": { "count": { "type": "int", "format": "decimalPattern" } }
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
   },
   "restoreSummaryRemoved": "{count, plural, =1{1 unit is no longer marked} other{{count} units are no longer marked}}",
   "@restoreSummaryRemoved": {
-    "placeholders": { "count": { "type": "int", "format": "decimalPattern" } }
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
   },
-
   "@_PLANNER_TODAY": {},
   "plannerTodayTitle": "Today's goals",
   "plannerTodayEmpty": "Nothing is scheduled for today.",
@@ -1034,7 +1662,11 @@
   "plannerTodayComplete": "Finished",
   "plannerTodayLogUnit": "Log {unit}",
   "@plannerTodayLogUnit": {
-    "placeholders": { "unit": { "type": "int" } }
+    "placeholders": {
+      "unit": {
+        "type": "int"
+      }
+    }
   },
   "plannerCalendarTitle": "Planner calendar",
   "plannerCalendarDay": "Day",
@@ -1047,7 +1679,6 @@
   "plannerCalendarPreviousDay": "Previous day",
   "plannerCalendarNextDay": "Next day",
   "plannerCalendarSiyum": "Siyum",
-
   "@_PLAN_EDITING": {},
   "navLearningPlans": "Plans",
   "plansTitle": "Plans",
@@ -1085,7 +1716,11 @@
   "plansAmountInvalid": "Enter a whole number, zero or more.",
   "plansDeleteConfirm": "Delete \"{name}\"?",
   "@plansDeleteConfirm": {
-    "placeholders": { "name": { "type": "String" } }
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
   },
   "plansCancel": "Cancel",
   "plansDeleteConfirmAction": "Delete",
@@ -1115,13 +1750,17 @@
   "@dateEntryMeans": {
     "description": "The date the field was understood as, echoed back so a reader can tell a typo from a real date. The date is written in the reader's own calendar, which may not be the one they typed in.",
     "placeholders": {
-      "date": { "type": "String" }
+      "date": {
+        "type": "String"
+      }
     }
   },
   "@dateEntryAmbiguous": {
     "description": "A date field that has two valid readings, listing both. Never resolved silently: a date override on the wrong day is a plan quietly asking for nothing.",
     "placeholders": {
-      "dates": { "type": "String" }
+      "dates": {
+        "type": "String"
+      }
     }
   },
   "plansDateAdd": "Add a date",
@@ -1132,7 +1771,11 @@
   "plansSequenceAdd": "Add a sefer",
   "plansUnitsDue": "{count} units due",
   "@plansUnitsDue": {
-    "placeholders": { "count": { "type": "int" } }
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
   },
   "plansDaySheetNothing": "Nothing is scheduled on this day.",
   "plansDayAddWork": "Add work to this day",
@@ -1144,15 +1787,33 @@
   "plansRemovePlanHelp": "The plan had nothing to do on this day, which is not the same as asking for nothing.",
   "plansAddedUnits": "{plan} now asks for {count} on this day",
   "@plansAddedUnits": {
-    "placeholders": { "plan": { "type": "String" }, "count": { "type": "int" } }
+    "placeholders": {
+      "plan": {
+        "type": "String"
+      },
+      "count": {
+        "type": "int"
+      }
+    }
   },
   "plansRemovedUnit": "{plan} now asks for {count} on this day",
   "@plansRemovedUnit": {
-    "placeholders": { "plan": { "type": "String" }, "count": { "type": "int" } }
+    "placeholders": {
+      "plan": {
+        "type": "String"
+      },
+      "count": {
+        "type": "int"
+      }
+    }
   },
   "plansPlanSkipped": "{plan} has nothing to do on this day",
   "@plansPlanSkipped": {
-    "placeholders": { "plan": { "type": "String" } }
+    "placeholders": {
+      "plan": {
+        "type": "String"
+      }
+    }
   },
   "plansRecompute": "Recompute from this day",
   "plansRecomputeKeep": "Keep the same amounts",
@@ -1162,59 +1823,114 @@
   "plansRecomputeOver": "Spread it over",
   "plansRecomputeDays": "{count} days",
   "@plansRecomputeDays": {
-    "placeholders": { "count": { "type": "int" } }
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
   },
   "plansRecomputeAll": "all of them",
-  "plansRecomputeUntilEnd": "up to this plan\u2019s end",
+  "plansRecomputeUntilEnd": "up to this plan’s end",
   "plansRecomputeNoEnd": "This plan has no end, so there is nothing to spread up to.",
   "plansRecomputeNothingOwed": "Nothing is outstanding, so there is nothing to spread.",
   "plansRecomputeDone": "Spread {count} units over {days} days",
   "@plansRecomputeDone": {
-    "placeholders": { "count": { "type": "int" }, "days": { "type": "int" } }
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "days": {
+        "type": "int"
+      }
+    }
   },
   "plansRecomputeKept": "{count} units are outstanding and were left as they are",
   "@plansRecomputeKept": {
-    "placeholders": { "count": { "type": "int" } }
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
   },
-  "plansRecomputeFinishMoved": "This plan\u2019s finish date moved to {date}.",
+  "plansRecomputeFinishMoved": "This plan’s finish date moved to {date}.",
   "@plansRecomputeFinishMoved": {
-    "placeholders": { "date": { "type": "String" } }
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
   },
-    "plansLedgerDone": "Done this day",
+  "plansLedgerDone": "Done this day",
   "plansLedgerRecordedNotCounted": "Recorded in your log, not counted for this plan — tick to count it here",
   "plansLedgerDoneElsewhere": "Done on {date}",
   "@plansLedgerDoneElsewhere": {
-    "placeholders": { "date": { "type": "String" } }
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
   },
   "plansLedgerOwed": "Owed",
   "plansLedgerCount": "{done} of {total} done",
   "@plansLedgerCount": {
-    "placeholders": { "done": { "type": "int" }, "total": { "type": "int" } }
+    "placeholders": {
+      "done": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
   },
   "plansLedgerEmpty": "Nothing is owed on this day.",
   "plansLedgerDoneAll": "Everything for this day is done.",
   "unitDoneSnackbar": "{unit} is done for {day}",
   "@unitDoneSnackbar": {
-    "placeholders": { "unit": { "type": "String" }, "day": { "type": "String" } }
+    "placeholders": {
+      "unit": {
+        "type": "String"
+      },
+      "day": {
+        "type": "String"
+      }
+    }
   },
   "unitUndoneSnackbar": "{unit} is no longer done for {day}",
   "@unitUndoneSnackbar": {
-    "placeholders": { "unit": { "type": "String" }, "day": { "type": "String" } }
+    "placeholders": {
+      "unit": {
+        "type": "String"
+      },
+      "day": {
+        "type": "String"
+      }
+    }
   },
   "plansDaySheetClear": "Clear this date's overrides",
   "plansDaySheetSetFor": "Amount for {plan} on this day",
   "@plansDaySheetSetFor": {
-    "placeholders": { "plan": { "type": "String" } }
+    "placeholders": {
+      "plan": {
+        "type": "String"
+      }
+    }
   },
   "plansSequenceTotal": "{count} units in total",
   "@plansSequenceTotal": {
-    "placeholders": { "count": { "type": "int" } }
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
   },
   "plansSequenceTotalOpen": "{count} units done, no end set",
   "@plansSequenceTotalOpen": {
-    "placeholders": { "count": { "type": "int" } }
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
   },
-
   "@_PLAN_RUN": {},
   "plansRange": "Range of units",
   "plansRangeHelp": "Leave a bound empty to use the whole sefer.",
@@ -1234,23 +1950,61 @@
   "planTargetsStep": "{what} by {date}",
   "@planTargetsStep": {
     "description": "A step's own target. Shown beside the chain's target, because the two answer about different spans and either can be the one that is late.",
-    "placeholders": { "what": { "type": "String" }, "date": { "type": "String" } }
+    "placeholders": {
+      "what": {
+        "type": "String"
+      },
+      "date": {
+        "type": "String"
+      }
+    }
   },
   "planTargetsChain": "Everything, by {date}",
-  "@planTargetsChain": { "placeholders": { "date": { "type": "String" } } },
-  "planTargetsNeeds": "Needs {perDay} a day over the {days} days it asks",
+  "@planTargetsChain": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "planTargetsNeeds": "Needs {perDay} a day · {units} left",
   "@planTargetsNeeds": {
-    "placeholders": { "perDay": { "type": "String" }, "days": { "type": "int" } }
+    "placeholders": {
+      "perDay": {
+        "type": "String"
+      },
+      "units": {
+        "type": "int"
+      }
+    }
   },
   "planTargetsDoing": "Doing {perDay} a day",
-  "@planTargetsDoing": { "placeholders": { "perDay": { "type": "String" } } },
+  "@planTargetsDoing": {
+    "placeholders": {
+      "perDay": {
+        "type": "String"
+      }
+    }
+  },
   "planTargetsLands": "At this rate it lands on {date}",
-  "@planTargetsLands": { "placeholders": { "date": { "type": "String" } } },
+  "@planTargetsLands": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
   "planTargetsNoRate": "No rate yet — nothing has been marked in the last week",
   "planTargetsOnPace": "On pace",
   "planTargetsBehind": "Behind",
   "planTargetsSlid": "Missed days so far move the finish to {date}.",
-  "@planTargetsSlid": { "placeholders": { "date": { "type": "String" } } },
+  "@planTargetsSlid": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
   "plansStartDay": "Start date",
   "plansStartDayHelp": "Defaults to today.",
   "plansStartDayToday": "Today",
@@ -1262,53 +2016,92 @@
   "plansPacingFitsOn": "At this rate it finishes on {date}",
   "@plansPacingFitsOn": {
     "description": "The pacing solver's projection, shown under the per-day amount. A projection, never a rule: it reads the plan's own rows, so a rest day pushes the date out instead of being counted as a working day.",
-    "placeholders": { "date": { "type": "String" } }
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
   },
   "plansPacingNeedsPerDay": "That needs {perDay} a day",
   "@plansPacingNeedsPerDay": {
     "description": "The pacing solver's other direction: how much a day reaches the chosen finish date, counted over the days the plan is actually open.",
-    "placeholders": { "perDay": { "type": "int" } }
+    "placeholders": {
+      "perDay": {
+        "type": "int"
+      }
+    }
   },
   "plansPacingNoFit": "Not finishable in this window — the plan asks nothing on these days",
   "@plansPacingNoFit": {
     "description": "Shown when the solver finds no day to put the work on: every day in the window resolves to zero. Saying so is better than printing a date in 2061."
   },
-
   "@_PLAN_STANDING": {},
   "planStandingTitle": "Where it stands",
   "planStandingProgress": "{done} of {total} units done",
   "@planStandingProgress": {
     "description": "A plan with an end, as a fraction. Only ever shown where the plan really has a total — an endless plan reports a count instead, because a bar needs a denominator and inventing one is the number this app exists not to show.",
-    "placeholders": { "done": { "type": "int" }, "total": { "type": "int" } }
+    "placeholders": {
+      "done": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
   },
   "planStandingCount": "{done} units done",
   "@planStandingCount": {
     "description": "An endless plan's whole progress: a bare count of units done, never a percentage. It has no end to be a fraction of.",
-    "placeholders": { "done": { "type": "int" } }
+    "placeholders": {
+      "done": {
+        "type": "int"
+      }
+    }
   },
   "planStandingOn": "On {unit}",
   "@planStandingOn": {
-    "placeholders": { "unit": { "type": "String" } }
+    "placeholders": {
+      "unit": {
+        "type": "String"
+      }
+    }
   },
   "planStandingFinished": "Finished.",
   "planStandingNone": "This plan does not name a sefer yet, so there is nothing here to measure. Add one in its overrides and sequence to see how it is going.",
-
   "@_PLAN_RATE": {},
   "planRateTitle": "How it is going",
   "planRateAverage": "Doing {rate} a day since {date}",
   "@planRateAverage": {
     "description": "The whole-plan average. Named with the day it starts from, because an average over an unnamed window is a number with no scale.",
-    "placeholders": { "rate": { "type": "String" }, "date": { "type": "String" } }
+    "placeholders": {
+      "rate": {
+        "type": "String"
+      },
+      "date": {
+        "type": "String"
+      }
+    }
   },
   "planRateRecent": "Doing {rate} a day, over the last {days, plural, =1{1 day} other{{days} days}} it asked on",
   "@planRateRecent": {
     "description": "The recent window. A whole-plan average hides a plan that started well and stopped, so both figures are shown; fewer than seven days on a young plan.",
-    "placeholders": { "rate": { "type": "String" }, "days": { "type": "int" } }
+    "placeholders": {
+      "rate": {
+        "type": "String"
+      },
+      "days": {
+        "type": "int"
+      }
+    }
   },
   "planRateAsked": "This plan asks for {rate} a day.",
   "@planRateAsked": {
     "description": "What the plan itself asks for, averaged over the days it asked on. Overrides are already in it, so a deliberately lighter weekday is not read as a shortfall.",
-    "placeholders": { "rate": { "type": "String" } }
+    "placeholders": {
+      "rate": {
+        "type": "String"
+      }
+    }
   },
   "planRateBehind": "Behind the rate this plan asks for.",
   "planRateNone": "Nothing worked yet, so there is no rate to show.",
@@ -1316,19 +2109,25 @@
   "planRecomputeFrom": "Recompute from a day",
   "planRecomputeFromHelp": "Choose the day to recompute from. This is the same reflow the calendar's day sheet offers.",
   "planRecomputeDayTitle": "Recompute from which day?",
-
   "@_PLAN_REVIEW": {},
   "plansReview": "Review",
   "plansReviewDueCount": "{count} due a review",
   "@plansReviewDueCount": {
-    "placeholders": { "count": { "type": "int" } }
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
   },
   "plansReviewNotToday": "Nothing is due a review today.",
   "plansReviewLearnedOn": "Last learned or reviewed {date}",
   "@plansReviewLearnedOn": {
-    "placeholders": { "date": { "type": "String" } }
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
   },
-
   "@_CRASH_LOG": {},
   "crashLogTitle": "Crash log",
   "crashLogCopy": "Copy to clipboard",
@@ -1336,7 +2135,6 @@
   "crashLogCopied": "Crash log copied",
   "whatCopyingCrashLog": "Copying the crash log",
   "crashLogEmpty": "Nothing has crashed.\n\nIf something ever does, the details land here — on this device only — so you can copy them into a bug report.",
-
   "@_ERROR_VIEW": {},
   "errorCatalogTitle": "The catalog could not be loaded",
   "errorCatalogBody": "The bundled list of sefarim failed to load, so the tree cannot be shown. Your learning log is untouched.",
@@ -1349,7 +2147,6 @@
   "errorHideDetails": "Hide details",
   "errorOpenCrashLog": "Open crash log",
   "errorDetailsHint": "The full error is below, and is already in the crash log.",
-
   "@_DAY_TYPES": {},
   "dayTypeTitle": "Day type",
   "@dayTypeTitle": {
@@ -1390,9 +2187,73 @@
   "plansReviewOfPlan": "Reviews {plan}",
   "plansReviewAtLeast": "Anything at least {days} days old",
   "@plansReviewOfPlan": {
-    "placeholders": { "plan": { "type": "String" } }
+    "placeholders": {
+      "plan": {
+        "type": "String"
+      }
+    }
   },
   "@plansReviewAtLeast": {
-    "placeholders": { "days": { "type": "String" } }
+    "placeholders": {
+      "days": {
+        "type": "String"
+      }
+    }
+  },
+  "targetsEmpty": "No finish dates yet.",
+  "targetsSetOne": "Work one out",
+  "reportTabTargets": "Targets",
+  "tooltipRemoveTarget": "Remove finish date",
+  "whatRemovingTarget": "Removing the finish date for {name}",
+  "@whatRemovingTarget": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "targetRemovedFor": "Finish date for “{name}” removed",
+  "@targetRemovedFor": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "whatRestoringTarget": "Restoring the finish date for {name}",
+  "@whatRestoringTarget": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "whatSettingTarget": "Setting a finish date for {name}",
+  "@whatSettingTarget": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "calculatorSaveTarget": "Keep as a finish date",
+  "calculatorTargetSaved": "Finish date kept",
+  "calculatorTargetSetFor": "Finish date set for “{name}”",
+  "@calculatorTargetSetFor": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "tooltipSetTargetDate": "Set finish date",
+  "targetSetFor": "Finish date set for “{name}”",
+  "targetsOpenPlan": "Open the plan",
+  "@targetSetFor": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
   }
 }

@@ -105,20 +105,30 @@ List<Journey> deepJourneys() => [
     ],
   ),
   Journey(
-    id: 'reports/goal-round-trip',
+    id: 'reports/target-round-trip',
     area: 'reports',
-    task: 'set a goal and see it listed',
+    // A finish date is a plan's `finishBy` now (`R22`), so the round trip is
+    // *work one out → keep it → see it listed*, and there is no separate add form
+    // to open: the empty state's one button is the way in.
+    task: 'work out a finish date and see it listed',
     steps: [
-      ...Nav.reportTab('Goals'),
-      const SomethingIsShown(note: 'the goals tab opened'),
-      const TapAny(['Add goal', 'Set a goal', 'Add'], note: 'start a goal'),
-      const Settle('after asking for a goal'),
-      const TapAny(['Save', 'Set', 'Add']),
-      const Settle('after setting the goal'),
-      // The repo is explicit that a goal must be removable rather than only
-      // overwritable, so the control has to be there to press.
-      const SeeAnyOf(['Remove', 'Undo', 'Clear']),
-      const Shot('reports-goal'),
+      ...Nav.reportTab('Targets'),
+      const SomethingIsShown(note: 'the targets tab opened'),
+      const TapAny(['Work one out'], note: 'go and work a date out'),
+      const Settle('after opening the calculator'),
+      const TapAny(['By date'], note: 'ask for a rate that lands on a date'),
+      const Settle('after asking for a date'),
+      const TapAny(['Keep as a finish date'], note: 'keep the answer'),
+      const Settle('after keeping it'),
+      const Shot('reports-target-kept'),
+      // And it is listed, on the tab it was made for.
+      ...Nav.reportTab('Targets'),
+      const Settle('after going back to the targets tab'),
+      const SeeAnyOf(
+        ['Needs', 'Doing', 'On pace', 'Behind', 'Finished'],
+        note: 'the kept date is on the list',
+      ),
+      const Shot('reports-targets'),
     ],
   ),
   Journey(

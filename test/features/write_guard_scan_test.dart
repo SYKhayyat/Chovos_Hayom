@@ -130,7 +130,10 @@ void main() {
       containsAll(<String>[
         'markDone',
         'addEvent',
-        'setGoal',
+        // The verb a finish date is written with now that a target is a plan's
+        // `finishBy` (`R22`): `GoalsController.setGoal` is gone, and the door it
+        // used to be is `PlansController.save`.
+        'save',
         'setLayerConfig',
         'removeBatch',
         'setBackupIntervalDays',

@@ -1,8 +1,9 @@
 import 'dart:async';
 
 import 'package:chovos_hayom/application/backup_status.dart';
-import 'package:chovos_hayom/application/goals.dart';
+import 'package:chovos_hayom/application/plans.dart';
 import 'package:chovos_hayom/application/providers.dart';
+import 'package:chovos_hayom/application/targets.dart';
 import 'package:chovos_hayom/application/settings.dart';
 import 'package:chovos_hayom/application/stats.dart';
 import 'package:chovos_hayom/core/preferences.dart';
@@ -10,7 +11,9 @@ import 'package:chovos_hayom/domain/entities/catalog.dart';
 import 'package:chovos_hayom/domain/entities/catalog_node.dart';
 import 'package:chovos_hayom/domain/entities/enums.dart';
 import 'package:chovos_hayom/domain/entities/learning_event.dart';
+import 'package:chovos_hayom/core/day.dart';
 import 'package:chovos_hayom/domain/repositories/catalog_repository.dart';
+import 'package:chovos_hayom/domain/usecases/learning_plan.dart';
 import 'package:flutter/material.dart' show ThemeMode;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -25,7 +28,8 @@ import '../support/memory_database.dart';
 /// with years of history". Downstream of it they had grown back:
 /// `statsProvider` held a fold and then made five more passes over the list it
 /// came from — the pace, the streak, the heatmap, the total minutes, the
-/// month's minutes — `goalStatusProvider` made a sixth *per goal*, and the
+/// month's minutes — a `goalStatusProvider` made a sixth *per goal* (that object
+/// is a plan's `finishBy` now, read as `nodeTargetProvider`), and the
 /// dashboard made a seventh to decide whether to show a one-line banner.
 ///
 /// None of that was visible. It is invisible to hands-on testing on any
@@ -174,21 +178,32 @@ void main() {
     },
   );
 
-  test('ten goal rows cost no passes at all', () async {
-    // Ten goals is not a stress test; it is a user with a target date on ten
-    // mesechtos, which is what the Goals screen is for.
-    final controller = container.read(goalsProvider.notifier);
+  test('ten target rows cost no passes at all', () async {
+    // Ten targets is not a stress test; it is a user with a finish date on ten
+    // mesechtos, which is what the Targets report is for.
+    final plans = container.read(plansConfigProvider.notifier);
     for (var i = 0; i < leafIds.length; i++) {
-      await controller.setGoal(
-        leafIds[i],
-        DateTime(2026, 6, 1).add(Duration(hours: 24 * i)),
+      await plans.save(
+        LearningPlan(
+          id: 'target-${leafIds[i]}',
+          name: leafIds[i],
+          unitsPerDay: 2,
+          startDay: Day.of(DateTime(2026, 1, 5)),
+          items: [
+            PlanItem(
+              id: 'target-${leafIds[i]}-1',
+              nodeId: leafIds[i],
+              finishBy: Day.of(DateTime(2026, 6, 1)) + i,
+            ),
+          ],
+        ),
       );
     }
     await pumpEventQueue();
 
     log.reset();
     for (final id in leafIds) {
-      container.listen(goalStatusProvider(id), (_, _) {});
+      container.listen(nodeTargetProvider(id), (_, _) {});
     }
     await pumpEventQueue();
 
@@ -196,18 +211,31 @@ void main() {
       log.passes,
       0,
       reason:
-          'each goal used to run PaceEngine.averagePerDay over the whole '
-          'log itself, so ten of them cost ten identical thirty-day scans on '
-          'every rebuild. The pace is one number for the profile, so it is '
-          'derived once, in paceProvider',
+          'a goal used to run PaceEngine.averagePerDay over the whole log '
+          'itself, so ten of them cost ten identical thirty-day scans on every '
+          'rebuild. A target is read off the fold the app already holds, so a '
+          'target row costs a map lookup and a subtraction — and the count of '
+          'log passes must not grow with the number of them',
     );
   });
 
   test('a midnight tick re-derives everything and re-reads nothing', () async {
-    container.listen(goalStatusProvider('shabbos'), (_, _) {});
-    await container
-        .read(goalsProvider.notifier)
-        .setGoal('shabbos', DateTime(2026, 6, 1));
+    container.listen(nodeTargetProvider('shabbos'), (_, _) {});
+    await container.read(plansConfigProvider.notifier).save(
+      LearningPlan(
+        id: 'target-shabbos',
+        name: 'shabbos',
+        unitsPerDay: 2,
+        startDay: Day.of(DateTime(2026, 1, 5)),
+        items: [
+          PlanItem(
+            id: 'target-shabbos-1',
+            nodeId: 'shabbos',
+            finishBy: Day.of(DateTime(2026, 6, 1)),
+          ),
+        ],
+      ),
+    );
     await pumpEventQueue();
 
     log.reset();
@@ -218,9 +246,9 @@ void main() {
     // costs once it does.
     container.invalidate(statsProvider);
     container.invalidate(paceProvider);
-    container.invalidate(goalStatusProvider('shabbos'));
+    container.invalidate(nodeTargetProvider('shabbos'));
     container.read(statsProvider);
-    container.read(goalStatusProvider('shabbos'));
+    container.read(nodeTargetProvider('shabbos'));
     await pumpEventQueue();
 
     expect(
