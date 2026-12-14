@@ -4,6 +4,7 @@ import 'package:chovos_hayom/domain/entities/catalog_node.dart';
 import 'package:chovos_hayom/domain/entities/enums.dart';
 import 'package:chovos_hayom/domain/entities/learning_event.dart';
 import 'package:chovos_hayom/domain/usecases/fold_log.dart';
+import 'package:chovos_hayom/domain/usecases/item_when.dart';
 import 'package:chovos_hayom/domain/usecases/learning_plan.dart';
 import 'package:chovos_hayom/domain/usecases/plan_targets.dart';
 import 'package:chovos_hayom/domain/usecases/recurrence.dart';
@@ -70,11 +71,15 @@ LearningPlan plan({
   int unitsPerDay = 2,
   Day? start,
   bool noStart = false,
+  SpilloverMode spillover = SpilloverMode.catchUp,
+  WhenTable when = WhenTable.empty,
 }) => LearningPlan(
   id: 'p',
   name: 'P',
   unitsPerDay: unitsPerDay,
   flowsToNextItem: flows,
+  spillover: spillover,
+  when: when,
   startDay: noStart ? null : (start ?? today - 30),
   pacing: chainBy == null ? AmountPerDay(unitsPerDay) : FinishBy(chainBy),
   items: [
@@ -322,6 +327,116 @@ void main() {
       expect(a == b, isFalse);
       expect(a == a.withFinishBy(const Day(10)), isTrue);
       expect(a.withFinishBy(null).finishBy, isNull);
+    });
+  });
+
+  group('where a slid plan ends (F10)', () {
+    /// Four of Yoma's units marked, so the plan is six short of what it has
+    /// asked for since it began five days ago — and it owes that whether or not
+    /// anybody looks at the screen.
+    final debt = FoldLog.fold([
+      done('yoma', 2, today - 3),
+      done('yoma', 3, today - 2),
+      done('yoma', 4, today - 1),
+      done('yoma', 5, today - 1),
+    ]);
+
+    test('a plan that owes work ends later than it promised', () {
+      final chain = PlanTargets.chain(
+        plan(
+          chainBy: today + 10,
+          start: today - 4,
+          spillover: SpilloverMode.slide,
+        ),
+        catalog,
+        debt,
+        today,
+      )!;
+      expect(chain.finishBy, today + 10);
+      expect(
+        chain.slidTo,
+        today + 13,
+        reason: 'six owed at two a day is three more open days',
+      );
+      expect(chain.slidTo! > chain.finishBy, isTrue);
+    });
+
+    test('and the other two modes end where they promised', () {
+      for (final mode in [SpilloverMode.catchUp, SpilloverMode.ignore]) {
+        final chain = PlanTargets.chain(
+          plan(chainBy: today + 10, start: today - 4, spillover: mode),
+          catalog,
+          debt,
+          today,
+        )!;
+        expect(
+          chain.slidTo,
+          isNull,
+          reason: '${mode.name} moves the work, not the end',
+        );
+      }
+    });
+
+    test('a plan that owes nothing has nothing to move', () {
+      final chain = PlanTargets.chain(
+        plan(
+          chainBy: today + 10,
+          start: today - 1,
+          spillover: SpilloverMode.slide,
+        ),
+        catalog,
+        // Four units against the four the plan asked for since it began
+        // yesterday: nothing owed, so nothing to move.
+        FoldLog.fold([
+          done('yoma', 2, today - 1),
+          done('yoma', 3, today - 1),
+          done('yoma', 4, today),
+          done('yoma', 5, today),
+        ]),
+        today,
+      )!;
+      expect(chain.slidTo, isNull);
+    });
+
+    test('the debt is absorbed on open days, so a rest day costs a day', () {
+      // Four owed at two a day is two days of make-up work. With Shabbos rested
+      // those two days are Friday and Sunday, so the end moves to Sunday — a
+      // calendar would have said Saturday, which is a day this plan never works.
+      final chain = PlanTargets.chain(
+        plan(
+          chainBy: today + 2,
+          start: today - 1,
+          spillover: SpilloverMode.slide,
+          when: WhenTable.ofParts(weekdays: {DateTime.saturday: 0}),
+        ),
+        catalog,
+        FoldLog.fold(const []),
+        today,
+      )!;
+      expect(chain.slidTo, today + 5);
+      expect(
+        chain.slidTo!.weekday,
+        isNot(DateTime.saturday),
+        reason: 'the plan asks nothing on Shabbos, so it cannot end there',
+      );
+    });
+
+    test('a step never moves the plan\'s own end', () {
+      final step = PlanTargets.current(
+        plan(
+          yomaBy: today + 20,
+          start: today - 4,
+          spillover: SpilloverMode.slide,
+        ),
+        catalog,
+        debt,
+        today,
+      )!;
+      expect(
+        step.slidTo,
+        isNull,
+        reason: 'only the chain has an end for a slide to move',
+      );
     });
   });
 }

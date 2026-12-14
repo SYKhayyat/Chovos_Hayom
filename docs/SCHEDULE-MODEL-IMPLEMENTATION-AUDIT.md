@@ -130,13 +130,27 @@ A plan with no items reported `fine`, and a plan whose rows ask `0` counted as "
 because it checked the *type* of the ask rather than its size. Fixed: empty plan → `asksNothing`;
 `total > 0` → asking. Tested for the second case.
 
-### F10 — `Spillover.slide` is `catchUp` wearing a different name (Low, closed at the model)
+### F10 — `Spillover.slide` is `catchUp` wearing a different name (Low, **closed**)
 
 **Update:** `Spillover.slidFinish` computes where a slid plan ends, over the days the plan actually
 asks for something (`PacingSolver.finishFor`), and five tests pin it: a deficit pushes the finish
 out, a rest day does not absorb it, the other two modes never move it, and no rate means no lag.
-What remains is **display** — no screen shows the moved finish yet — which is a screen's gap rather
-than the mode being a synonym for `catchUp`.
+
+**Display is landed too.** `PlanTargets.chain` now carries `TargetCheck.slidTo` — the date a slid
+plan really ends, or null — and the plan screen's *By when* panel prints it under the chain's
+target ("Missed days so far move the finish to 2026-03-21."). The five domain checks and two screen
+checks say the same thing from both sides: a slide moves the end, the other two modes never do, and
+a step's target has no `slidTo` at all because a step does not move the plan's own end.
+
+Two decisions worth naming, because both were silent before the tests forced them out:
+
+* **The debt is `Recompute.shortfallAsOf`, not a fresh subtraction.** It is the number the plan
+  screen already calls "still owed", and it counts today's work — the day you are looking at is the
+  one whose work you most want counted.
+* **The debt is absorbed at the plan's own amount (`DayAmount.of`), not at `DayAmount.forPlan`'s
+  sum.** The two differ by the number of items, so mixing them would slide a two-sefer chain at
+  double its rate. `chain`'s openness test now uses the same reading, so one function feeds both the
+  check and the slide.
 
 
 Both add the shortfall to today's ask; the only difference the plan promises is where the finish date
@@ -231,6 +245,22 @@ Two things must land in the same change as the switch: the day ledger's third st
 the doors stamped an id carries `null`** — so on the day it lands, every existing plan reports zero
 progress until the user adopts the work. That is `R2` read literally, it is what the plan accepts, and
 it is not something to discover in production.
+
+### F16 — "How much does the plan want today" has two answers (Medium, open)
+
+`DayAmount.of(plan, …)` returns the plan's own table (a chain of four sefarim at "ten a day" is ten);
+`DayAmount.forPlan(plan, …)` sums the items (that same chain is forty). Both are documented as
+answers to the same question, and until this step both had callers — `PlanTargets.chain` used the
+sum for its openness test while `Recompute.shortfallAsOf` and `DayLedger.unitsFor` used the plan's
+own table. On a two-sefer chain that is a factor of two between the debt and the rate it was being
+drawn down at.
+
+The sum has no caller now (`plan_targets.dart` reads `of`, matching the ledger and the debt), and
+`forPlan`'s doc says so. **The real question is the ledger's, not this audit's:** `unitsFor` fills a
+day's amount by walking `PlanRange.rangesOf` in order, so a multi-item plan works through the first
+sefer until its amount is met and never reaches the second. Splitting a day across items is what
+`forPlan` describes, and it is step 9's subject. Until then: one reading, `of`, everywhere a day's
+amount is counted.
 
 ## Verification
 

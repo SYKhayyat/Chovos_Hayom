@@ -8,7 +8,9 @@ import 'pacing_solver.dart';
 import 'plan_position.dart';
 import 'plan_rate.dart';
 import 'plan_run.dart';
+import 'recompute.dart';
 import 'recurrence.dart';
+import 'spillover.dart';
 
 /// **`R22`: the target is per plan, with a per-item override — and it is a check.**
 ///
@@ -42,6 +44,7 @@ class TargetCheck {
     required this.finish,
     required this.what,
     this.itemIndex,
+    this.slidTo,
   });
 
   /// The date the user named.
@@ -78,6 +81,14 @@ class TargetCheck {
   /// Index of the item this target belongs to, or null for the plan's target.
   final int? itemIndex;
 
+  /// Where a **slid** plan ends once what it owes is absorbed, or null.
+  ///
+  /// `slide` and `ignore` ask for the same amount on any given day; what separates
+  /// them is where the plan ends (`F10`). Only the chain can answer it — a step
+  /// does not slide the plan's own end — so this is null on a step's target, on
+  /// the other two modes, and when nothing is owed.
+  final Day? slidTo;
+
   /// True when the step or plan is done, so the target has nothing left to say
   /// beyond "made it".
   bool get isComplete => remaining <= 0;
@@ -110,7 +121,8 @@ class TargetCheck {
       other.recentDays == recentDays &&
       other.finish == finish &&
       other.what == what &&
-      other.itemIndex == itemIndex;
+      other.itemIndex == itemIndex &&
+      other.slidTo == slidTo;
 
   @override
   int get hashCode => Object.hash(
@@ -122,6 +134,7 @@ class TargetCheck {
     finish,
     what,
     itemIndex,
+    slidTo,
   );
 
   @override
@@ -247,17 +260,76 @@ class PlanTargets {
     );
     final total = standing.total;
     if (total == null) return null; // endless: no finish to be on time for
+    // **The plan's own table — [DayAmount.of], not the sum of its items.** A
+    // chain of four sefarim at "ten a day" asks ten a day, not forty; and this is
+    // the amount the day's ledger hands out and the amount `Recompute`'s owed
+    // figure is counted in. Reading the items' sum here would divide one kind of
+    // unit by another, and the two differ by a factor of two on a two-sefer chain.
+    int asksOn(Day day) =>
+        DayAmount.of(plan, _info(day), dayTypes: dayTypes(day));
+    // **The debt is the app's own answer, not a second subtraction.** This is the
+    // same number the plan screen calls "still owed", and it is measured up to
+    // *today inclusive* — the day you are looking at is the one whose work you
+    // most want counted.
+    final owed = Recompute.shortfallAsOf(
+      plan,
+      catalog,
+      fold,
+      asOf,
+      dayTypes: dayTypes,
+    );
     return _target(
       asOf: asOf,
-      asksOn: (day) =>
-          DayAmount.forPlan(plan, _info(day), dayTypes: dayTypes(day)),
+      asksOn: asksOn,
       what: null,
       itemIndex: null,
       finishBy: finishBy,
       remaining: total - standing.done,
       recentPerDay: standing.recentPerDay,
       recentCount: standing.recentDays,
+      slidTo: _slidTo(
+        plan: plan,
+        finishBy: finishBy,
+        owed: owed,
+        asksOn: asksOn,
+      ),
     );
+  }
+
+  /// Where a **slid** plan ends once the work it owes is absorbed, or null when
+  /// there is nothing to say.
+  ///
+  /// This is `F10`'s display half: `slide` was `catchUp` with a different name on
+  /// every screen because its one distinguishing promise — the end moves — had
+  /// nowhere to be computed. `PlanSchedule.slidFinish` computes it; this decides
+  /// whether the screen has anything to show.
+  static Day? _slidTo({
+    required LearningPlan plan,
+    required Day finishBy,
+    required int owed,
+    required int Function(Day) asksOn,
+  }) {
+    if (plan.spillover != SpilloverMode.slide || owed <= 0) return null;
+    // **Absorbed at the plan's own ordinary ask, not at an average.** `slide`
+    // promises the daily amount does not change, so the make-up work happens at
+    // that same amount on the days the plan is open. Read from the day after the
+    // finish forward, because the deficit lands *after* the plan's own end — and
+    // looked a week ahead rather than at one day, because the first day past a
+    // finish date is often a rest day, and a rest day absorbs nothing.
+    var perDay = 0;
+    for (var i = 1; i <= 7 && perDay == 0; i++) {
+      perDay = asksOn(finishBy + i);
+    }
+    final moved = PlanSchedule.slidFinish(
+      mode: plan.spillover,
+      finish: finishBy,
+      owed: owed,
+      perDay: perDay,
+      asksOn: asksOn,
+    );
+    // A date equal to the promise is not news, and a null is "no rate to slide
+    // with" — both are the same statement on a screen: nothing has moved.
+    return moved == null || moved == finishBy ? null : moved;
   }
 
   /// The shared arithmetic: required rate from the remaining units and the days
@@ -276,6 +348,7 @@ class PlanTargets {
     required int remaining,
     required double? recentPerDay,
     required int recentCount,
+    Day? slidTo,
   }) {
     final fit = remaining <= 0
         ? null
@@ -308,6 +381,7 @@ class PlanTargets {
       finish: finish,
       what: what,
       itemIndex: itemIndex,
+      slidTo: slidTo,
     );
   }
 

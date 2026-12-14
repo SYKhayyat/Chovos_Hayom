@@ -1247,6 +1247,8 @@
   "planTargetsNoRate": "No rate yet — nothing has been marked in the last week",
   "planTargetsOnPace": "On pace",
   "planTargetsBehind": "Behind",
+  "planTargetsSlid": "Missed days so far move the finish to {date}.",
+  "@planTargetsSlid": { "placeholders": { "date": { "type": "String" } } },
   "plansStartDay": "Start date",
   "plansStartDayHelp": "Defaults to today.",
   "plansStartDayToday": "Today",

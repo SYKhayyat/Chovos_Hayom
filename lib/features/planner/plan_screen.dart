@@ -437,6 +437,15 @@ class _Targets extends ConsumerWidget {
             )
           else if (target.isOnPace)
             Text(l10n.planTargetsOnPace, style: theme.textTheme.bodySmall),
+          // `F10`: what a slid plan promises beyond the amounts it asks for. Only
+          // the chain ever has this — a step does not move the plan's own end.
+          if (target.slidTo != null)
+            Text(
+              l10n.planTargetsSlid(
+                DateDisplay.format(target.slidTo!.midnight, mode),
+              ),
+              style: theme.textTheme.bodySmall,
+            ),
         ],
       ],
     );

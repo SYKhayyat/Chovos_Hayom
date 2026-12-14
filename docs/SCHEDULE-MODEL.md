@@ -719,7 +719,8 @@ Each step ships alone and is verifiable on its own; nothing depends on a step af
    in the cycle, which no `WhenRow` kind can say until step 8 gives it a form; and *By date* keeps
    `Predictor.requiredPerDay` because the **goal line** one button below reports the same figure and
    the same fraction — moving that answer onto the model means moving goals in the same breath.
-   **Not done:** showing a slid finish on a screen.
+   **The slid finish is shown:** `TargetCheck.slidTo` carries the date a `slide` plan really ends,
+   and the plan screen prints it under the chain's target. `F10` is closed on both halves.
 6. **Units** in the catalog (`R18`, `R25`) — one scheme per node (its finest pagination), the daf map
    (arithmetic, no table), the `perekStarts` arrays, and the display scheme. The editor takes dapim and
    stores amudim; a boundary amount reads the same map. **This is the biggest data job in the plan and

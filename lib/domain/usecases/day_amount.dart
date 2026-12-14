@@ -72,11 +72,7 @@ class DayAmount {
     LearningPlan plan,
     DayInfo info, {
     Set<String> dayTypes = const {},
-  }) => plan.when.amountFor(
-    info.day,
-    dayTypes,
-    fallback: plan.unitsPerDay,
-  );
+  }) => plan.when.amountFor(info.day, dayTypes, fallback: plan.unitsPerDay);
 
   /// How much **[plan] as a whole** asks for on the day — its own amount, or the
   /// sum of what its items ask when they speak for themselves.
@@ -86,6 +82,14 @@ class DayAmount {
   /// asks [forItem]. Summing is the only composition that keeps the total equal to
   /// the parts; averaging would make a plan of three sefers ask less than any one
   /// of them.
+  ///
+  /// **No caller asks this today, and a caller that does wants to be sure it is
+  /// the right question first.** The ledger gives a day [of] units and walks the
+  /// ranges in order to fill them, so a chain of four sefarim at "ten a day" is
+  /// ten units of the first sefer, not forty across all four — which means the
+  /// sum is a statement about a *parallel* plan, and the app does not have one
+  /// yet. Left here rather than deleted because splitting a day across items is
+  /// the ledger's next question, and this is the composition it would need.
   static int forPlan(
     LearningPlan plan,
     DayInfo info, {

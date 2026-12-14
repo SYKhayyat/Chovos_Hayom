@@ -713,6 +713,7 @@
   "planTargetsNoRate": "אין עדיין קצב — לא סומן כלום בשבוע האחרון",
   "planTargetsOnPace": "בקצב",
   "planTargetsBehind": "מאחור",
+  "planTargetsSlid": "ימים שהוחמצו מזיזים את הסיום ל{date}.",
   "plansStartDay": "תאריך התחלה",
   "plansStartDayHelp": "ברירת המחדל היא היום.",
   "plansStartDayToday": "היום",

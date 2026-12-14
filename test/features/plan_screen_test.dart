@@ -139,10 +139,12 @@ void main() {
       String? label,
       Day? start,
       bool noStart = false,
+      SpilloverMode spillover = SpilloverMode.catchUp,
     }) => LearningPlan(
       id: 'p',
       name: 'Daf Yomi',
       unitsPerDay: 5,
+      spillover: spillover,
       pacing: chainBy == null ? AmountPerDay(5) : FinishBy(chainBy),
       startDay: noStart ? null : (start ?? today - 5),
       items: [
@@ -178,6 +180,36 @@ void main() {
         find.text('Needs 4 a day over the 24 days it asks'),
         findsOneWidget,
       );
+    });
+
+    testWidgets('a plan that slides says where it ends instead', (
+      tester,
+    ) async {
+      // `F10`: `slide` and `ignore` ask for the same amount on any given day, so
+      // without this line the mode is catch-up wearing a different name. Six days
+      // at five a day is thirty owed, which is six more open days past the date
+      // the plan promised.
+      await seed(targeted(chainBy: today + 5, spillover: SpilloverMode.slide));
+      await pump(tester);
+      expect(find.textContaining('Everything, by'), findsOneWidget);
+      expect(
+        find.text('Missed days so far move the finish to 2026-03-21.'),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets('and a plan that does not slide says nothing about moving', (
+      tester,
+    ) async {
+      for (final mode in [SpilloverMode.catchUp, SpilloverMode.ignore]) {
+        await seed(targeted(chainBy: today + 5, spillover: mode));
+        await pump(tester);
+        expect(
+          find.textContaining('move the finish'),
+          findsNothing,
+          reason: '${mode.name} moves the work, not the end',
+        );
+      }
     });
 
     testWidgets('a step\'s own target is named for that step', (tester) async {
