@@ -3,6 +3,7 @@ import 'package:chovos_hayom/application/providers.dart';
 import 'package:chovos_hayom/core/day.dart';
 import 'package:chovos_hayom/core/preferences.dart';
 import 'package:chovos_hayom/domain/usecases/day_amount.dart';
+import 'package:chovos_hayom/domain/usecases/item_when.dart';
 import 'package:chovos_hayom/domain/usecases/learning_plan.dart';
 import 'package:chovos_hayom/domain/usecases/recurrence.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -22,6 +23,7 @@ void main() {
       DayInfo(day: day, weekday: day.weekday, dayOfMonth: day.midnight.day);
 
   LearningPlan plan({
+    WhenTable? when,
     int unitsPerDay = 10,
     Map<int, int> weekdayAmounts = const {},
     Map<Day, int> dateAmounts = const {},
@@ -30,9 +32,8 @@ void main() {
     id: 'p',
     name: 'P',
     unitsPerDay: unitsPerDay,
-    weekdayAmounts: weekdayAmounts,
-    dateAmounts: dateAmounts,
-    dayTypeAmounts: dayTypeAmounts,
+    when:
+        when ?? WhenTable.ofParts(weekdays: weekdayAmounts, dates: dateAmounts, kinds: dayTypeAmounts),
   );
 
   group('DayAmount and kinds of day', () {
@@ -58,8 +59,7 @@ void main() {
 
     test('a weekday beats a kind of day', () {
       final p = plan(
-        weekdayAmounts: {DateTime.monday: 5},
-        dayTypeAmounts: {'x': 3},
+        when: WhenTable.ofParts(weekdays: {DateTime.monday: 5}, kinds: {'x': 3}),
       );
       expect(DayAmount.of(p, info(monday), dayTypes: {'x'}), 5);
     });
@@ -100,13 +100,13 @@ void main() {
     test('day type amounts survive a JSON round trip', () {
       final p = plan(dayTypeAmounts: {'bein-hazmanim': 3, 'yom-tov': 0});
       final back = LearningPlan.fromJson(p.toJson());
-      expect(back.dayTypeAmounts, {'bein-hazmanim': 3, 'yom-tov': 0});
+      expect(back.when.byDayType, {'bein-hazmanim': 3, 'yom-tov': 0});
       expect(back, p);
     });
 
     test('a plan with none writes no key, and reads back empty', () {
       expect(plan().toJson().containsKey('dayTypeAmounts'), isFalse);
-      expect(LearningPlan.fromJson(plan().toJson()).dayTypeAmounts, isEmpty);
+      expect(LearningPlan.fromJson(plan().toJson()).when.byDayType, isEmpty);
     });
 
     test('a negative amount is refused rather than clamped', () {
@@ -135,7 +135,7 @@ void main() {
       // The bug this pins: a copy that rebuilds a plan from the fields one
       // screen happens to edit, and drops the rest on the floor.
       final p = plan(dayTypeAmounts: {'x': 3});
-      expect(p.copyWithDateAmounts(const {}).dayTypeAmounts, {'x': 3});
+      expect(p.withDates(const {}).when.byDayType, {'x': 3});
     });
   });
 

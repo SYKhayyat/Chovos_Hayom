@@ -6,6 +6,7 @@ import '../../application/settings.dart';
 import '../../core/calendar.dart';
 import '../../core/date_parse.dart';
 import '../../core/parse.dart';
+import '../../domain/usecases/item_when.dart';
 import '../../domain/usecases/learning_plan.dart';
 import '../../domain/usecases/recurrence.dart';
 import '../../app/routes.dart';
@@ -161,9 +162,7 @@ class _PlanFormState extends ConsumerState<_PlanForm> {
       overrides: existing?.overrides ?? const [],
       displayCalendar: existing?.displayCalendar ?? RuleCalendar.gregorian,
       unitsPerDay: perDay,
-      weekdayAmounts: existing?.weekdayAmounts ?? const {},
-      dayTypeAmounts: existing?.dayTypeAmounts ?? const {},
-      dateAmounts: existing?.dateAmounts ?? const {},
+      when: existing?.when ?? WhenTable.empty,
       spillover: _spillover,
       items: existing?.items ?? const [],
       flowsToNextItem: _flows,

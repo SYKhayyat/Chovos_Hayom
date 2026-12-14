@@ -106,7 +106,7 @@ class DaySheet extends ConsumerWidget {
                 style: Theme.of(context).textTheme.bodySmall,
               ),
             ),
-          if (firing.any((p) => p.dateAmounts.containsKey(day)))
+          if (firing.any((p) => p.hasDate(day)))
             TextButton.icon(
               icon: const Icon(Icons.undo),
               label: Text(l10n.plansDaySheetClear),
@@ -245,15 +245,14 @@ class DaySheet extends ConsumerWidget {
     );
     if (amount == null || !navigator.mounted) return;
     final next = nonNegativeInt(amount)!;
-    final dates = {...plan.dateAmounts, day: next};
-    // The sheet's context, not a context read after the await: `ref` and `plan`
-    // are all this needs.
+    // One appended row (`R17`), not a rewritten table: what the plan asked before
+    // today is still in the file, and this answer comes after it.
     await guarded(
       navigator.context,
       ref,
       () => ref
           .read(plansConfigProvider.notifier)
-          .save(plan.copyWithDateAmounts(dates)),
+          .save(plan.withDateAmount(day, next)),
       what: l10n.plansSaved,
     );
     navigator.pop();
@@ -431,8 +430,7 @@ class DaySheet extends ConsumerWidget {
     await guarded(navigator.context, ref, () async {
       final controller = ref.read(plansConfigProvider.notifier);
       for (final plan in firing) {
-        final dates = {...plan.dateAmounts}..remove(day);
-        await controller.save(plan.copyWithDateAmounts(dates));
+        await controller.save(plan.withoutDate(day));
       }
     }, what: l10n.plansSaved);
     navigator.pop();
@@ -471,7 +469,7 @@ class DaySheet extends ConsumerWidget {
     final removable = [
       ...firing,
       for (final p in config.plans)
-        if (!firing.any((f) => f.id == p.id) && p.dateAmounts.containsKey(day))
+        if (!firing.any((f) => f.id == p.id) && p.hasDate(day))
           p,
     ];
 

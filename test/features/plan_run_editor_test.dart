@@ -5,6 +5,7 @@ import 'package:chovos_hayom/application/providers.dart';
 import 'package:chovos_hayom/application/stats.dart';
 import 'package:chovos_hayom/core/day.dart';
 import 'package:chovos_hayom/core/preferences.dart';
+import 'package:chovos_hayom/domain/usecases/item_when.dart';
 import 'package:chovos_hayom/domain/usecases/learning_plan.dart';
 import 'package:chovos_hayom/domain/usecases/recurrence.dart';
 import 'package:chovos_hayom/features/planner/edit_plan_advanced_screen.dart';
@@ -423,7 +424,7 @@ void main() {
               unitsPerFiring: 3,
             ),
           ],
-          weekdayAmounts: const {DateTime.tuesday: 5},
+          when: WhenTable.ofParts(weekdays: const {DateTime.tuesday: 5}),
           items: const [
             PlanItem(id: 'i1', nodeId: yoma, startUnit: 10, endUnit: 40),
           ],
@@ -442,7 +443,7 @@ void main() {
       expect(plan.displayCalendar, RuleCalendar.hebrew);
       expect(plan.assignments.single.rule, const HebrewDayRule(day: 1));
       expect(plan.assignments.single.unitsPerFiring, 3);
-      expect(plan.weekdayAmounts[DateTime.tuesday], 5);
+      expect(plan.when.byWeekday[DateTime.tuesday], 5);
       expect(plan.startDay, Day.of(DateTime(2026, 2, 1)));
       expect(
         plan.items.single.wrapsRange,

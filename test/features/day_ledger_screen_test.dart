@@ -299,7 +299,7 @@ void main() {
                 as Map)
             .cast<String, dynamic>(),
       );
-      expect(stored.plans.single.dateAmounts, isEmpty);
+      expect(stored.plans.single.when.byDate, isEmpty);
       expect(stored.plans.single.unitsPerDay, 3);
       expect(
         stored.plans.single.items,
@@ -437,7 +437,7 @@ void main() {
             .cast<String, dynamic>(),
       ).plans.firstWhere((p) => p.id == 'daf-yomi');
       expect(
-        plan.dateAmounts,
+        plan.when.byDate,
         isNotEmpty,
         reason: 'the spread wrote the days it needed to',
       );
@@ -468,7 +468,7 @@ void main() {
             .cast<String, dynamic>(),
       ).plans.firstWhere((p) => p.id == 'daf-yomi');
       expect(
-        plan.dateAmounts,
+        plan.when.byDate,
         isEmpty,
         reason:
             'mode 1 is a no-op, and must not put overrides on days that '
@@ -516,7 +516,7 @@ void main() {
             .cast<String, dynamic>(),
       ).plans;
       expect(
-        plans.firstWhere((p) => p.id == 'other').dateAmounts,
+        plans.firstWhere((p) => p.id == 'other').when.byDate,
         isEmpty,
         reason: 'recomputing one plan must not disturb another',
       );

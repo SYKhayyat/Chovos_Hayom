@@ -8,6 +8,7 @@ import 'package:chovos_hayom/application/sorting.dart';
 import 'package:chovos_hayom/core/calendar.dart';
 import 'package:chovos_hayom/core/day.dart';
 import 'package:chovos_hayom/core/preferences.dart';
+import 'package:chovos_hayom/domain/usecases/item_when.dart';
 import 'package:chovos_hayom/domain/usecases/learning_plan.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -225,8 +226,10 @@ void main() {
       id: 'yoma',
       name: 'Daf Yomi',
       unitsPerDay: 7,
-      weekdayAmounts: {DateTime.friday: 5, DateTime.saturday: 10},
-      dateAmounts: {const Day(4): 0},
+      when: WhenTable.ofParts(
+        weekdays: {DateTime.friday: 5, DateTime.saturday: 10},
+        dates: {const Day(4): 0},
+      ),
     );
     final plans = container.read(plansConfigProvider.notifier);
     await plans.save(plan);
@@ -238,8 +241,11 @@ void main() {
       contains('unitsPerDay'),
       reason: 'the base amount must be stored',
     );
-    expect(raw, contains('weekdayAmounts'));
-    expect(raw, contains('dateAmounts'));
+    // The shape changed (`R3`): one table of rows, not three maps. What this test
+    // is about is that the amount survives export → clear → import, so the
+    // storage assertion follows the format instead of pinning the old one.
+    expect(raw, contains('"when"'));
+    expect(raw, isNot(contains('weekdayAmounts')));
 
     await notifier().clearAll();
     expect(prefs.getString(PrefKeys.scoped('default', PrefKeys.plans)), isNull);

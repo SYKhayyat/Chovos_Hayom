@@ -6,6 +6,7 @@ import 'package:chovos_hayom/application/stats.dart';
 import 'package:chovos_hayom/core/calendar.dart';
 import 'package:chovos_hayom/core/day.dart';
 import 'package:chovos_hayom/core/preferences.dart';
+import 'package:chovos_hayom/domain/usecases/item_when.dart';
 import 'package:chovos_hayom/domain/usecases/learning_plan.dart';
 import 'package:chovos_hayom/domain/usecases/recurrence.dart';
 import 'package:chovos_hayom/features/planner/calendar_screen.dart';
@@ -637,10 +638,14 @@ void main() {
                 id: 'p',
                 name: 'Yoma',
                 unitsPerDay: unitsPerDay,
-                dateAmounts: {
+                when: WhenTable([
                   for (final e in (dates ?? const <String, int>{}).entries)
-                    Day.of(DateTime.parse(e.key)): e.value,
-                },
+                    WhenRow(
+                      kind: WhenKind.date,
+                      amount: e.value,
+                      date: Day.of(DateTime.parse(e.key)).midnight,
+                    ),
+                ]),
                 assignments: [
                   const PlanAssignment(
                     id: 'a',
@@ -738,7 +743,7 @@ void main() {
                 as Map)
             .cast<String, dynamic>(),
       );
-      expect(stored.plans.single.dateAmounts, {
+      expect(stored.plans.single.when.byDate, {
         Day.of(DateTime(2026, 1, 5)): 0,
       });
     });
@@ -786,7 +791,7 @@ void main() {
             .cast<String, dynamic>(),
       );
       expect(
-        stored.plans.single.dateAmounts,
+        stored.plans.single.when.byDate,
         isEmpty,
         reason: 'a refused amount must not be half-saved',
       );

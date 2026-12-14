@@ -4,6 +4,7 @@ import 'package:chovos_hayom/domain/entities/catalog_node.dart';
 import 'package:chovos_hayom/domain/entities/enums.dart';
 import 'package:chovos_hayom/domain/entities/learning_event.dart';
 import 'package:chovos_hayom/domain/usecases/fold_log.dart';
+import 'package:chovos_hayom/domain/usecases/item_when.dart';
 import 'package:chovos_hayom/domain/usecases/learning_plan.dart';
 import 'package:chovos_hayom/domain/usecases/plan_rate.dart';
 import 'package:chovos_hayom/domain/usecases/plan_run.dart';
@@ -349,7 +350,10 @@ void main() {
         id: 'p',
         name: 'P',
         unitsPerDay: 5,
-        dateAmounts: {today - 2: 0, today - 1: 0},
+        when: WhenTable([
+          for (final d in [today - 2, today - 1])
+            WhenRow(kind: WhenKind.date, amount: 0, date: d.midnight),
+        ]),
         startDay: today - 3,
         items: const [PlanItem(id: 'i1', nodeId: 'yoma')],
         assignments: const [PlanAssignment(id: 'a', rule: DailyRule())],
@@ -397,7 +401,9 @@ void main() {
         id: 'p',
         name: 'P',
         unitsPerDay: 7,
-        weekdayAmounts: const {DateTime.friday: 3},
+        when: const WhenTable([
+          WhenRow(kind: WhenKind.weekday, amount: 3, weekday: DateTime.friday),
+        ]),
         startDay: today - 6,
         items: const [PlanItem(id: 'i1', nodeId: 'yoma')],
         assignments: const [PlanAssignment(id: 'a', rule: DailyRule())],

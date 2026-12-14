@@ -256,6 +256,24 @@ Flutter layout engine on the same widget code but at a desktop viewport, not the
 failed**. The red line was a toolchain-path bug in this environment, reported honestly but
 not diagnosed for far too long.
 
+## Step 4 landed, and one thing in the work order below was wrong
+
+The three maps are gone: `LearningPlan.when` is the plan's own table, `PlanItem.when` is
+an item's, `DayAmount.of` reads the plan's table, `forItem` lets the item speak first, and
+`forPlan` sums the items. `PlanEdit` appends one-day rows; `withDates` replaces exactly the
+days a recompute decided; `withoutDate` removes the rows a day carried.
+
+**The correction.** This work order said step 4 deletes `PlanOverride`. It should not.
+`PlanOverride` is not an amount — it is a range of days on which an assignment does **not
+fire** (`PlannerSchedule.assignmentsOn`). Folding it into amount rows would have changed
+*when plans fire* inside a commit whose whole claim was that only *how much they ask* moved.
+It stays until firing has a row form of its own.
+
+**A second correction, found by a stack overflow.** `forItem`'s fallback must be
+`DayAmount.of`, never `forPlan`: `forPlan` sums the items, and an item asking what to fall
+back on would be calling itself. The recursion was caught by a test, which is the only
+reason it is not in the shipped build.
+
 ## Step 4's second half, as a work order
 
 The rows exist (`item_when.dart`), an item can hold them, and `DayAmount.forItem`

@@ -3,7 +3,6 @@ import 'package:chovos_hayom/core/day.dart';
 import 'item_when.dart';
 import 'plan_review.dart';
 import 'recurrence.dart';
-import '../../core/equality.dart';
 
 /// One thing a plan schedules: a recurrence rule, and what it schedules when
 /// it fires.
@@ -390,9 +389,7 @@ class LearningPlan {
     this.overrides = const [],
     this.displayCalendar = RuleCalendar.gregorian,
     this.unitsPerDay = 1,
-    this.weekdayAmounts = const {},
-    this.dateAmounts = const {},
-    this.dayTypeAmounts = const {},
+    this.when = WhenTable.empty,
     this.spillover = SpilloverMode.ignore,
     this.items = const [],
     this.flowsToNextItem = false,
@@ -418,42 +415,25 @@ class LearningPlan {
   /// answer that unless an override says otherwise.
   final int unitsPerDay;
 
-  /// `DateTime.monday` (1) .. `DateTime.sunday` (7) -> amount, for **arbitrary
-  /// subsets**: Tuesday alone, Tuesday *and* Thursday, Shabbos, any combination.
-  /// Not just the weekday/Shabbos split, because a user who wants "lighter on
-  /// Tuesdays" is the common case and a two-way flag cannot say it.
+  /// What this plan asks for on a day nothing narrower covers, as **one table of
+  /// rows** (`R3`): a named date, a range, a weekday, or a kind of day.
   ///
-  /// A value of `0` is legal and means "nothing on this weekday".
-  final Map<int, int> weekdayAmounts;
-
-  /// A specific [Day] -> amount, for one-off differences: a holiday, a sick day,
-  /// the second day of Rosh Hashanah, a doubled day.
+  /// **This replaces three parallel maps** — weekday, date, kind — and the
+  /// replacement is the point of the redesign. Three maps were three answers to
+  /// one question, resolved by a chain that lived in each reader, so the
+  /// precedence `date > weekday > kind > base` was true only for readers that
+  /// bothered to spell it out. One table, with the precedence written down once
+  /// in [WhenTable], is what makes the calendar, the day sheet and the projection
+  /// agree by construction.
   ///
-  /// **This is also how a day off is expressed** — an amount of `0` for that
-  /// date. There is deliberately no separate day-off flag: a flag and an amount
-  /// would be two ways to say the same thing, and the two could disagree, leaving
-  /// a day that is both "off" and "asking for units" with no way to tell which
-  /// one won.
-  final Map<Day, int> dateAmounts;
-
-  /// A kind of day's id -> amount, for a plan that speaks about "bein hazmanim"
-  /// or "a Yom Tov" itself rather than about named dates.
+  /// **An amount of `0` is legal and means "nothing here"** — a day off, a rest,
+  /// a fast. Rows rather than a denser whole-day map are what keep "asks for
+  /// nothing" and "says nothing" tellable apart (`R24`).
   ///
-  /// **A day type is user data, so the key is a name the user chose**, not an
-  /// enum the app ships (`docs/SCHEDULE-MODEL.md` §2.3). Nothing here knows what
-  /// a "bein hazmanim" is: the profile says which days carry it, and the plan
-  /// says what to do on one.
-  ///
-  /// Precedence sits **below** a weekday and **above** the base amount: a named
-  /// date is the most specific statement a user can make, a weekday next, then a
-  /// kind of day, then the everyday figure. Two kinds on one day that both carry
-  /// an amount is resolved by the plan's own order — the last entry in this map
-  /// that is in force wins — because a plan already answers "which of my rows
-  /// speaks for this day" by listing them in the order the user wrote them.
-  ///
-  /// A value of `0` is legal and means "nothing on this kind of day", exactly as
-  /// it does for a weekday and a date.
-  final Map<String, int> dayTypeAmounts;
+  /// Empty is "has not said", not "asks nothing": a plan that has said nothing
+  /// asks [unitsPerDay]. The two must not be collapsed, or a plan that sleeps and
+  /// a plan that is broken look the same.
+  final WhenTable when;
 
   /// What this plan does about a day it does not finish. See [SpilloverMode].
   final SpilloverMode spillover;
@@ -514,17 +494,10 @@ class LearningPlan {
     if (startDay != null) 'startDay': startDay.toString(),
     'pacing': pacing.toJson(),
     if (review != null) 'review': review!.toJson(),
-    if (weekdayAmounts.isNotEmpty)
-      'weekdayAmounts': {
-        for (final e in weekdayAmounts.entries) '${e.key}': e.value,
-      },
-    if (dayTypeAmounts.isNotEmpty) 'dayTypeAmounts': {...dayTypeAmounts},
-    if (dateAmounts.isNotEmpty)
-      'dateAmounts': {
-        // Keyed by ISO `YYYY-MM-DD`, the same shape `PlanOverride` uses and
-        // the only string form of a day that survives a round trip.
-        for (final e in dateAmounts.entries) e.key.toString(): e.value,
-      },
+    // One key, one shape. A pre-table file's three maps are read by [_whenFrom]
+    // and written back as rows; nothing is written that a later reader would
+    // have to special-case.
+    if (when.rows.isNotEmpty) 'when': when.toJson(),
   };
 
   factory LearningPlan.fromJson(Map<String, dynamic> json) {
@@ -583,65 +556,108 @@ class LearningPlan {
           : PlanReview.fromJson(
               (json['review'] as Map<dynamic, dynamic>).cast<String, dynamic>(),
             ),
-      weekdayAmounts: _weekdayAmountsFrom(json['weekdayAmounts']),
-      dateAmounts: _dateAmountsFrom(json['dateAmounts']),
-      dayTypeAmounts: _dayTypeAmountsFrom(json['dayTypeAmounts']),
-    ).importedAmounts();
+      when: _whenFrom(json),
+    );
   }
 
-  /// Fold the plan's old per-weekday / per-date / per-day-type amounts into each
-  /// item's own `when` table, once, as the file is read.
+  /// The plan's own table, from the file — in either shape it can arrive in.
   ///
-  /// Two formats exist and only one is the plan's own. `R3` says a plan's
-  /// amounts are rows, per item; `R17` says a one-day adjustment is a row that
-  /// lasts one day. A file written before that carries the maps instead. This
-  /// turns one into the other at the parse boundary, so every reader downstream
-  /// sees exactly one shape — the object of the whole model — and an old backup
-  /// still imports with the amounts it had.
+  /// `R3` says amounts are rows. A file written before that carries three maps: a
+  /// weekday map, a date map and a kind-of-day map, resolved by a chain of `??` in
+  /// every reader. They are read here and turned into rows in that same
+  /// precedence, so an old backup imports with the amounts it had, and no reader
+  /// downstream ever sees the second shape.
   ///
-  /// The amount is copied to **every** item, not divided among them: the old
-  /// maps were plan-wide, so "3 on Tuesdays" meant every item of that plan asked
-  /// 3 on a Tuesday. Copying preserves that; splitting would not.
+  /// A zero is kept: under the old chain `0` was a real answer — "asks nothing
+  /// here" — and dropping it would turn a day off into a day at the base rate.
   ///
-  /// A zero is kept, never dropped. Under the old chain `0` was a real answer —
-  /// "this plan asks nothing here" — and `R24` keeps `asksNothing` apart from
-  /// `coversNothing`. Dropping it would quietly turn a day off into a day at the
-  /// plan's ordinary rate.
-  LearningPlan importedAmounts() {
-    if (weekdayAmounts.isEmpty && dateAmounts.isEmpty && dayTypeAmounts.isEmpty) {
-      return this;
-    }
+  /// The maps' rows come **first**, so among rows of equal specificity the later
+  /// one wins and an item's own rows (which [PlanItem.when] puts after this
+  /// table) still beat what the plan itself said.
+  static WhenTable _whenFrom(Map<String, dynamic> json) {
     final rows = <WhenRow>[
-      for (final e in weekdayAmounts.entries)
+      for (final e in _weekdaysFrom(json['weekdayAmounts']).entries)
         WhenRow(kind: WhenKind.weekday, amount: e.value, weekday: e.key),
-      for (final e in dateAmounts.entries)
+      for (final e in _datesFrom(json['dateAmounts']).entries)
         WhenRow(kind: WhenKind.date, amount: e.value, date: e.key.midnight),
-      for (final e in dayTypeAmounts.entries)
+      for (final e in _kindsFrom(json['dayTypeAmounts']).entries)
         WhenRow(kind: WhenKind.dayType, amount: e.value, dayType: e.key),
     ];
-    return copyWithItems([
-      for (final item in items)
-        item.withWhen(
-          WhenTable([
-            // The plan's old chain was date, then weekday, then day type — the
-            // same precedence `WhenTable` spells as specificity. The item's own
-            // rows go last, so that among rows of equal specificity the item
-            // still wins: a later row wins the tie.
-            for (final row in rows)
-              // Not already said by the item. A file written by this build
-              // carries both the maps and the rows they were folded into, so
-              // without this a second read would add a copy of every row.
-              if (!item.when.rows.contains(row)) row,
-            ...item.when.rows,
-          ]),
-        ),
-    ]);
+    return WhenTable([...rows, ...WhenTable.fromJson(json['when']).rows]);
   }
 
-  /// This plan, with a different item list. Everything else is carried over
-  /// unchanged; the amount maps stay so that a write still round-trips a file
-  /// that had them until the maps are deleted in step 4's last commit.
-  LearningPlan copyWithItems(List<PlanItem> next) => LearningPlan(
+  /// This plan, with a different amount table.
+  LearningPlan withWhen(WhenTable table) => copyWithItems(items, when: table);
+
+  /// This plan asking [amount] for [day], as **one appended row** (`R17`) —
+  /// never a rewritten table.
+  ///
+  /// Appending is what makes the edit readable in the file and the undo free: the
+  /// row that said "two a day" is still there, and the row that says "three on
+  /// the 4th" comes after it.
+  LearningPlan withDateAmount(Day day, int amount) => withWhen(
+    WhenTable([
+      ...when.rows,
+      WhenRow(
+        kind: WhenKind.date,
+        amount: amount < 0 ? 0 : amount,
+        date: day.midnight,
+      ),
+    ]),
+  );
+
+  /// This plan with [amounts] as its answer for exactly those days, replacing
+  /// whatever each of them said before.
+  ///
+  /// The difference from [withDateAmount] is the difference between an edit and a
+  /// re-plan: `+` on Thursday appends a correction and keeps the history readable,
+  /// while a recompute has just decided the whole window and must not leave the
+  /// rows it is replacing standing behind it. Rows about other days, and every
+  /// non-date row, are untouched — a weekday rule is not what a recompute moved.
+  LearningPlan withDates(Map<Day, int> amounts) {
+    if (amounts.isEmpty) return this;
+    final days = amounts.keys.toSet();
+    return withWhen(
+      WhenTable([
+        for (final row in when.rows)
+          if (!(row.kind == WhenKind.date &&
+              row.date != null &&
+              days.contains(Day.of(row.date!))))
+            row,
+        for (final day in (days.toList()..sort()))
+          WhenRow(
+            kind: WhenKind.date,
+            amount: amounts[day]! < 0 ? 0 : amounts[day]!,
+            date: day.midnight,
+          ),
+      ]),
+    );
+  }
+
+  /// True when this plan has said something about [day] itself — a date row, as
+  /// opposed to a weekday or kind rule that happens to cover it.
+  ///
+  /// The question the day sheet asks before offering "clear this plan from the
+  /// day": there is nothing to clear where no date row was written, and a button
+  /// that would do nothing is worse than no button.
+  bool hasDate(Day day) => when.rows.any(
+    (r) => r.kind == WhenKind.date && r.date == day.midnight,
+  );
+
+  /// This plan with **no answer at all** for [day] — every date row for it gone.
+  ///
+  /// Distinct from a row of `0`, and the difference is the point: a zero says the
+  /// plan was on that day and asked for nothing, while removing the row says it
+  /// had nothing to say there. See [PlanEdit.removePlanFromDay].
+  LearningPlan withoutDate(Day day) => withWhen(
+    WhenTable([
+      for (final row in when.rows)
+        if (!(row.kind == WhenKind.date && row.date == day.midnight)) row,
+    ]),
+  );
+
+  LearningPlan copyWithItems(List<PlanItem> next, {WhenTable? when}) =>
+      LearningPlan(
     id: id,
     name: name,
     displayCalendar: displayCalendar,
@@ -654,16 +670,14 @@ class LearningPlan {
     startDay: startDay,
     pacing: pacing,
     review: review,
-    weekdayAmounts: weekdayAmounts,
-    dateAmounts: dateAmounts,
-    dayTypeAmounts: dayTypeAmounts,
+    when: when ?? this.when,
   );
 
   /// Weekday keys are validated rather than coerced. A stored `0` or `8` would
   /// otherwise be a silently-unreachable override — a setting the user believes
   /// is in force and that never fires, which is the failure mode this whole
   /// feature is most able to produce.
-  static Map<int, int> _weekdayAmountsFrom(Object? raw) {
+  static Map<int, int> _weekdaysFrom(Object? raw) {
     if (raw == null) return const {};
     final out = <int, int>{};
     for (final entry in (raw as Map<dynamic, dynamic>).entries) {
@@ -676,7 +690,7 @@ class LearningPlan {
     return out;
   }
 
-  static Map<Day, int> _dateAmountsFrom(Object? raw) {
+  static Map<Day, int> _datesFrom(Object? raw) {
     if (raw == null) return const {};
     final out = <Day, int>{};
     for (final entry in (raw as Map<dynamic, dynamic>).entries) {
@@ -692,7 +706,7 @@ class LearningPlan {
   /// rather than validated against a list: a plan may name a kind before the
   /// profile has any day marked with it, and refusing to load that plan would
   /// turn "not yet marked" into "your plan is broken".
-  static Map<String, int> _dayTypeAmountsFrom(Object? raw) {
+  static Map<String, int> _kindsFrom(Object? raw) {
     if (raw == null) return const {};
     final out = <String, int>{};
     for (final entry in (raw as Map<dynamic, dynamic>).entries) {
@@ -722,9 +736,7 @@ class LearningPlan {
       other.pacing == pacing &&
       other.review == review &&
       _sameItems(items, other.items) &&
-      mapEquals(other.weekdayAmounts, weekdayAmounts) &&
-      mapEquals(other.dateAmounts, dateAmounts) &&
-      mapEquals(other.dayTypeAmounts, dayTypeAmounts) &&
+      other.when == when &&
       _sameAssignments(assignments, other.assignments) &&
       _sameOverrides(overrides, other.overrides);
 
@@ -738,15 +750,7 @@ class LearningPlan {
     startDay,
     pacing,
     review,
-    Object.hashAllUnordered(
-      weekdayAmounts.entries.map((e) => Object.hash(e.key, e.value)),
-    ),
-    Object.hashAllUnordered(
-      dateAmounts.entries.map((e) => Object.hash(e.key, e.value)),
-    ),
-    Object.hashAllUnordered(
-      dayTypeAmounts.entries.map((e) => Object.hash(e.key, e.value)),
-    ),
+    when,
     Object.hashAll(assignments),
     Object.hashAll(overrides),
   );
@@ -758,29 +762,6 @@ class LearningPlan {
     }
     return true;
   }
-
-  /// A copy with the date amounts replaced, everything else carried across.
-  ///
-  /// The calendar edits one collection on a plan it did not construct, and
-  /// rebuilding a plan from a handful of visible fields is how the rest of it
-  /// gets dropped — the override maps, the item sequence, the rule.
-  LearningPlan copyWithDateAmounts(Map<Day, int> amounts) => LearningPlan(
-    id: id,
-    name: name,
-    assignments: assignments,
-    overrides: overrides,
-    displayCalendar: displayCalendar,
-    unitsPerDay: unitsPerDay,
-    weekdayAmounts: weekdayAmounts,
-    dateAmounts: amounts,
-    dayTypeAmounts: dayTypeAmounts,
-    spillover: spillover,
-    items: items,
-    flowsToNextItem: flowsToNextItem,
-    startDay: startDay,
-    pacing: pacing,
-    review: review,
-  );
 
   static bool _sameItems(List<PlanItem> a, List<PlanItem> b) {
     if (a.length != b.length) return false;

@@ -152,7 +152,10 @@ class Recompute {
 
     final per = owed ~/ window.length;
     var remainder = owed % window.length;
-    final amounts = <Day, int>{...plan.dateAmounts};
+    // Only the days the window moves are written. The old code copied the whole
+    // date map first and handed it back as a replacement; [withDates] replaces
+    // exactly what it is given, so copying first would only re-append every row.
+    final amounts = <Day, int>{};
     for (final day in window) {
       final extra = per + (remainder > 0 ? 1 : 0);
       if (remainder > 0) remainder--;
@@ -295,7 +298,7 @@ class Recompute {
     Map<Day, int> amounts,
     Day? finish,
   ) {
-    final base = plan.copyWithDateAmounts(amounts);
+    final base = plan.withDates(amounts);
     if (finish == null) return base;
     return LearningPlan(
       id: base.id,
@@ -304,8 +307,7 @@ class Recompute {
       overrides: base.overrides,
       displayCalendar: base.displayCalendar,
       unitsPerDay: base.unitsPerDay,
-      weekdayAmounts: base.weekdayAmounts,
-      dateAmounts: base.dateAmounts,
+      when: base.when,
       spillover: base.spillover,
       items: base.items,
       flowsToNextItem: base.flowsToNextItem,

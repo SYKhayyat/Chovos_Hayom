@@ -6,6 +6,7 @@ import 'package:chovos_hayom/domain/entities/enums.dart';
 import 'package:chovos_hayom/domain/entities/learning_event.dart';
 import 'package:chovos_hayom/domain/usecases/day_amount.dart';
 import 'package:chovos_hayom/domain/usecases/fold_log.dart';
+import 'package:chovos_hayom/domain/usecases/item_when.dart';
 import 'package:chovos_hayom/domain/usecases/learning_plan.dart';
 import 'package:chovos_hayom/domain/usecases/recompute.dart';
 import 'package:chovos_hayom/domain/usecases/recurrence.dart';
@@ -73,8 +74,7 @@ LearningPlan plan({
   id: 'p',
   name: 'P',
   unitsPerDay: unitsPerDay,
-  weekdayAmounts: weekdays,
-  dateAmounts: dates,
+  when: WhenTable.ofParts(weekdays: weekdays, dates: dates),
   assignments: const [PlanAssignment(id: 'a', rule: DailyRule())],
   items: const [PlanItem(id: 'i1', nodeId: 'n')],
   startDay: startDay,

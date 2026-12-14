@@ -8,6 +8,7 @@ import 'package:chovos_hayom/core/preferences.dart';
 import 'package:chovos_hayom/domain/entities/catalog_node.dart';
 import 'package:chovos_hayom/domain/entities/enums.dart';
 import 'package:chovos_hayom/domain/repositories/progress_repository.dart';
+import 'package:chovos_hayom/domain/usecases/item_when.dart';
 import 'package:chovos_hayom/domain/usecases/learning_plan.dart';
 import 'package:chovos_hayom/domain/usecases/recurrence.dart';
 import 'package:chovos_hayom/features/planner/edit_plan_advanced_screen.dart';
@@ -147,7 +148,7 @@ void main() {
         reason: 'the base is 10, so a row reading "10" would prove nothing',
       );
       await scrollAndTap(tester, find.text('Save'));
-      expect(config().plans.single.weekdayAmounts, {DateTime.tuesday: 5});
+      expect(config().plans.single.when.byWeekday, {DateTime.tuesday: 5});
     });
 
     testWidgets('two weekdays can differ from each other', (tester) async {
@@ -157,7 +158,7 @@ void main() {
       await addWeekday(tester, 'Thursday', '15');
       await scrollAndTap(tester, find.text('Save'));
 
-      expect(config().plans.single.weekdayAmounts, {
+      expect(config().plans.single.when.byWeekday, {
         DateTime.tuesday: 5,
         DateTime.thursday: 15,
       });
@@ -169,7 +170,9 @@ void main() {
           id: 'p',
           name: 'Yoma',
           unitsPerDay: 10,
-          weekdayAmounts: {DateTime.friday: 3},
+          when: WhenTable([
+            WhenRow(kind: WhenKind.weekday, amount: 3, weekday: DateTime.friday),
+          ]),
           assignments: [PlanAssignment(id: 'a', rule: DailyRule())],
         ),
       );
@@ -187,7 +190,7 @@ void main() {
         ),
       );
       await scrollAndTap(tester, find.text('Save'));
-      expect(config().plans.single.weekdayAmounts, isEmpty);
+      expect(config().plans.single.when.byWeekday, isEmpty);
     });
 
     testWidgets('a bad amount is refused, not saved', (tester) async {
@@ -200,7 +203,7 @@ void main() {
       expect(find.text('Enter a whole number, zero or more.'), findsOneWidget);
 
       // And the sheet is still open, so nothing was silently stored.
-      expect(config().plans.single.weekdayAmounts, isEmpty);
+      expect(config().plans.single.when.byWeekday, isEmpty);
     });
   });
 
@@ -219,7 +222,7 @@ void main() {
       );
 
       await scrollAndTap(tester, find.text('Save'));
-      expect(config().plans.single.weekdayAmounts, {DateTime.friday: 0});
+      expect(config().plans.single.when.byWeekday, {DateTime.friday: 0});
     });
 
     testWidgets('a date set to 0 says so and survives the round trip', (
@@ -235,7 +238,7 @@ void main() {
       expect(find.text('0 · day off'), findsOneWidget);
       await scrollAndTap(tester, find.text('Save'));
 
-      final dates = config().plans.single.dateAmounts;
+      final dates = config().plans.single.when.byDate;
       expect(dates, hasLength(1));
       expect(dates.values.single, 0);
     });
@@ -258,7 +261,7 @@ void main() {
 
       // The clock's day, derived rather than hard-coded: a guessed ordinal is
       // how this test came to expect 11 April.
-      expect(config().plans.single.dateAmounts, {
+      expect(config().plans.single.when.byDate, {
         Day.of(DateTime(2026, 1, 10)): 4,
       });
     });
@@ -275,7 +278,7 @@ void main() {
         await scrollAndTap(tester, find.widgetWithText(FilledButton, 'Save'));
         await scrollAndTap(tester, find.text('Save'));
 
-        expect(config().plans.single.dateAmounts, {
+        expect(config().plans.single.when.byDate, {
           Day.of(DateTime(2026, 1, 4)): 4,
         });
       });
@@ -290,7 +293,7 @@ void main() {
         await scrollAndTap(tester, find.widgetWithText(FilledButton, 'Save'));
         await scrollAndTap(tester, find.text('Save'));
 
-        expect(config().plans.single.dateAmounts, {
+        expect(config().plans.single.when.byDate, {
           Day.of(DateTime(2025, 12, 24)): 4,
         });
       });
@@ -303,7 +306,7 @@ void main() {
         await scrollAndTap(tester, find.widgetWithText(FilledButton, 'Save'));
         await scrollAndTap(tester, find.text('Save'));
 
-        expect(config().plans.single.dateAmounts, {
+        expect(config().plans.single.when.byDate, {
           Day.of(DateTime(2025, 12, 24)): 4,
         });
       });
@@ -324,7 +327,7 @@ void main() {
         await scrollAndTap(tester, find.widgetWithText(FilledButton, 'Save'));
         await scrollAndTap(tester, find.text('Save'));
 
-        expect(config().plans.single.dateAmounts, {
+        expect(config().plans.single.when.byDate, {
           Day.of(DateTime(2026, 1, 4)): 4,
         });
       });
@@ -346,7 +349,7 @@ void main() {
         // Still open, and nothing stored: a refusal that closes has thrown away
         // what the reader typed, which on a keypad phone is a dozen presses.
         expect(find.byType(TextField), findsWidgets);
-        expect(config().plans.single.dateAmounts, isEmpty);
+        expect(config().plans.single.when.byDate, isEmpty);
       });
 
       testWidgets('and an ambiguous date is reported, not guessed', (
@@ -367,7 +370,7 @@ void main() {
           reason: 'both readings are offered',
         );
         expect(find.textContaining('2026-04-01'), findsWidgets);
-        expect(config().plans.single.dateAmounts, isEmpty);
+        expect(config().plans.single.when.byDate, isEmpty);
       });
     });
 
@@ -385,7 +388,7 @@ void main() {
         ),
       );
       await scrollAndTap(tester, find.text('Save'));
-      expect(config().plans.single.dateAmounts, isEmpty);
+      expect(config().plans.single.when.byDate, isEmpty);
     });
   });
 
@@ -578,8 +581,10 @@ void main() {
           unitsPerDay: 25,
           displayCalendar: RuleCalendar.hebrew,
           spillover: SpilloverMode.slide,
-          weekdayAmounts: const {DateTime.friday: 3},
-          dateAmounts: {holiday: 0},
+          when: WhenTable.ofParts(
+            weekdays: const {DateTime.friday: 3},
+            dates: {holiday: 0},
+          ),
           assignments: const [
             PlanAssignment(
               id: 'a',
@@ -604,8 +609,8 @@ void main() {
       expect(plan.unitsPerDay, 25);
       expect(plan.displayCalendar, RuleCalendar.hebrew);
       expect(plan.spillover, SpilloverMode.slide);
-      expect(plan.weekdayAmounts, {DateTime.friday: 3});
-      expect(plan.dateAmounts, {holiday: 0});
+      expect(plan.when.byWeekday, {DateTime.friday: 3});
+      expect(plan.when.byDate, {holiday: 0});
       final a = plan.assignments.single;
       expect(a.rule, const WeekdayRule(weekdays: {DateTime.wednesday}));
       expect(a.targetNodeId, 'shas.moed.shabbos');

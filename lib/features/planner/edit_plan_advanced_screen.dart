@@ -11,6 +11,7 @@ import '../../core/calendar.dart';
 import '../../core/day.dart';
 import '../../core/parse.dart';
 import '../../domain/entities/catalog.dart';
+import '../../domain/usecases/item_when.dart';
 import '../../domain/usecases/learning_plan.dart';
 import '../../domain/usecases/plan_review.dart';
 import '../../domain/usecases/plan_run.dart';
@@ -91,9 +92,11 @@ class _AdvancedFormState extends ConsumerState<_AdvancedForm> {
   @override
   void initState() {
     super.initState();
-    _weekdays = {...widget.plan.weekdayAmounts};
-    _dates = {...widget.plan.dateAmounts};
-    _dayTypes = {...widget.plan.dayTypeAmounts};
+    // Read off the plan's one table, so the editor cannot hold a second opinion
+    // about what the plan asks.
+    _weekdays = {...widget.plan.when.byWeekday};
+    _dates = {...widget.plan.when.byDate};
+    _dayTypes = {...widget.plan.when.byDayType};
     _items = [...widget.plan.items];
     _flows = widget.plan.flowsToNextItem;
     _startToday = widget.plan.startDay == null;
@@ -116,9 +119,12 @@ class _AdvancedFormState extends ConsumerState<_AdvancedForm> {
       overrides: p.overrides,
       displayCalendar: p.displayCalendar,
       unitsPerDay: p.unitsPerDay,
-      weekdayAmounts: _weekdays,
-      dateAmounts: _dates,
-      dayTypeAmounts: _dayTypes,
+      when: WhenTable.ofParts(
+        weekdays: _weekdays,
+        dates: _dates,
+        kinds: _dayTypes,
+        keep: p.when,
+      ),
       spillover: p.spillover,
       items: _items,
       flowsToNextItem: _flows,

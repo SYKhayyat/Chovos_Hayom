@@ -1,5 +1,6 @@
 import 'package:chovos_hayom/core/day.dart';
 import 'package:chovos_hayom/domain/usecases/day_amount.dart';
+import 'package:chovos_hayom/domain/usecases/item_when.dart';
 import 'package:chovos_hayom/domain/usecases/learning_plan.dart';
 import 'package:chovos_hayom/domain/usecases/recurrence.dart';
 import 'package:chovos_hayom/domain/usecases/spillover.dart';
@@ -28,12 +29,14 @@ void main() {
     Map<int, int> weekdayAmounts = const {},
     Map<Day, int> dateAmounts = const {},
     SpilloverMode spillover = SpilloverMode.ignore,
+    WhenTable? when,
   }) => LearningPlan(
     id: 'p',
     name: 'P',
     unitsPerDay: unitsPerDay,
-    weekdayAmounts: weekdayAmounts,
-    dateAmounts: dateAmounts,
+    when:
+        when ??
+        WhenTable.ofParts(weekdays: weekdayAmounts, dates: dateAmounts),
     spillover: spillover,
   );
 
@@ -214,7 +217,9 @@ void main() {
       // so it must not be read as a day that was missed.
       final p = plan(
         unitsPerDay: 10,
-        dateAmounts: {friday: 0},
+        when: WhenTable([
+          WhenRow(kind: WhenKind.date, amount: 0, date: friday.midnight),
+        ]),
         spillover: SpilloverMode.catchUp,
       );
       final days = walk(p, doneOn: (day) => day == thursday ? 10 : 0);
@@ -237,7 +242,9 @@ void main() {
       // Sunday is the same number.
       final p = plan(
         unitsPerDay: 10,
-        weekdayAmounts: {DateTime.sunday: 0},
+        when: WhenTable([
+          WhenRow(kind: WhenKind.weekday, amount: 0, weekday: DateTime.sunday),
+        ]),
         spillover: SpilloverMode.catchUp,
       );
       final days = walk(p);

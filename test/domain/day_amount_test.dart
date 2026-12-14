@@ -1,5 +1,6 @@
 import 'package:chovos_hayom/core/day.dart';
 import 'package:chovos_hayom/domain/usecases/day_amount.dart';
+import 'package:chovos_hayom/domain/usecases/item_when.dart';
 import 'package:chovos_hayom/domain/usecases/learning_plan.dart';
 import 'package:chovos_hayom/domain/usecases/recurrence.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -16,14 +17,16 @@ void main() {
 
   LearningPlan plan({
     int unitsPerDay = 10,
+    WhenTable? when,
     Map<int, int> weekdayAmounts = const {},
     Map<Day, int> dateAmounts = const {},
+    Map<String, int> dayTypeAmounts = const {},
   }) => LearningPlan(
     id: 'p',
     name: 'P',
     unitsPerDay: unitsPerDay,
-    weekdayAmounts: weekdayAmounts,
-    dateAmounts: dateAmounts,
+    when:
+        when ?? WhenTable.ofParts(weekdays: weekdayAmounts, dates: dateAmounts, kinds: dayTypeAmounts),
   );
 
   // Ordinals for the weekdays we care about, computed rather than hard-coded so
@@ -49,8 +52,7 @@ void main() {
 
     test('a date override beats a weekday override', () {
       final p = plan(
-        weekdayAmounts: {DateTime.tuesday: 5},
-        dateAmounts: {tuesday: 99},
+        when: WhenTable.ofParts(weekdays: {DateTime.tuesday: 5}, dates: {tuesday: 99}),
       );
       expect(DayAmount.of(p, info(tuesday)), 99);
     });
@@ -122,8 +124,7 @@ void main() {
 
     test('a date of 0 beats a weekday of 5', () {
       final p = plan(
-        weekdayAmounts: {DateTime.tuesday: 5},
-        dateAmounts: {tuesday: 0},
+        when: WhenTable.ofParts(weekdays: {DateTime.tuesday: 5}, dates: {tuesday: 0}),
       );
       expect(
         DayAmount.of(p, info(tuesday)),
@@ -157,8 +158,8 @@ void main() {
       // day, not a crash and not zero.
       final loaded = LearningPlan.fromJson({'id': 'p', 'name': 'P'});
       expect(loaded.unitsPerDay, 1);
-      expect(loaded.weekdayAmounts, isEmpty);
-      expect(loaded.dateAmounts, isEmpty);
+      expect(loaded.when.byWeekday, isEmpty);
+      expect(loaded.when.byDate, isEmpty);
     });
 
     test('a negative base is refused', () {
@@ -221,13 +222,19 @@ void main() {
       expect(plan(dateAmounts: {monday: 0}), isNot(plan()));
     });
 
-    test('equal maps have equal hashes', () {
+    test('equal tables have equal hashes', () {
+      // **Order now matters, and this is a correction rather than a nuisance.**
+      // The precedence rule is "among equally specific rows the later one wins",
+      // so a table is a sequence, not a bag: these two say the same thing only
+      // because they are written the same way. The old assertion compared two
+      // maps built in different insertion orders, which was a statement about
+      // map storage, not about the plan.
       expect(
         plan(
           weekdayAmounts: {DateTime.tuesday: 5, DateTime.sunday: 1},
         ).hashCode,
         plan(
-          weekdayAmounts: {DateTime.sunday: 1, DateTime.tuesday: 5},
+          weekdayAmounts: {DateTime.tuesday: 5, DateTime.sunday: 1},
         ).hashCode,
       );
     });

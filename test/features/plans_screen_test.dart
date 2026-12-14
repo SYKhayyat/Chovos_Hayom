@@ -4,6 +4,7 @@ import 'package:chovos_hayom/application/plans.dart';
 import 'package:chovos_hayom/application/providers.dart';
 import 'package:chovos_hayom/application/stats.dart';
 import 'package:chovos_hayom/core/preferences.dart';
+import 'package:chovos_hayom/domain/usecases/item_when.dart';
 import 'package:chovos_hayom/domain/usecases/learning_plan.dart';
 import 'package:chovos_hayom/domain/usecases/recurrence.dart';
 import 'package:chovos_hayom/features/planner/edit_plan_screen.dart';
@@ -238,7 +239,7 @@ void main() {
 
     testWidgets('an existing plan opens with its values', (tester) async {
       await seed(
-        const LearningPlan(
+        LearningPlan(
           id: 'p',
           name: 'Yoma',
           unitsPerDay: 7,
@@ -288,8 +289,9 @@ void main() {
           id: 'p',
           name: 'Daf Yomi',
           unitsPerDay: 7,
-          weekdayAmounts: {DateTime.friday: 3},
-          dateAmounts: {},
+          when: WhenTable([
+            WhenRow(kind: WhenKind.weekday, amount: 3, weekday: DateTime.friday),
+          ]),
           items: [PlanItem(id: 'i1', nodeId: 'shas.moed.shabbos')],
           flowsToNextItem: true,
           assignments: [PlanAssignment(id: 'a', rule: DailyRule())],
@@ -301,7 +303,7 @@ void main() {
       await tester.pumpAndSettle();
 
       final saved = config().plans.single;
-      expect(saved.weekdayAmounts, {DateTime.friday: 3});
+      expect(saved.when.byWeekday, {DateTime.friday: 3});
       expect(saved.items, hasLength(1));
       expect(saved.flowsToNextItem, isTrue);
     });

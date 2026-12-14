@@ -4,6 +4,7 @@ import 'package:chovos_hayom/domain/entities/catalog_node.dart';
 import 'package:chovos_hayom/domain/entities/enums.dart';
 import 'package:chovos_hayom/domain/entities/learning_event.dart';
 import 'package:chovos_hayom/domain/usecases/fold_log.dart';
+import 'package:chovos_hayom/domain/usecases/item_when.dart';
 import 'package:chovos_hayom/domain/usecases/learning_plan.dart';
 import 'package:chovos_hayom/domain/usecases/plan_position.dart';
 import 'package:chovos_hayom/domain/usecases/recurrence.dart';
@@ -387,7 +388,9 @@ void main() {
         id: 'p',
         name: 'P',
         unitsPerDay: 2,
-        dateAmounts: {today: 0},
+        when: WhenTable([
+          WhenRow(kind: WhenKind.date, amount: 0, date: today.midnight),
+        ]),
       );
       // 2 units at 2/day would be today; today asks 0, so it is tomorrow.
       expect(

@@ -1,5 +1,8 @@
 import '../../core/day.dart';
+import 'day_amount.dart';
+import 'item_when.dart';
 import 'learning_plan.dart';
+import 'recurrence.dart';
 
 /// The two planning commands on a day: `+` and `−`.
 ///
@@ -25,10 +28,10 @@ class PlanEdit {
   /// precedence the calendar reads, so the command and the display cannot
   /// disagree about what is being changed.
   static LearningPlan addUnits(LearningPlan plan, Day day, int units) {
-    final current =
-        plan.dateAmounts[day] ??
-        plan.weekdayAmounts[day.weekday] ??
-        plan.unitsPerDay;
+    // The number raised from is the number the calendar shows, asked through the
+    // one reader that defines it — so `+` can never raise a day to something
+    // other than what it said it changed.
+    final current = _asksFor(plan, day);
     return _setDay(plan, day, current + units);
   }
 
@@ -38,12 +41,7 @@ class PlanEdit {
   /// error**: the alternative is a command that throws because the user pressed
   /// it too often, which is the one thing a control on a phone should not do.
   static LearningPlan removeUnit(LearningPlan plan, Day day) {
-    final current =
-        plan.dateAmounts[day] ??
-        // Not an explicit override, so the day's own answer is the base — and
-        // removing from the base has to read it the same way the calendar does,
-        // or the command and the display disagree about what it is removing.
-        _baseFor(plan, day);
+    final current = _asksFor(plan, day);
     return _setDay(plan, day, current - 1);
   }
 
@@ -54,8 +52,8 @@ class PlanEdit {
   /// less than it is", and routing the second through the first meant it added
   /// instead of subtracted — a test caught it, but only because the two were
   /// written separately.
-  static LearningPlan _setDay(LearningPlan plan, Day day, int amount) => plan
-      .copyWithDateAmounts({...plan.dateAmounts, day: amount < 0 ? 0 : amount});
+  static LearningPlan _setDay(LearningPlan plan, Day day, int amount) =>
+      plan.withDateAmount(day, amount);
 
   /// [plan] with **no answer at all** for [day].
   ///
@@ -64,10 +62,8 @@ class PlanEdit {
   /// deliberate `0`. Removing the plan says it had nothing to do there, which is
   /// what "taking Thursday off" means, and which is why the day has no entry
   /// afterwards. Collapsing the two would lose a statement the user is making.
-  static LearningPlan removePlanFromDay(LearningPlan plan, Day day) {
-    if (!plan.dateAmounts.containsKey(day)) return plan;
-    return plan.copyWithDateAmounts({...plan.dateAmounts..remove(day)});
-  }
+  static LearningPlan removePlanFromDay(LearningPlan plan, Day day) =>
+      plan.withoutDate(day);
 
   /// A brand-new plan for work done on a day that nothing scheduled.
   ///
@@ -96,18 +92,21 @@ class PlanEdit {
       unitsPerDay: base,
       pacing: AmountPerDay(base),
       assignments: const [],
-      dateAmounts: {day: base},
+      when: WhenTable([
+        WhenRow(kind: WhenKind.date, amount: base, date: day.midnight),
+      ]),
       items: [PlanItem(id: 'i1', nodeId: nodeId)],
     );
   }
 
-  /// What [plan] asks for on [day] when it has said nothing specific.
+  /// What [plan] asks for on [day], through the one reader that defines it.
   ///
-  /// The same precedence `DayAmount` uses, so this command and the calendar
-  /// cannot disagree about which number is being changed.
-  static int _baseFor(LearningPlan plan, Day day) {
-    final override = plan.dateAmounts[day];
-    if (override != null) return override;
-    return plan.weekdayAmounts[day.weekday] ?? plan.unitsPerDay;
-  }
+  /// The command and the calendar read the same function, so they cannot disagree
+  /// about which number is being changed. A private helper rather than a call to
+  /// `DayAmount.of` at each site because the `DayInfo` construction (weekday, day
+  /// of month) is the same everywhere and must not drift.
+  static int _asksFor(LearningPlan plan, Day day) => DayAmount.of(
+    plan,
+    DayInfo(day: day, weekday: day.weekday, dayOfMonth: day.midnight.day),
+  );
 }

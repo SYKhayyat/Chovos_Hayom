@@ -122,7 +122,7 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(
-        storedPlan(prefs, 'daf-yomi').dateAmounts[Day.of(theDay)],
+        storedPlan(prefs, 'daf-yomi').when.byDate[Day.of(theDay)],
         3,
         reason: 'base 2 plus one',
       );
@@ -147,7 +147,7 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(
-        storedPlan(prefs, 'other').dateAmounts[Day.of(theDay)],
+        storedPlan(prefs, 'other').when.byDate[Day.of(theDay)],
         5,
         reason:
             'the date override is what makes it fire on a day its rule '
@@ -168,7 +168,7 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(
-        storedPlan(prefs, 'daf-yomi').dateAmounts,
+        storedPlan(prefs, 'daf-yomi').when.byDate,
         isEmpty,
         reason:
             'recomputing one plan must not disturb another — the same '
@@ -187,7 +187,7 @@ void main() {
       await tester.tap(find.byKey(const ValueKey('remove-one-daf-yomi')));
       await tester.pumpAndSettle();
 
-      expect(storedPlan(prefs, 'daf-yomi').dateAmounts[Day.of(theDay)], 1);
+      expect(storedPlan(prefs, 'daf-yomi').when.byDate[Day.of(theDay)], 1);
       expect(await repo.getEvents('default'), isEmpty);
     });
 
@@ -208,7 +208,7 @@ void main() {
 
       final plan = storedPlan(prefs, 'daf-yomi');
       expect(
-        plan.dateAmounts.containsKey(Day.of(theDay)),
+        plan.when.byDate.containsKey(Day.of(theDay)),
         isFalse,
         reason: 'no answer for the day at all',
       );
@@ -234,9 +234,9 @@ void main() {
       await tester.tap(find.widgetWithText(FilledButton, 'Save'));
       await tester.pumpAndSettle();
 
-      expect(storedPlan(prefs, 'daf-yomi').dateAmounts[Day.of(theDay)], 0);
+      expect(storedPlan(prefs, 'daf-yomi').when.byDate[Day.of(theDay)], 0);
       expect(
-        storedPlan(prefs, 'daf-yomi').dateAmounts.containsKey(Day.of(theDay)),
+        storedPlan(prefs, 'daf-yomi').when.byDate.containsKey(Day.of(theDay)),
         isTrue,
         reason: 'the day is still answered — the plan was on it',
       );
@@ -253,7 +253,7 @@ void main() {
       await tester.pumpAndSettle();
 
       final plan = storedPlan(prefs, 'daf-yomi');
-      expect(plan.dateAmounts.keys, [
+      expect(plan.when.byDate.keys, [
         Day.of(theDay),
       ], reason: 'one day got an answer, and it is this one');
       expect(

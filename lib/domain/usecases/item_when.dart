@@ -154,6 +154,60 @@ class WhenTable {
 
   static const empty = WhenTable([]);
 
+  /// The table's `set` rows, seen as the three maps an editor shows: weekday,
+  /// named date, and kind of day.
+  ///
+  /// **A view for the editors, not a second source of truth.** The advanced
+  /// editor and the plan editor each present these amounts as three small maps,
+  /// and it is better for them to read those maps off the one table than to keep
+  /// their own copy of the plan's amounts. `add` rows are not in the view: the
+  /// editors do not author them, and a correction folded into a field the user is
+  /// typing into would silently become a `set`.
+  Map<int, int> get byWeekday => {
+    for (final r in rows)
+      if (!r.add && r.kind == WhenKind.weekday && r.weekday != null)
+        r.weekday!: r.amount,
+  };
+
+  Map<Day, int> get byDate => {
+    for (final r in rows)
+      if (!r.add && r.kind == WhenKind.date && r.date != null)
+        Day.of(r.date!): r.amount,
+  };
+
+  Map<String, int> get byDayType => {
+    for (final r in rows)
+      if (!r.add && r.kind == WhenKind.dayType && r.dayType != null)
+        r.dayType!: r.amount,
+  };
+
+  /// The inverse of [byWeekday], [byDate] and [byDayType]: one table from the
+  /// three maps an editor holds.
+  ///
+  /// Rows come out in precedence order — dates, then weekdays, then kinds — so
+  /// that a file written by an editor reads the way the precedence suggests. Any
+  /// `add` row already in [keep] is carried across untouched, because an editor
+  /// that does not show a correction must not delete it.
+  static WhenTable ofParts({
+    Map<int, int> weekdays = const {},
+    Map<Day, int> dates = const {},
+    Map<String, int> kinds = const {},
+    WhenTable keep = empty,
+  }) => WhenTable([
+    for (final e in dates.entries)
+      WhenRow(
+        kind: WhenKind.date,
+        amount: e.value,
+        date: e.key.midnight,
+      ),
+    for (final e in weekdays.entries)
+      WhenRow(kind: WhenKind.weekday, amount: e.value, weekday: e.key),
+    for (final e in kinds.entries)
+      WhenRow(kind: WhenKind.dayType, amount: e.value, dayType: e.key),
+    for (final r in keep.rows)
+      if (r.add) r,
+  ]);
+
   /// What this item asks for on [day], given [dayTypes] in force.
   ///
   /// Reads the table literally: the most specific matching row decides the

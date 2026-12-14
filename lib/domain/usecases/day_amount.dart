@@ -36,13 +36,14 @@ import 'recurrence.dart';
 class DayAmount {
   const DayAmount._();
 
-  /// The units [item] calls for on the day [info] describes — the item's own
-  /// rows first (`R3`), and the plan's older fields behind them.
+  /// The units [item] calls for on the day [info] describes.
   ///
-  /// The item is the thing that knows when it asks; the plan's `unitsPerDay` is
-  /// what an item that has not said inherits. Reading the item first is what lets
-  /// one item in a plan change pace without renaming the whole plan, which is the
-  /// request the four parallel fields could not serve.
+  /// **The item answers first (`R3`), and the plan is the fallback.** A row on the
+  /// item is a statement about that item, made by the person who wrote it, and it
+  /// must not be overruled by the plan's ordinary table — that is what lets one
+  /// sefer in a chain keep its own pace without renaming the plan. An item that
+  /// has said nothing inherits the plan's table, and a plan that has said nothing
+  /// asks [LearningPlan.unitsPerDay].
   static int forItem(
     PlanItem item,
     LearningPlan plan,
@@ -50,33 +51,52 @@ class DayAmount {
     Set<String> dayTypes = const {},
   }) => item.when.rows.isEmpty
       ? of(plan, info, dayTypes: dayTypes)
-      : item.when.amountFor(info.day, dayTypes, fallback: plan.unitsPerDay);
+      : item.when.amountFor(
+          info.day,
+          dayTypes,
+          // The plan's own table, *not* [forPlan]: that one sums the items, and
+          // an item asking what to fall back on is not a question the sum can
+          // answer — asking it would be the item calling itself.
+          fallback: of(plan, info, dayTypes: dayTypes),
+        );
 
-  /// The units [plan] calls for on the day [info] describes.
+  /// The units [plan] itself calls for on the day [info] describes — the plan's
+  /// own table, ignoring what its items say.
+  ///
+  /// The precedence is [WhenTable.amountFor]'s and nowhere else: the most specific
+  /// matching `set` row wins, every matching `add` row is then added, and the base
+  /// is [LearningPlan.unitsPerDay]. Reading it here rather than in the reader is
+  /// what keeps the calendar, the day sheet and the projection from each having
+  /// their own opinion about which row speaks for Friday.
   static int of(
     LearningPlan plan,
     DayInfo info, {
     Set<String> dayTypes = const {},
-  }) =>
-      plan.dateAmounts[info.day] ??
-      plan.weekdayAmounts[info.weekday] ??
-      _dayTypeAmount(plan, dayTypes) ??
-      plan.unitsPerDay;
+  }) => plan.when.amountFor(
+    info.day,
+    dayTypes,
+    fallback: plan.unitsPerDay,
+  );
 
-  /// The amount of the **last** kind in the plan's own order that covers the day.
+  /// How much **[plan] as a whole** asks for on the day — its own amount, or the
+  /// sum of what its items ask when they speak for themselves.
   ///
-  /// Two kinds can cover one day — Shabbos and bein hazmanim overlap for weeks at
-  /// a time — and two amounts for one day is a question the plan has already
-  /// answered by listing its kinds in the order the user wrote them. Taking the
-  /// last one is that order, read literally. Taking the first, or picking by
-  /// amount, would answer a question the user did not ask and could not see.
-  static int? _dayTypeAmount(LearningPlan plan, Set<String> dayTypes) {
-    if (dayTypes.isEmpty || plan.dayTypeAmounts.isEmpty) return null;
-    int? found;
-    for (final entry in plan.dayTypeAmounts.entries) {
-      if (dayTypes.contains(entry.key)) found = entry.value;
+  /// Two different questions, and callers need both: a projection row wants "how
+  /// much does this plan want of me today", while the ledger ticks *items* and so
+  /// asks [forItem]. Summing is the only composition that keeps the total equal to
+  /// the parts; averaging would make a plan of three sefers ask less than any one
+  /// of them.
+  static int forPlan(
+    LearningPlan plan,
+    DayInfo info, {
+    Set<String> dayTypes = const {},
+  }) {
+    if (plan.items.isEmpty) return of(plan, info, dayTypes: dayTypes);
+    var total = 0;
+    for (final item in plan.items) {
+      total += forItem(item, plan, info, dayTypes: dayTypes);
     }
-    return found;
+    return total;
   }
 }
 

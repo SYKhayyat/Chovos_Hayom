@@ -677,13 +677,23 @@ Each step ships alone and is verifiable on its own; nothing depends on a step af
 3. **One tick widget** — Today, day sheet, grid and cycles adopt it. **Partly done:** `features/common/unit_tick.dart` holds `tickUnit`, the one statement (unit, day, on whose behalf), and the day sheet and Today screen call it. Grid and cycles still write through the logger directly.
 4. **Rows per item, with `from`/`to`** (`R16`) — replace per-plan `weekdayAmounts`/`dateAmounts`/
    `PlanOverride` with dated item rows, and add the one-day adjustment (`R17`). All of it is
-   preferences JSON, so no rows on disk change. **Partly done:** `domain/usecases/item_when.dart`
-   holds the table — `WhenRow`/`WhenTable`, the precedence `date > range > weekday > dayType > any`,
-   later row wins among equals, `set` and `add` composed as two separate questions — and
-   `PlanItem.when` carries it in the plan file. `DayAmount.forItem` reads it, falling back to
-   `unitsPerDay`. **Not done:** no existing reader has moved to `forItem` yet, so nothing behaves
-   differently; the four plan fields and `PlanOverride` are still there. Deleting them and
-   re-pointing the override tests is the next commit.
+   preferences JSON, so no rows on disk change. **Done, with one deliberate exception.**
+   `domain/usecases/item_when.dart` holds the table — `WhenRow`/`WhenTable`, the precedence
+   `date > range > weekday > dayType > any`, later row wins among equals, `set` and `add` composed
+   as two separate questions. `LearningPlan.when` is the plan's own table and `PlanItem.when` an
+   item's, so the three parallel maps are gone: `DayAmount.of` now reads the plan's table through
+   `WhenTable.amountFor`, `DayAmount.forItem` lets an item speak first, and `DayAmount.forPlan`
+   answers "how much does this plan want today" as the sum of its items.
+   The write path is rows too: `PlanEdit`'s `+`/`−` append a one-day row (`R17`), a recompute
+   replaces exactly the days it decided (`LearningPlan.withDates`), and "clear this plan from the
+   day" removes the date rows (`withoutDate`) — which is not the same thing as a row of `0`.
+   **`PlanOverride` did not go, and the reason is a correction to this plan.** It is not an amount:
+   it is a *range of days on which an assignment does not fire* (`PlannerSchedule.assignmentsOn`),
+   so replacing it with amount rows would have quietly changed when plans fire in a commit that was
+   meant to change only how much they ask. It stays until it has a row form that speaks about
+   firing, which is step 8's mapping, not this one.
+   The old file format is read by `LearningPlan._whenFrom`: three maps in, one table out, zeros
+   kept, and nothing written back that a later reader would have to special-case.
 5. **Pacing solver** in the editor; per-item override (`R22`); the calculator becomes its face and a
    scratchpad. The "N a day, see the finish date" path (`R8`) is the default screen here.
 6. **Units** in the catalog (`R18`, `R25`) — one scheme per node (its finest pagination), the daf map

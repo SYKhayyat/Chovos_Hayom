@@ -7,6 +7,7 @@ import 'package:chovos_hayom/application/providers.dart';
 import 'package:chovos_hayom/application/stats.dart';
 import 'package:chovos_hayom/core/day.dart';
 import 'package:chovos_hayom/core/preferences.dart';
+import 'package:chovos_hayom/domain/usecases/item_when.dart';
 import 'package:chovos_hayom/domain/usecases/learning_plan.dart';
 import 'package:chovos_hayom/domain/usecases/recurrence.dart';
 import 'package:chovos_hayom/features/planner/calendar_screen.dart';
@@ -38,7 +39,7 @@ void main() {
           id: 'daf-yomi',
           name: 'Daf Yomi',
           unitsPerDay: 3,
-          dayTypeAmounts: dayTypeAmounts,
+          when: WhenTable.ofParts(kinds: dayTypeAmounts),
           assignments: const [PlanAssignment(id: 'a', rule: DailyRule())],
           items: const [PlanItem(id: 'i1', nodeId: shabbos)],
         ),

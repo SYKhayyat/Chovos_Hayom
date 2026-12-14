@@ -1,6 +1,7 @@
 import 'package:chovos_hayom/core/day.dart';
 import 'package:chovos_hayom/core/planner_dates.dart' as core_planner;
 import 'package:chovos_hayom/domain/usecases/day_amount.dart';
+import 'package:chovos_hayom/domain/usecases/item_when.dart';
 import 'package:chovos_hayom/domain/usecases/learning_plan.dart';
 import 'package:chovos_hayom/domain/usecases/plan_edit.dart';
 import 'package:chovos_hayom/domain/usecases/recurrence.dart';
@@ -26,9 +27,11 @@ void main() {
     id: 'daf-yomi',
     name: 'Daf Yomi',
     unitsPerDay: unitsPerDay,
-    weekdayAmounts: weekdayAmount == null
-        ? const {}
-        : {DateTime.thursday: weekdayAmount},
+    when: WhenTable.ofParts(
+      weekdays: weekdayAmount == null
+          ? const {}
+          : {DateTime.thursday: weekdayAmount},
+    ),
     assignments: const [PlanAssignment(id: 'a', rule: DailyRule())],
   );
 
@@ -100,7 +103,7 @@ void main() {
             'base 2 plus one, and the date override is what makes the '
             'plan fire on a day its rule skips',
       );
-      expect(next.dateAmounts[thursday], 3);
+      expect(next.when.byDate[thursday], 3);
       expect(
         next.assignments.single.rule,
         const WeekdayRule(weekdays: {DateTime.monday}),
@@ -140,7 +143,7 @@ void main() {
       final off = PlanEdit.removeUnit(plan(unitsPerDay: 1), thursday);
       expect(asks(off, thursday), 0);
       expect(
-        off.dateAmounts.containsKey(thursday),
+        off.hasDate(thursday),
         isTrue,
         reason: 'the day is still answered — the plan was on it',
       );
@@ -159,7 +162,7 @@ void main() {
             'is about rather than the number',
       );
       expect(
-        removed.dateAmounts.containsKey(thursday),
+        removed.hasDate(thursday),
         isFalse,
         reason:
             'no answer for the day, which is what "not scheduled" means — '
@@ -177,7 +180,9 @@ void main() {
         id: 'p',
         name: 'P',
         unitsPerDay: 2,
-        weekdayAmounts: {DateTime.thursday: 9},
+        when: WhenTable([
+          WhenRow(kind: WhenKind.weekday, amount: 9, weekday: DateTime.thursday),
+        ]),
         assignments: [PlanAssignment(id: 'a', rule: DailyRule())],
       );
       expect(asks(p, thursday), 9);
@@ -188,7 +193,7 @@ void main() {
             'no date override, so there was nothing to remove; the '
             'weekday\'s own answer stands',
       );
-      expect(PlanEdit.removePlanFromDay(p, thursday).dateAmounts, isEmpty);
+      expect(PlanEdit.removePlanFromDay(p, thursday).when.byDate, isEmpty);
 
       // Lifted on the day, then removed: back to what the weekday asks.
       final lifted = PlanEdit.addUnits(p, thursday, 4);
@@ -204,7 +209,7 @@ void main() {
 
     test('removing a day that was never overridden is a no-op', () {
       final next = PlanEdit.removePlanFromDay(plan(), thursday);
-      expect(next.dateAmounts, isEmpty);
+      expect(next.when.byDate, isEmpty);
       expect(
         asks(next, thursday),
         2,
@@ -219,7 +224,7 @@ void main() {
     test('lands on a chosen existing plan', () {
       // A delta, so base 2 plus one asks for three.
       final next = PlanEdit.addUnits(plan(), thursday, 1);
-      expect(next.dateAmounts[thursday], 3);
+      expect(next.when.byDate[thursday], 3);
     });
 
     test('and a standalone add is a real, if tiny, plan', () {

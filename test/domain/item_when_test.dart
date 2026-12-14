@@ -250,20 +250,19 @@ void main() {
           ],
     };
 
-    test('a weekday amount becomes a row on every item', () {
+    test('a weekday amount becomes a row on the plan', () {
       final plan = LearningPlan.fromJson(legacy(weekdays: {DateTime.tuesday: 3}));
-      for (final item in plan.items) {
-        expect(item.when.rows, hasLength(1));
-        expect(item.when.rows.single.kind, WhenKind.weekday);
-        expect(item.when.rows.single.weekday, DateTime.tuesday);
-        expect(item.when.rows.single.amount, 3);
-      }
-      // And the day it speaks about answers, through the item.
-      final tuesday = Day.of(DateTime(2026, 3, 3)); // a Tuesday
+      expect(plan.when.byWeekday, {DateTime.tuesday: 3});
       expect(
-        DayAmount.forItem(plan.items.first, plan, _info(tuesday)),
-        3,
+        plan.items.every((i) => i.when.rows.isEmpty),
+        isTrue,
+        reason: 'the plan said it, so the plan holds it — an item only holds '
+            'what is different about that item',
       );
+      final tuesday = Day.of(DateTime(2026, 3, 3)); // a Tuesday
+      expect(DayAmount.of(plan, _info(tuesday)), 3);
+      // And an item that has said nothing inherits it.
+      expect(DayAmount.forItem(plan.items.first, plan, _info(tuesday)), 3);
       // A day it does not speak about still falls back to the plan's rate.
       final wednesday = Day.of(DateTime(2026, 3, 4));
       expect(DayAmount.forItem(plan.items.first, plan, _info(wednesday)), 2);
@@ -286,7 +285,7 @@ void main() {
       expect(DayAmount.forItem(plan.items.first, plan, _info(tuesday)), 0);
     });
 
-    test("an item's own row wins a tie with an imported one", () {
+    test("an item's own row wins a tie with the plan's imported one", () {
       final plan = LearningPlan.fromJson(
         legacy(
           weekdays: {DateTime.tuesday: 3},
@@ -302,6 +301,8 @@ void main() {
         ),
       );
       final tuesday = Day.of(DateTime(2026, 3, 3));
+      // The plan's own table says 3; the item speaks for itself and says 5.
+      expect(DayAmount.of(plan, _info(tuesday)), 3);
       expect(DayAmount.forItem(plan.items.first, plan, _info(tuesday)), 5);
     });
 
@@ -311,13 +312,22 @@ void main() {
       expect(plan.items.every((i) => i.when.rows.isEmpty), isTrue);
     });
 
-    test('the maps still round-trip, so nothing is lost on write', () {
+    test('the maps are written back as rows, and the old keys are gone', () {
       final plan = LearningPlan.fromJson(legacy(weekdays: {DateTime.tuesday: 3}));
-      final back = LearningPlan.fromJson(plan.toJson());
-      expect(back.weekdayAmounts, {DateTime.tuesday: 3});
-      // And the import is idempotent: reading the written file a second time
-      // adds no second copy of the row to the item's own table.
-      expect(back.items.first.when.rows, hasLength(1));
+      final json = plan.toJson();
+      expect(
+        json.keys,
+        isNot(contains('weekdayAmounts')),
+        reason: 'the format stops carrying a field it can no longer explain',
+      );
+      expect(plan.when.byWeekday, {DateTime.tuesday: 3});
+
+      // Reading the written file gives the same answers, with no second copy of
+      // the row in the item's own table: the import is idempotent.
+      final back = LearningPlan.fromJson(json);
+      expect(back.when.byWeekday, {DateTime.tuesday: 3});
+      final tuesday = Day.of(DateTime(2026, 3, 3));
+      expect(DayAmount.forItem(back.items.first, back, _info(tuesday)), 3);
     });
   });
 }

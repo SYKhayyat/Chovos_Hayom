@@ -337,7 +337,7 @@ void main() {
         (jsonDecode(raw) as Map).cast<String, dynamic>(),
       ).plans.single;
       expect(
-        saved.dateAmounts,
+        saved.when.byDate,
         isNotEmpty,
         reason: 'three days short, spread over the days that follow',
       );
