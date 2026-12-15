@@ -78,8 +78,15 @@ user already typed. Written down here so the next session starts from a map rath
    `daysBetween`, exactly where the app's `difference` was. `midnight` is the app's name for *local*
    midnight and the package keeps `date` for the timezone-free one, so the two conversions are no
    longer one ambiguous method.
-2. **The steps** — `PlanItem` and `WhenTable` onto the package's `Item`/`Row`. **This is where `R3`
-   has to be finished rather than ported**: the package has no plan-level table, because the ruling
+2. **The steps** — `PlanItem` and `WhenTable` onto the package's `Item`/`Row`. **The semantic half is
+   done** (`58f110c`, `4bf772d`): the step in hand now answers before the plan everywhere a number is
+   read, and a correction (`+`, `−`, the amount prompt) is written on the table that answered rather
+   than on a plan-level row behind it. What is left is the *storage* half, and it needs one product
+   decision: a plan may currently be created with a rate and **no sefer**, and under `R3` such a plan
+   has no table to hold that rate — it would ask nothing, which `S19` already has words for. Either
+   the simple editor starts requiring a sefer (and `unitsPerDay`/`plan.when` become legacy, deleted
+   once nothing reads them), or the package grows plan-level rows and `R3` is amended. **This is where
+   `R3` has to be finished rather than ported**: the package has no plan-level table, because the ruling
    says a row belongs to a step, while the app still writes a plan-wide weekday row from its simple
    editor (`DayAmount.of` reads `plan.when`, and `PlanItem.when`'s own doc says those fields are the
    ones "to delete … once every reader has moved"). So the migration is: the editor writes rows on
