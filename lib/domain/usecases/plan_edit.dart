@@ -1,6 +1,7 @@
 import '../../core/day.dart';
 import 'day_amount.dart';
 import 'item_when.dart';
+import 'plan_ask.dart';
 import 'learning_plan.dart';
 import 'recurrence.dart';
 
@@ -27,11 +28,24 @@ class PlanEdit {
   /// seven makes it eight rather than one. The value it raises from is the same
   /// precedence the calendar reads, so the command and the display cannot
   /// disagree about what is being changed.
-  static LearningPlan addUnits(LearningPlan plan, Day day, int units) {
+  ///
+  /// **[ask] is not optional and [null] is an answer: "I have no log."** A plan
+  /// that asks a boundary amount (`R25`) has no stated figure to raise — its day
+  /// asks "the rest of the perek", which only the log can put a number on — so a
+  /// caller that presses `+` on the day sheet must pass the same ask the sheet
+  /// displayed. Without it, `+` on a day showing nine dapim would raise the plan's
+  /// *seven* to eight and the day would **shrink** under the finger while the
+  /// message said a unit was added.
+  static LearningPlan addUnits(
+    LearningPlan plan,
+    Day day,
+    int units, {
+    required AskAmount? ask,
+  }) {
     // The number raised from is the number the calendar shows, asked through the
     // one reader that defines it — so `+` can never raise a day to something
     // other than what it said it changed.
-    final current = _asksFor(plan, day);
+    final current = ask?.call(plan, day) ?? _asksFor(plan, day);
     return _setDay(plan, day, current + units);
   }
 
@@ -40,8 +54,12 @@ class PlanEdit {
   /// Asking for fewer units than the day already asks is a **limit, not an
   /// error**: the alternative is a command that throws because the user pressed
   /// it too often, which is the one thing a control on a phone should not do.
-  static LearningPlan removeUnit(LearningPlan plan, Day day) {
-    final current = _asksFor(plan, day);
+  static LearningPlan removeUnit(
+    LearningPlan plan,
+    Day day, {
+    required AskAmount? ask,
+  }) {
+    final current = ask?.call(plan, day) ?? _asksFor(plan, day);
     return _setDay(plan, day, current - 1);
   }
 

@@ -40,7 +40,7 @@ void main() {
 
   group('add', () {
     test('raises the day it is given, and only that day', () {
-      final next = PlanEdit.addUnits(plan(), thursday, 3);
+      final next = PlanEdit.addUnits(plan(), thursday, 3, ask: null);
       expect(asks(next, thursday), 5);
       expect(
         asks(next, thursday + 1),
@@ -54,7 +54,7 @@ void main() {
       // "I did extra on Tuesday" is the ordinary case, not an exotic one, and it
       // changes that date's target and nothing else.
       final tuesday = Day.of(DateTime.utc(2026, 3, 3));
-      final next = PlanEdit.addUnits(plan(), tuesday, 4);
+      final next = PlanEdit.addUnits(plan(), tuesday, 4, ask: null);
       expect(asks(next, tuesday), 6);
       expect(
         asks(next, thursday),
@@ -72,7 +72,7 @@ void main() {
       final off = plan(weekdayAmount: 0, unitsPerDay: 4);
       // The day asked for 0, so +3 asks for 3 — raised from what the day said,
       // not from the plan's base, or a day off could not be lifted by one unit.
-      final next = PlanEdit.addUnits(off, thursday, 3);
+      final next = PlanEdit.addUnits(off, thursday, 3, ask: null);
       expect(
         asks(next, thursday),
         3,
@@ -95,7 +95,7 @@ void main() {
           ),
         ],
       );
-      final next = PlanEdit.addUnits(weekdays, thursday, 1);
+      final next = PlanEdit.addUnits(weekdays, thursday, 1, ask: null);
       expect(
         asks(next, thursday),
         3,
@@ -114,33 +114,56 @@ void main() {
     });
 
     test('adding zero changes nothing observable', () {
-      final next = PlanEdit.addUnits(plan(), thursday, 0);
+      final next = PlanEdit.addUnits(plan(), thursday, 0, ask: null);
       expect(asks(next, thursday), 2);
+    });
+  });
+
+  group('a boundary plan is raised from the amount the day asks', () {
+    /// The day's real ask, as `PlanAsks.amountFor` would answer it (here: a plan
+    /// whose day asks nine because it owes the rest of a perek).
+    int nine(LearningPlan _, Day _) => 9;
+
+    test('`+` adds to nine, not to the stated rate of two', () {
+      // The bug this pins: `+` on a day showing nine that raised the plan's *two*
+      // to three would **shrink** the day to three while the message said a unit
+      // had been added — the exact disagreement `PlanAsks` removed from the screens,
+      // alive in the command that changes the number.
+      final next = PlanEdit.addUnits(plan(), thursday, 1, ask: nine);
+      expect(asks(next, thursday), 10);
+      // Without a log the plan's own rate is all there is, and `ask: null` says so
+      // rather than leaving it unsaid.
+      expect(asks(PlanEdit.addUnits(plan(), thursday, 1, ask: null), thursday), 3);
+    });
+
+    test('and `−` takes one off nine', () {
+      final next = PlanEdit.removeUnit(plan(), thursday, ask: nine);
+      expect(asks(next, thursday), 8);
     });
   });
 
   group('remove', () {
     test('lowers the day by one unit at a time', () {
-      final next = PlanEdit.removeUnit(plan(unitsPerDay: 5), thursday);
+      final next = PlanEdit.removeUnit(plan(unitsPerDay: 5), thursday, ask: null);
       expect(asks(next, thursday), 4);
     });
 
     test('never goes below zero, and says nothing rather than throwing', () {
       // Asking for fewer units than the day had is a limit, not an error — the
       // same rule the amount prompt already applies, so the two agree.
-      final next = PlanEdit.removeUnit(plan(unitsPerDay: 1), thursday);
+      final next = PlanEdit.removeUnit(plan(unitsPerDay: 1), thursday, ask: null);
       expect(asks(next, thursday), 0);
     });
 
     test('does nothing at zero rather than going negative', () {
-      final next = PlanEdit.removeUnit(plan(unitsPerDay: 0), thursday);
+      final next = PlanEdit.removeUnit(plan(unitsPerDay: 0), thursday, ask: null);
       expect(asks(next, thursday), 0);
     });
   });
 
   group('removing the plan from the day is not the same as an amount of zero', () {
     test('a zero says the plan was scheduled and asked for nothing', () {
-      final off = PlanEdit.removeUnit(plan(unitsPerDay: 1), thursday);
+      final off = PlanEdit.removeUnit(plan(unitsPerDay: 1), thursday, ask: null);
       expect(asks(off, thursday), 0);
       expect(
         off.hasDate(thursday),
@@ -196,7 +219,7 @@ void main() {
       expect(PlanEdit.removePlanFromDay(p, thursday).when.byDate, isEmpty);
 
       // Lifted on the day, then removed: back to what the weekday asks.
-      final lifted = PlanEdit.addUnits(p, thursday, 4);
+      final lifted = PlanEdit.addUnits(p, thursday, 4, ask: null);
       expect(asks(lifted, thursday), 13);
       expect(
         asks(PlanEdit.removePlanFromDay(lifted, thursday), thursday),
@@ -223,7 +246,7 @@ void main() {
   group('a day-level add', () {
     test('lands on a chosen existing plan', () {
       // A delta, so base 2 plus one asks for three.
-      final next = PlanEdit.addUnits(plan(), thursday, 1);
+      final next = PlanEdit.addUnits(plan(), thursday, 1, ask: null);
       expect(next.when.byDate[thursday], 3);
     });
 

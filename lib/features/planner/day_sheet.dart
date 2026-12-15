@@ -537,7 +537,14 @@ class DaySheet extends ConsumerWidget {
     final chosen = await _pickPlanForDay(sheetContext, ref, plans, l10n);
     if (chosen == null || !navigator.mounted) return;
 
-    final next = PlanEdit.addUnits(chosen, day, 1);
+    // The ask the sheet is showing, so `+` raises the number under the finger rather
+    // than the plan's stated rate (`R25`).
+    final next = PlanEdit.addUnits(
+      chosen,
+      day,
+      1,
+      ask: ref.read(planAsksProvider).amountFor,
+    );
     final amount = ref.read(planAsksProvider).amountFor(next, day);
     await save(next, l10n.plansAddedUnits(chosen.name, amount));
   }
@@ -689,7 +696,11 @@ class DaySheet extends ConsumerWidget {
 
     final next = choice.whole
         ? PlanEdit.removePlanFromDay(choice.plan, day)
-        : PlanEdit.removeUnit(choice.plan, day);
+        : PlanEdit.removeUnit(
+            choice.plan,
+            day,
+            ask: ref.read(planAsksProvider).amountFor,
+          );
     await save(
       next,
       choice.whole
