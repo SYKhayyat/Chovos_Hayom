@@ -4,11 +4,20 @@ import 'day.dart';
 /// `done`, and neither deletes anything — the log is append-only.
 enum MarkKind { done, undone, reviewed }
 
+/// The primary text of any unit — always present, and required by default so that progress recorded
+/// before there were mefarshim stays complete.
+const mainLayerId = 'main';
+
 /// One thing that happened, on one day, in one unit.
 ///
-/// The model has not added a field to this and does not intend to: `provenance` (`planId`) is the
-/// only thing the plan needs, and it is **membership**, not a label (R2). A mark with no plan id is a
-/// record of learning and never clears a plan row.
+/// **Three things this event carries that a plan never needs and the log always does.**
+/// `provenance` (`planId`) is the only one the plan reads, and it is **membership**, not a label
+/// (`R2`): a mark with no plan id is a record of learning and never clears a plan row. [layers] says
+/// *what inside the unit* was marked — the text, or one mefarshim — because a learner marks Rashi
+/// today and Tosafos tomorrow and the unit is not done until its required layers are (`F11`'s "last
+/// word wins" applies per layer). [batchId] ties the marks of one bulk action together, so that action
+/// stays undoable durably rather than through a snackbar that has gone. Both are facts about how the
+/// event was written, not derived state, so the log stays the truth.
 class Mark {
   const Mark({
     required this.id,
@@ -17,7 +26,9 @@ class Mark {
     required this.unit,
     required this.day,
     required this.kind,
+    this.layers = const [mainLayerId],
     this.planId,
+    this.batchId,
     this.durationMin,
     this.haara,
     this.loggedAt,
@@ -33,7 +44,19 @@ class Mark {
   final int unit;
   final Day day;
   final MarkKind kind;
+
+  /// Which layers of the unit this mark says something about — `main` for the text alone.
+  ///
+  /// A mark names the layers **it** touches, so un-marking Rashi leaves the text learned. That is
+  /// why this is a list on the event rather than a map on the unit: the log is a sequence of
+  /// statements, and each one says what it is about.
+  final List<String> layers;
+
   final String? planId;
+
+  /// The bulk action that wrote this mark, when one did. Every mark of one "finish all" shares an
+  /// id, so the undo of that action is derived from the log rather than remembered in the UI.
+  final String? batchId;
   final int? durationMin;
   final String? haara;
   final DateTime? loggedAt;
@@ -47,7 +70,11 @@ class Mark {
         'unit': unit,
         'day': day.toString(),
         'kind': kind.name,
+        // Written only when it says more than the default, so a file of plain marks is the file it
+        // always was and an old backup reads unchanged.
+        if (!(layers.length == 1 && layers.first == mainLayerId)) 'layers': layers,
         if (planId != null) 'planId': planId,
+        if (batchId != null) 'batchId': batchId,
         if (durationMin != null) 'durationMin': durationMin,
         if (haara != null) 'haara': haara,
         if (loggedAt != null) 'loggedAt': loggedAt!.toUtc().toIso8601String(),
@@ -63,7 +90,12 @@ class Mark {
           (k) => k.name == json['kind'],
           orElse: () => throw FormatException('unknown mark kind: ${json['kind']}'),
         ),
+        layers: [
+          for (final layer in (json['layers'] as List<Object?>? ?? const [mainLayerId]))
+            layer as String,
+        ],
         planId: json['planId'] as String?,
+        batchId: json['batchId'] as String?,
         durationMin: json['durationMin'] as int?,
         haara: json['haara'] as String?,
         loggedAt: json['loggedAt'] == null
@@ -135,6 +167,45 @@ class Log {
       }
     }
     return done;
+  }
+
+  /// **Which layers of a unit are learned now**, over the whole log — the text, one mefarshim, or
+  /// both.
+  ///
+  /// **The last word on a layer is what counts** (`F11`), and it counts per layer: a `done` adds the
+  /// layers it names and an `undone` removes them, in append order. So marking the daf with Rashi and
+  /// then un-marking Rashi leaves the text learned — which is the whole point of recording layers at
+  /// all, and the reason a per-unit boolean cannot answer this.
+  Set<String> completedLayers(String seferId, int unit) {
+    final out = <String>{};
+    for (final m in forUnit(seferId, unit)) {
+      if (m.kind == MarkKind.undone) {
+        out.removeAll(m.layers);
+      } else if (m.isLearning) {
+        out.addAll(m.layers);
+      }
+    }
+    return out;
+  }
+
+  /// Every unit of [seferId] that has something learned, with the layers learned on it.
+  ///
+  /// What a grid draws: a unit with the text alone is half-filled where the sefer requires mefarshim,
+  /// and full where it requires the text alone — so this is the layer-aware progress the tree shows,
+  /// derived on demand and never stored (`R10`).
+  Map<int, Set<String>> completedLayersIn(String seferId) {
+    final out = <int, Set<String>>{};
+    for (final m in marks) {
+      if (m.seferId != seferId) continue;
+      final unit = out.putIfAbsent(m.unit, () => <String>{});
+      if (m.kind == MarkKind.undone) {
+        unit.removeAll(m.layers);
+      } else if (m.isLearning) {
+        unit.addAll(m.layers);
+      }
+    }
+    out.removeWhere((_, layers) => layers.isEmpty);
+    return out;
   }
 
   /// How many passes (learning + reviews) a unit has had, over the whole log.

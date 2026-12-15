@@ -1,3 +1,7 @@
+import 'package:chovos_model/chovos_model.dart' show mainLayerId;
+
+export 'package:chovos_model/chovos_model.dart' show mainLayerId;
+
 /// What a layer *is* on a given unit. Three states, and only three:
 ///
 /// - **off** — not in the role map at all. Not checkable, not required.
@@ -60,7 +64,11 @@ class Layer {
 
 /// The primary text of any unit — always present, and required by default so
 /// that existing progress (which only ever recorded "the text") stays complete.
-const mainLayerId = 'main';
+///
+/// **The model's constant, not a copy of it** (`comtai` #3): a mark's `layers` are
+/// the package's, so the id meaning "the text" has to be one string in both, or a
+/// `done` on `main` would not be the layer this app requires. Re-exported at the top
+/// of this file, imported here so the defaults below can name it.
 
 /// What a node resolves to when nothing is configured on it or any ancestor:
 /// the text alone, required. That is exactly the pre-layers behaviour, so

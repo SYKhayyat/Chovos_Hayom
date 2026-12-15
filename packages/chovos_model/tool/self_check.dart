@@ -503,6 +503,68 @@ void main() {
     ),
   );
 
+  section('layers, batches and the log\'s JSON');
+  Mark layerMark(String id, int seq, MarkKind kind, List<String> layers, {String? batch}) =>
+      Mark(
+        id: id,
+        seq: seq,
+        seferId: 'bavaBasraShas',
+        unit: 93,
+        day: jan21,
+        kind: kind,
+        layers: layers,
+        batchId: batch,
+      );
+  final layered = Log([
+    layerMark('l1', 1, MarkKind.done, const ['main', 'rashi']),
+    layerMark('l2', 2, MarkKind.undone, const ['rashi']),
+  ]);
+  // **Compared as sorted text, not as collections**: `Set ==` is identity in Dart, so a
+  // check that compared two sets would fail on two equal ones.
+  String joined(Iterable<String> xs) => (xs.toList()..sort()).join(',');
+  eq(
+    'the text is still learned',
+    joined(layered.completedLayers('bavaBasraShas', 93)),
+    'main',
+  );
+  check(
+    'the unit is not learned *for the plan* by a manual mark',
+    () => !layered.isDoneFor('zman', 'bavaBasraShas', 93),
+  );
+  eq(
+    'the text alone is what the grid fills',
+    joined(layered.completedLayersIn('bavaBasraShas')[93] ?? const []),
+    'main',
+  );
+  final withTosafos = layered.append(
+    layerMark('l3', 3, MarkKind.done, const ['tosafos'], batch: 'b1'),
+  );
+  eq(
+    'a second layer adds to the first',
+    joined(withTosafos.completedLayers('bavaBasraShas', 93)),
+    'main,tosafos',
+  );
+  eq(
+    'a mark with no layers key reads as the text, so old files stay complete',
+    Mark.fromJson({
+      'id': 'm',
+      'seq': 1,
+      'seferId': 'bavaBasraShas',
+      'unit': 93,
+      'day': jan21.toString(),
+      'kind': 'done',
+    }).layers.length,
+    1,
+  );
+  final batchRoundTrip = Mark.fromJson(withTosafos.marks.last.toJson());
+  eq('a batch id survives JSON', batchRoundTrip.batchId, 'b1');
+  eq('and the layers do', joined(batchRoundTrip.layers), 'tosafos');
+  eq(
+    'a plain mark writes no layers key at all',
+    Log([layerMark('l4', 4, MarkKind.done, const ['main'])]).marks.single.toJson().containsKey('layers'),
+    false,
+  );
+
   section('ledger and provenance (R2, R9, R13)');
   final ledger = DayLedger.build(
     plan: plan,
