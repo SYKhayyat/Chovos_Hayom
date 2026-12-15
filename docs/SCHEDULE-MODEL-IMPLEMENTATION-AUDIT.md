@@ -632,8 +632,25 @@ advanced editor now has a *run of days* section:
 Four widget checks (shown, saved back unchanged, added through the UI and landing in the file,
 refused when inverted, removed again) and three table checks.
 
-What is still unauthorable is `R25`'s **boundary** amount — "finish the perek" — because the app has
-no perakim in hand yet: `assets/catalog/perakim.json` is read by the CLI, not by `lib/`.
+What is still unauthorable is `R25`'s **boundary** amount — "finish the perek" — because the app had
+no perakim in hand yet: `assets/catalog/perakim.json` was read by the CLI, not by `lib/`.
+
+**That is no longer true of the data.** `lib/` now reads the same table:
+`JsonPerakimRepository` (against the catalog, since a perek start is a printed reference and the
+sefer's numbering is what turns it into a unit), `PerekMap` with `startOf`/`endOf`/`remainingFrom`,
+`perekMapsProvider` + `perekMapProvider`, and 15 checks on the conversion plus 3 on the provider
+graph — including one that loads the file through `rootBundle`, which is the only way to catch an
+asset that exists on disk and not in the bundle.
+
+**The rule the conversion needed, and did not have to invent:** this app counts dapim, and a tick on
+a daf means the whole daf — so a perek whose first amud is `17b` begins at **daf 17**, because a
+learner who has ticked daf 17 has read `17b`. Placing it at 18 would say he is still in the previous
+perek after reading its successor's first line. That is not a rounding of the model's amud precision;
+it is what a daf-sized unit can mean, and `PerekMap`'s doc says so where the number is computed.
+
+What remains of the boundary amount is behaviour, not data: `DayAmount` would have to answer "the
+rest of the perek" from the position the user reached, which is a seam in the ledger rather than a
+value a table can hold.
 
 ## Verification
 

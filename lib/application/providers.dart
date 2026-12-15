@@ -3,6 +3,7 @@ import 'package:uuid/uuid.dart';
 
 import '../core/preferences.dart';
 import '../data/catalog/json_catalog_repository.dart';
+import '../data/catalog/json_perakim_repository.dart';
 import '../data/drift/database.dart';
 import '../data/repositories/drift_progress_repository.dart';
 import '../domain/entities/catalog.dart';
@@ -12,6 +13,7 @@ import '../domain/entities/learning_event.dart';
 import '../domain/entities/profile.dart';
 import '../domain/entities/progress_node.dart';
 import '../domain/repositories/catalog_repository.dart';
+import '../domain/repositories/perakim_repository.dart';
 import '../domain/repositories/progress_repository.dart';
 import '../domain/usecases/batch_history.dart';
 import '../domain/usecases/fold_log.dart';
@@ -47,6 +49,17 @@ final crashLogProvider = Provider<CrashLog>((ref) => CrashLog());
 /// Pluggable catalog source (bundled JSON for now).
 final catalogRepositoryProvider = Provider<CatalogRepository>(
   (ref) => JsonCatalogRepository(),
+);
+
+/// Where each sefer's perakim begin — shipped data beside the catalog (`F2`).
+///
+/// Constructed here because it reads an asset through a `data/` class, and
+/// `providers.dart` is the composition root: `test/data/dependency_rule_test.dart`
+/// keeps every other file out of `data/`, and it is right to. What the rest of the
+/// app sees is the `PerakimRepository` interface and the two providers in
+/// `application/perakim.dart`.
+final perakimRepositoryProvider = Provider<PerakimRepository>(
+  (ref) => JsonPerakimRepository(catalog: ref.watch(catalogRepositoryProvider)),
 );
 
 /// The loaded, indexed base catalog (bundled reference data only).
