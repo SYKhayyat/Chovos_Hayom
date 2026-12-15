@@ -535,6 +535,10 @@
   "plansName": "שם",
   "plansNameHint": "דף יומי",
   "plansUnitsPerDay": "יחידות ביום",
+  "plansAsksNothing": "לא מבקש כלום",
+  "@plansAsksNothing": {
+    "description": "A plan whose rate and rows all say zero, said plainly on the plans list rather than as a rate of zero (S19)."
+  },
   "plansUnitsPerDayHelp": "מה שיום רגיל מבקש. אפשר לשנות כל יום.",
   "plansUntilPerek": "לסיים את הפרק",
   "plansUntilPerekHelp": "היום מבקש את מה שנשאר בפרק שאתה בו. הקצב שלמעלה נשאר הקצב הרגיל של התוכנית, והוא מה שהלוח מציג.",

@@ -1689,6 +1689,10 @@
   "plansName": "Name",
   "plansNameHint": "Daf Yomi",
   "plansUnitsPerDay": "Units per day",
+  "plansAsksNothing": "Asks nothing",
+  "@plansAsksNothing": {
+    "description": "A plan whose rate and rows all say zero, said plainly on the plans list rather than as a rate of zero (S19)."
+  },
   "plansUnitsPerDayHelp": "What a plain day asks for. Overrides can change any day.",
   "plansUntilPerek": "Finish the perek",
   "@plansUntilPerek": {

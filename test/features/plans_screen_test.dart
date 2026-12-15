@@ -117,6 +117,33 @@ void main() {
       expect(find.textContaining('Every day'), findsOneWidget);
     });
 
+    testWidgets('and a plan that asks nothing says that, not a rate of zero', (
+      tester,
+    ) async {
+      // `S19`: "Units per day: 0 · Every day" reads like any other rate, and a user
+      // looking at an empty calendar under it cannot tell a broken app from a plan
+      // that says zero.
+      await prefs.setString(
+        PrefKeys.scoped('default', PrefKeys.plans),
+        jsonEncode(
+          const PlansConfig(
+            plans: [
+              LearningPlan(
+                id: 'p',
+                name: 'Yoma',
+                unitsPerDay: 0,
+                assignments: [PlanAssignment(id: 'a', rule: DailyRule())],
+              ),
+            ],
+          ).toJson(),
+        ),
+      );
+      await pump(tester, const PlansScreen());
+
+      expect(find.textContaining('Asks nothing'), findsOneWidget);
+      expect(find.textContaining('Units per day'), findsNothing);
+    });
+
     testWidgets('and a boundary plan says the boundary, not a rate', (
       tester,
     ) async {

@@ -5,6 +5,7 @@ import '../../application/plans.dart';
 import '../../app/routes.dart';
 import '../../domain/usecases/learning_plan.dart';
 import '../../domain/usecases/plan_ask.dart';
+import '../../domain/usecases/plan_health.dart';
 import '../../domain/usecases/recurrence.dart';
 import '../../l10n/generated/app_localizations.dart';
 
@@ -65,9 +66,18 @@ String describePlan(AppLocalizations l10n, LearningPlan plan) {
   // says "finish the perek" it is not what a day asks (`R25`) — and printing "7 units
   // a day" beside that plan's name is the same disagreement the calendar and the day
   // sheet stopped having. The list says what the plan actually asks instead.
-  final perDay = plan.until == PlanAsk.perek
-      ? l10n.plansUntilPerek
-      : '${l10n.plansUnitsPerDay}: ${plan.unitsPerDay}';
+  // **"Units per day: 0" is a rate that reads like any other and is not.** A plan whose
+  // rows and base all say zero asks for nothing on any day (`S19`), and saying so is
+  // the difference between a user who knows what they built and one who reads an empty
+  // calendar as a broken app.
+  final String perDay;
+  if (PlanHealth.asksNothing(plan)) {
+    perDay = l10n.plansAsksNothing;
+  } else if (plan.until == PlanAsk.perek) {
+    perDay = l10n.plansUntilPerek;
+  } else {
+    perDay = '${l10n.plansUnitsPerDay}: ${plan.unitsPerDay}';
+  }
   return amount == null ? perDay : '$perDay · $amount';
 }
 
