@@ -209,13 +209,18 @@ void main() {
 
     expect(
       log.passes,
-      0,
+      1,
       reason:
+          // **One, and not ten.** The number was zero while every target was read off the
+          // fold alone; the amount is now answered by the model package, which reads *marks*
+          // rather than the fold, so one pass builds them — in `modelLogProvider`, once per
+          // emission, shared by every reader. That is the property this check exists to hold:
+          // the count must not grow with the number of targets, and a target row still costs a
+          // map lookup and a subtraction.
           'a goal used to run PaceEngine.averagePerDay over the whole log '
           'itself, so ten of them cost ten identical thirty-day scans on every '
-          'rebuild. A target is read off the fold the app already holds, so a '
-          'target row costs a map lookup and a subtraction — and the count of '
-          'log passes must not grow with the number of them',
+          'rebuild. The model package needs the log as marks, which is one pass '
+          'built once and shared — not one per target',
     );
   });
 

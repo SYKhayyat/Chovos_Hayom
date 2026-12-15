@@ -1,3 +1,4 @@
+import 'package:chovos_model/chovos_model.dart' as model;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../core/day.dart';
@@ -9,6 +10,7 @@ import '../domain/usecases/fold_log.dart';
 import '../domain/usecases/learning_plan.dart';
 import '../domain/usecases/plan_ask.dart';
 import '../domain/usecases/plan_position.dart';
+import '../domain/usecases/plan_to_model.dart';
 import 'day_kinds.dart';
 import 'perakim.dart';
 import 'providers.dart';
@@ -36,6 +38,8 @@ class PlanAsks {
     required this.dayTypes,
     this.perakim,
     this.logLoaded = true,
+    required this.log,
+    required this.sefers,
   });
 
   /// **How many units [plan] wants on [day], with the log in hand.** The one method
@@ -61,6 +65,18 @@ class PlanAsks {
   /// lands can ask.
   final bool logLoaded;
 
+  /// The log as the package reads it, and the catalog as the package's sefer index.
+  ///
+  /// Supplied by [planAsksProvider] in one place rather than rebuilt per call: a mark log and a
+  /// sefer index are both O(the log) and O(the catalog), and a calendar cell that rebuilt them
+  /// would pay that per cell.
+  ///
+  /// **Required, not optional.** A test that built this object without them would silently
+  /// exercise a fallback and pass while testing the wrong path — the one thing worse than a
+  /// missing dependency is a quiet one.
+  final model.Log log;
+  final model.SeferIndex sefers;
+
   /// **Which step is in hand on [day]**, or null when the plan has none to offer.
   ///
   /// The reader's own answer to "where is the learner", exposed so that a writer can put
@@ -74,15 +90,58 @@ class PlanAsks {
   }
 
   /// The units [plan] calls for on [day].
-  int amountFor(LearningPlan plan, Day day) => PlanAsk.amountFor(
-    plan: plan,
-    day: day,
-    info: dayInfoFor(day),
-    catalog: catalog,
-    fold: fold,
-    perakim: perakim,
-    dayTypes: dayTypes(day),
-  );
+  ///
+  /// **Answered by the model package** (adoption step 5). The plan, the log and the catalog are
+  /// handed over in the package's own types and `askFor` decides: which step is in hand, which
+  /// boundary speaks, what that boundary leaves, and what the step's own table says. The app's
+  /// `PlanAsk` made the same decisions and `amount_parity_test` held the two to the same answer
+  /// on every day of a fortnight before this switched.
+  ///
+  /// Three fallbacks, each with its reason:
+  ///
+  /// * **A plan with no steps is its own table** — it names no sefer, so there is nothing to give
+  ///   the package, and `DayAmount.of` answers what the user stated (`S19` makes this old files
+  ///   only, but old files still import).
+  /// * **A sefer this build cannot see** answers the stated rate rather than nothing: a catalog
+  ///   that has not loaded resolves no node, and a plan full of dapim would otherwise read as
+  ///   finished (`R25`). "Has items" is not "readable".
+  /// * **No log or no index** is the same absence, and answers the same way.
+  int amountFor(LearningPlan plan, Day day) {
+    final info = dayInfoFor(day);
+    final kinds = dayTypes(day);
+    if (plan.items.isEmpty && plan.until == null) {
+      return DayAmount.of(plan, info, dayTypes: kinds);
+    }
+    if (plan.assignments.isEmpty || !PlanToModel.hasScope(plan, catalog)) {
+      return DayAmount.of(plan, info, dayTypes: kinds);
+    }
+    final converted = PlanToModel.of(plan, catalog, perakim: perakim);
+    final dayKinds = model.DayKinds(kinds
+        .map((k) => model.DayKindAssignment(
+              kindId: k,
+              from: const model.Day(0),
+              to: const model.Day(100000),
+            ))
+        .toList());
+    var total = 0;
+    for (final item in converted.items) {
+      // A review step does not answer for the plan (`R21`): what it asks is the set the log
+      // says is due, and the ledger reads that per unit.
+      if (item.scope is model.ReviewScope) continue;
+      final ask = model.askFor(
+        plan: converted,
+        item: item,
+        day: PlanToModel.dayOf(day.midnight),
+        kinds: dayKinds,
+        log: log,
+        sefers: sefers,
+        plans: model.PlanIndex([converted]),
+        withSpillover: false,
+      );
+      if (ask is model.AskCount) total += ask.units;
+    }
+    return total;
+  }
 }
 
 /// The session's [PlanAsks].
@@ -94,6 +153,8 @@ final planAsksProvider = Provider<PlanAsks>((ref) {
   final catalog = ref.watch(mergedCatalogProvider).asData?.value;
   final fold = ref.watch(foldProvider).asData?.value;
   final perakim = ref.watch(perekMapsProvider).asData?.value;
+  final modelLog = ref.watch(modelLogProvider);
+  final modelSefers = ref.watch(modelSefersProvider);
   return PlanAsks(
     // A catalog that has not loaded answers with no nodes, which is the same
     // answer an empty one gives: the rate. A screen that shows a tree waits for it.
@@ -104,6 +165,29 @@ final planAsksProvider = Provider<PlanAsks>((ref) {
     fold: fold ?? FoldLog.fold(const []),
     logLoaded: fold != null,
     dayTypes: ref.watch(dayKindsProvider).onDay,
+    perakim: perakim == null ? null : (nodeId) => perakim[nodeId],
+    log: modelLog,
+    sefers: modelSefers,
+  );
+});
+
+/// **The log and the catalog as the package reads them**, built once per emission.
+///
+/// Two separate providers rather than two lines inside [planAsksProvider], because both are
+/// O(the log) and O(the catalog): a widget that rebuilds for an unrelated reason must not pay
+/// for either, and `ref.watch` gives that for free — the value is rebuilt only when its own
+/// inputs emit.
+final modelLogProvider = Provider<model.Log>((ref) {
+  final events = ref.watch(eventsProvider).asData?.value ?? const [];
+  final catalog = ref.watch(mergedCatalogProvider).asData?.value ?? Catalog(const []);
+  return LogToModel.of(events, catalog);
+});
+
+final modelSefersProvider = Provider<model.SeferIndex>((ref) {
+  final catalog = ref.watch(mergedCatalogProvider).asData?.value ?? Catalog(const []);
+  final perakim = ref.watch(perekMapsProvider).asData?.value;
+  return SeferIndexOf.of(
+    catalog,
     perakim: perakim == null ? null : (nodeId) => perakim[nodeId],
   );
 });

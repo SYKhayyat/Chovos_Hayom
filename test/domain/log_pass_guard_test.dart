@@ -44,6 +44,8 @@ void main() {
         'serialising the log to a file, which is the log itself and not a '
         'question about it',
     'lib/application/logging_service.dart': 'writing events, not reading them',
+    'lib/domain/usecases/plan_to_model.dart': 'the log as the model package\'s marks — the'
+        ' boundary where the app\'s log becomes the model\'s, once per emission',
   };
 
   /// A parameter (or local) typed as the whole log. `List<LearningEvent>` and

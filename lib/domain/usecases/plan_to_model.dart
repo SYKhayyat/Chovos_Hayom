@@ -230,6 +230,33 @@ class PlanToModel {
     );
   }
 
+  /// Whether this plan names a sefer the package can make a **scope** of — the question a
+  /// reader asks before trusting a conversion, because the two wrong answers are opposite.
+  ///
+  /// Three ways to have no scope, and all three mean the same thing to a reader: the plan is a
+  /// rate the user stated, and the app's own table answers it.
+  ///
+  /// * **a sefer this build cannot see.** A catalog that has not loaded resolves no node, and a
+  ///   plan full of dapim would then look finished rather than unreadable. "Has items" is not
+  ///   "readable."
+  /// * **a sefer with no units.** A target can be set on a *category* — "finish Kol HaTorah Kula
+  ///   by 2027" — and a category has no page to put a rate on. Its `unitCount` is 0, so a scope
+  ///   built from it would be empty, and an empty scope reads as *finished*, which would answer
+  ///   `0` for a target that is the whole point of a plan.
+  /// * **no steps and no sefer named.**
+  static bool hasScope(LearningPlan plan, Catalog catalog) {
+    bool usable(CatalogNode? node) => node != null && node.unitCount > 0;
+    if (plan.items.isEmpty) {
+      final target = _firstAssignmentTarget(plan);
+      return target != null && usable(catalog.byId(target));
+    }
+    for (final item in plan.items) {
+      if (item.isReview) continue;
+      if (!usable(catalog.byId(item.nodeId))) return false;
+    }
+    return true;
+  }
+
   /// A printed unit number as the package's 1-based index.
   ///
   /// A sefer this build cannot see keeps its number: an absent map is an honest absence, and

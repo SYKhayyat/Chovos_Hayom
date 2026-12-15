@@ -13,6 +13,7 @@ import 'package:chovos_hayom/domain/usecases/fold_log.dart';
 import 'package:chovos_hayom/domain/usecases/item_when.dart';
 import 'package:chovos_hayom/domain/usecases/learning_plan.dart';
 import 'package:chovos_hayom/domain/usecases/plan_ask.dart';
+import 'package:chovos_hayom/domain/usecases/plan_to_model.dart';
 import 'package:chovos_hayom/domain/usecases/recurrence.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -80,6 +81,8 @@ void main() {
       final asks = PlanAsks(
         catalog: catalog,
         fold: FoldLog.fold(const []),
+        log: LogToModel.of(const [], catalog),
+        sefers: SeferIndexOf.of(catalog),
         dayTypes: noKinds,
         perakim: (id) => id == berachos.id ? perekMap : null,
       );
@@ -93,6 +96,8 @@ void main() {
       final asks = PlanAsks(
         catalog: catalog,
         fold: FoldLog.fold(marks),
+        log: LogToModel.of(marks, catalog),
+        sefers: SeferIndexOf.of(catalog, perakim: (id) => id == berachos.id ? perekMap : null),
         dayTypes: noKinds,
         perakim: (id) => id == berachos.id ? perekMap : null,
       );
@@ -109,6 +114,8 @@ void main() {
       final asks = PlanAsks(
         catalog: catalog,
         fold: FoldLog.fold([for (var u = 2; u <= 10; u++) done(u, today - 1)]),
+        log: LogToModel.of([for (var u = 2; u <= 10; u++) done(u, today - 1)], catalog),
+        sefers: SeferIndexOf.of(catalog, perakim: (id) => id == berachos.id ? perekMap : null),
         dayTypes: noKinds,
         perakim: (id) => id == berachos.id ? perekMap : null,
       );
@@ -134,6 +141,8 @@ void main() {
       final asks = PlanAsks(
         catalog: catalog,
         fold: FoldLog.fold([done(2, today - 1)]),
+        log: LogToModel.of([done(2, today - 1)], catalog),
+        sefers: SeferIndexOf.of(catalog),
         dayTypes: noKinds,
         perakim: null,
       );
@@ -166,6 +175,11 @@ void main() {
           // rather than about the wiring it exists to hold.
           mergedCatalogProvider.overrideWithValue(AsyncValue.data(catalog)),
           foldProvider.overrideWithValue(AsyncValue.data(FoldLog.fold(marks))),
+          // **Both readings of the same log, both as values.** The amount is answered by the
+          // model package, which reads marks rather than the fold, so this check has to hand
+          // it the log too — a graph test that fed one and not the other would be exercising
+          // the fallback (`DayAmount.of`) and calling it the boundary answer.
+          modelLogProvider.overrideWithValue(LogToModel.of(marks, catalog)),
           perakimRepositoryProvider.overrideWithValue(perakim),
         ],
       );
