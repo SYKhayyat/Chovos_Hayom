@@ -1689,6 +1689,19 @@
   "plansName": "Name",
   "plansNameHint": "Daf Yomi",
   "plansUnitsPerDay": "Units per day",
+  "plansDuplicate": "Make a copy",
+  "@plansDuplicate": {
+    "description": "The plans list's action that copies a plan: same instructions, no history (R23, S14)."
+  },
+  "plansCopyName": "{name} (copy)",
+  "@plansCopyName": {
+    "description": "The name a copied plan gets, so the new row is recognisable before it is renamed.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
   "plansAsksNothing": "Asks nothing",
   "@plansAsksNothing": {
     "description": "A plan whose rate and rows all say zero, said plainly on the plans list rather than as a rate of zero (S19)."

@@ -41,7 +41,27 @@ class PlansScreen extends ConsumerWidget {
                 return ListTile(
                   title: Text(plan.name),
                   subtitle: Text(describePlan(l10n, plan)),
-                  trailing: const Icon(Icons.chevron_right),
+                  trailing: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      // **A copy is how a user makes a template** (`R23`, `S14`): the
+                      // same instructions under a new name, with no history, because
+                      // history is marks in the log and the copy has a new plan id
+                      // (`R2`). Deliberately not behind a menu with one item in it.
+                      IconButton(
+                        key: ValueKey('plan-duplicate-${plan.id}'),
+                        icon: const Icon(Icons.copy_all_outlined),
+                        tooltip: l10n.plansDuplicate,
+                        onPressed: () => ref
+                            .read(plansConfigProvider.notifier)
+                            .duplicate(
+                              plan.id,
+                              name: l10n.plansCopyName(plan.name),
+                            ),
+                      ),
+                      const Icon(Icons.chevron_right),
+                    ],
+                  ),
                   // **Opens the plan's own screen, not its editor** (#47).
                   // Tapping a plan's name is a request to see that plan, and
                   // editing was never the same request — the screen has an edit

@@ -117,6 +117,55 @@ void main() {
       expect(find.textContaining('Every day'), findsOneWidget);
     });
 
+    testWidgets('a plan can be copied, and the copy has no history', (
+      tester,
+    ) async {
+      // `S14`: the template noun the model does not have. What the user gets is the
+      // same instructions under a new name and a new id — and because progress is marks
+      // keyed by plan id (`R2`), no arithmetic is needed for "starts from zero".
+      await prefs.setString(
+        PrefKeys.scoped('default', PrefKeys.plans),
+        jsonEncode(
+          const PlansConfig(
+            plans: [
+              LearningPlan(
+                id: 'p',
+                name: 'Daf Yomi',
+                unitsPerDay: 7,
+                assignments: [PlanAssignment(id: 'a', rule: DailyRule())],
+                items: [
+                  PlanItem(id: 'i1', nodeId: 'sefer', until: 'perek'),
+                ],
+              ),
+            ],
+          ).toJson(),
+        ),
+      );
+      await pump(tester, const PlansScreen());
+
+      await tester.tap(find.byKey(const ValueKey('plan-duplicate-p')));
+      await tester.pumpAndSettle();
+
+      final plans = config().plans;
+      expect(plans, hasLength(2));
+      final copy = plans.firstWhere((plan) => plan.id != 'p');
+      expect(copy.id, 'p-copy');
+      expect(copy.name, 'Daf Yomi (copy)');
+      expect(copy.unitsPerDay, 7);
+      expect(
+        copy.items.single.until,
+        'perek',
+        reason: 'the instructions travel, including the boundary',
+      );
+      expect(
+        copy.items.single.id,
+        isNot('i1'),
+        reason: 'a step id is the key of a row, so the copy needs its own',
+      );
+      // The list shows both, so the user can see what they just made.
+      expect(find.text('Daf Yomi (copy)'), findsOneWidget);
+    });
+
     testWidgets('and a plan that asks nothing says that, not a rate of zero', (
       tester,
     ) async {

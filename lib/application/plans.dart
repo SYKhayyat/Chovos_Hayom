@@ -8,6 +8,7 @@ import '../core/preferences.dart';
 import '../domain/entities/catalog_node.dart';
 import '../domain/usecases/learning_plan.dart';
 import '../domain/usecases/plan_chain.dart';
+import '../domain/usecases/plan_copy.dart';
 import '../domain/usecases/plan_completion.dart';
 import '../domain/usecases/plan_position.dart';
 import '../domain/usecases/plan_rate.dart';
@@ -66,6 +67,28 @@ class PlansController extends Notifier<PlansConfig> {
       plan,
     ];
     await _write(state.copyWith(plans: plans));
+  }
+
+  /// A copy of the plan [id], saved, under [name] (`R23`, `S14`).
+  ///
+  /// **The id is derived, not random**, so two copies of one plan are `x-copy` and
+  /// `x-copy-2` and a test can name them. Progress is not copied because progress is
+  /// not on the plan: it is marks in the log, keyed by plan id (`R2`), and a copy with
+  /// a new id starts at zero without anything being computed.
+  ///
+  /// Returns the copy, or null when there is no plan with that id — the screen may
+  /// have been tapped after the plan was removed under it.
+  Future<LearningPlan?> duplicate(String id, {required String name}) async {
+    final source = state.plans.where((plan) => plan.id == id).firstOrNull;
+    if (source == null) return null;
+    final taken = {for (final plan in state.plans) plan.id};
+    var copyId = '$id-copy';
+    for (var n = 2; taken.contains(copyId); n++) {
+      copyId = '$id-copy-$n';
+    }
+    final copy = PlanCopy.of(source, id: copyId, name: name);
+    await save(copy);
+    return copy;
   }
 
   Future<void> remove(String id) async {
