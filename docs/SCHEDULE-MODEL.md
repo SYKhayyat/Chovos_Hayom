@@ -417,6 +417,12 @@ already counts this way).
 *Why:* where the amud is primary (Bavli, Yerushalmi) a perek is not a fixed number of units, and
 "finish the perek" is a common ask; where the perek is primary (Mishnayos) a count of 1 says it.
 
+**One door for readers that display an amount** (`lib/application/asks.dart`, `PlanAsks`): the catalog,
+the folded log, the perek table and the day kinds, gathered from providers once. A screen that shows a
+number asks that object, so a calendar cell cannot read "7 a day" beside a day sheet offering nine
+dapim. The solvers (pacing, rate, targets) still take their inputs as arguments — giving them the same
+door is step 9.
+
 **Built in the app as the plan's `until`** — `until: 'perek'` is the plan saying its base amount is a
 boundary, `PlanAsk.amountFor` resolves it where the log is in hand (the position comes from
 `PlanProgress.positionOn`, so it is the same position the plan screen and the targets read), and the

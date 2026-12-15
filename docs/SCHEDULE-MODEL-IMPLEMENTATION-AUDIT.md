@@ -22,9 +22,9 @@ started from where the learner is.
 
 **`R25` is the last ruling the app could not express, and it can now.** A plan says `until: 'perek'`,
 the day's ask is resolved with the log in hand, and the editor offers the switch only where a map
-exists. Two of its limits are stated rather than engineered away: readers without a log (the calendar
-cell, the pacing check, the target date) still use the plan's stated rate until step 9 gives them one
-ask, and a boundary plan is about **one sefer** — the one it is walking.
+exists. Both halves are done: the day sheet's rows and **every screen that displays an amount** now ask one
+object (`PlanAsks`), so the calendar and the sheet cannot disagree. What is left of "one ask,
+everywhere" is the solvers — the pacing check and the target verdict — and that is step 9.
 
 ## Audit against the plan — R1…R25
 
@@ -694,14 +694,37 @@ still a **review** row beside them. The test's point (two different claims, two 
 survives unchanged; only which units today holds moved. Recorded here because a test edited to match
 the code must say which is the one that changed and why.
 
-### What the boundary amount still does not reach
+### One door for an amount, and who still walks past it
 
-**The calendar cell, the pacing check and the target date still read the plan's stated rate.** They
-have no fold, and giving them one is step 9's job (one ask, everywhere). This is not a gap in `R25`'s
-implementation so much as the boundary between what a plan *says* and what its log *knows*: every
-reader without a log gets the number the user typed, and the day sheet gets the truth. A plan whose
-stated rate is far from its boundary will read as two different numbers on two screens until step 9,
-and saying so here is better than a footnote that pretends they agree.
+The first pass left the boundary amount reachable only from the day sheet, which meant a calendar cell
+saying "7 a day" beside nine dapim of rows — the exact disagreement `R25` exists to prevent. So the
+readers that *display* an amount now ask one object:
+
+* **`PlanAsks`** (`lib/application/asks.dart`) — the catalog, the folded log, the perek table and the
+  profile's day kinds, plus `amountFor(plan, day)`. It decides nothing on its own (it calls
+  `PlanAsk.amountFor`); what it adds is that the four inputs are gathered **once, from providers**, so
+  a reader cannot be the one that forgot one.
+* **Migrated to it**: the month grid and the week list (`_dueOn`), the day list's per-plan rows, the
+  day sheet's amount row and its edit prompt, the "added/removed units" confirmations, and the
+  advanced editor's pacing projection — which now projects the amount the days will actually hold
+  rather than the plan's stated rate.
+* **Still their own callers, and named so nobody assumes otherwise**: `Recompute`, `PlanRate`,
+  `PlanTargets`, `ReviewDue`, `PlanEdit` and `CalculatorDraft` are solvers, not readers. They need
+  fold *and* table threaded through their signatures, which is step 9's work (`comtai` #3). A
+  boundary plan's **finish date and target verdict** therefore still rest on the stated rate; the
+  number on every day-facing screen does not.
+
+**A hazard found while wiring it, fixed in `PlanAsk`:** an *unloaded* catalog resolves no node, which
+looks exactly like a finished plan — `PlanProgress.positionOn` returns no position, and the "nothing
+left" branch answered `0`. That is the one answer this design refuses, because it tells the learner he
+owes nothing. The branch now asks the catalog whether it can see the plan's sefers at all: a sefer it
+knows with nothing owing is finished; a catalog that does not know them leaves the rate standing.
+`plan_ask_test.dart` pins it ("an unloaded catalog is not a finished plan").
+
+One deliberate non-decision: `PlanAsks` takes the day kinds as a `DayTypesOf` rather than reading
+`dayKindsProvider` itself, and the provider passes `dayKindsProvider.onDay`. That is what lets a
+widget test hand it its own calendar without a preferences store, and it keeps the object testable as
+a value.
 
 ## Verification
 

@@ -103,14 +103,23 @@ class PlanAsk {
     final nodeId = position.unitNodeId ?? position.nodeId;
     final from = position.unitIndex;
     if (nodeId == null || from == null) {
-      // Nothing owed, or nothing named. Distinguished because only the first is an
-      // answer: a plan that has finished its sefer asks nothing, while a plan that
-      // never said which sefer cannot have a boundary read and keeps its rate.
-      final named =
-          position.nodeId != null ||
-          plan.items.isNotEmpty ||
-          plan.assignments.any((a) => a.targetNodeId != null);
-      return named ? 0 : plan.unitsPerDay;
+      // Nothing owed, or nothing *readable*. Distinguished because only the first is
+      // an answer: a plan that has finished its sefer asks nothing, while a plan whose
+      // sefer this build cannot see has not been read at all.
+      //
+      // **"Has items" is not the same as "readable".** A catalog that has not loaded
+      // resolves no node, so a plan full of dapim would otherwise look finished — and
+      // `0` is the one answer this design refuses, because it tells the learner he owes
+      // nothing. Asking the catalog settles it: a sefer it knows, with nothing owing,
+      // is finished; one it does not know leaves the rate standing.
+      final readable =
+          plan.items.any((i) => catalog.byId(i.nodeId) != null) ||
+          plan.assignments.any(
+            (a) =>
+                a.targetNodeId != null &&
+                catalog.byId(a.targetNodeId!) != null,
+          );
+      return readable ? 0 : plan.unitsPerDay;
     }
     final map = perakim?.call(nodeId);
     if (map == null || boundary != perek) return plan.unitsPerDay;

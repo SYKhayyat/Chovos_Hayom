@@ -141,6 +141,25 @@ void main() {
       expect(ask(plan(items: [item()]), moved), 3);
     });
 
+    test('an unloaded catalog is not a finished plan', () {
+      // The hazard `PlanAsks` is built around: every reader that shows a number
+      // reaches here, and a catalog that has not loaded resolves no node — which
+      // looks exactly like "done". `0` would tell the learner he owes nothing.
+      final p = plan(items: [item()]);
+      expect(
+        PlanAsk.amountFor(
+          plan: p,
+          day: today,
+          info: dayInfoFor(today),
+          catalog: Catalog(const []),
+          fold: FoldLog.fold([for (var u = 2; u <= 64; u++) ev(u, 1)]),
+          perakim: defaultPerakim,
+        ),
+        p.unitsPerDay,
+        reason: 'unreadable is not finished',
+      );
+    });
+
     test('nothing left asks nothing', () {
       final events = [for (var u = 2; u <= 64; u++) ev(u, 1)];
       expect(ask(plan(items: [item()]), events), 0);

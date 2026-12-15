@@ -1,11 +1,11 @@
 {
   "version": 2,
-  "next_id": 4,
+  "next_id": 5,
   "tasks": [
     {
       "id": 1,
       "title": "a boundary amount: report the rest of the perek (R25, audit F15)",
-      "state": "doing",
+      "state": "done",
       "branch": "schedule-model",
       "location": {
         "file": "lib/domain/usecases/day_amount.dart"
@@ -13,8 +13,9 @@
       "origin": {
         "kind": "manual"
       },
+      "closed_by": "45c2bf54a1bc7f71e6e97226de5f2178754817b9",
       "created": "2026-12-15T02:03:49.825831217Z",
-      "updated": "2026-12-15T02:50:20.198005242Z"
+      "updated": "2026-12-15T04:08:05.820676254Z"
     },
     {
       "id": 2,
@@ -43,6 +44,21 @@
       },
       "created": "2026-12-15T02:03:49.848041472Z",
       "updated": "2026-12-15T02:03:49.848041472Z"
+    },
+    {
+      "id": 4,
+      "title": "the grid's cells ask the same question the day sheet does (R25's other reader)",
+      "state": "todo",
+      "branch": "schedule-model",
+      "location": {
+        "file": "lib/domain/usecases/day_amount.dart"
+      },
+      "origin": {
+        "kind": "manual"
+      },
+      "created": "2026-12-15T11:03:54.738933764Z",
+      "updated": "2026-12-15T11:03:54.738933764Z"
     }
-  ]
+  ],
+  "last_commit": "45c2bf54a1bc7f71e6e97226de5f2178754817b9"
 }

@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../common/unit_tick.dart';
 
+import '../../application/asks.dart';
 import '../../application/day_kinds.dart';
 import '../../application/perakim.dart';
 import '../../application/plans.dart';
@@ -13,7 +14,6 @@ import '../../core/calendar.dart';
 import '../../core/day.dart';
 import '../../core/parse.dart';
 import '../../core/planner_dates.dart';
-import '../../domain/usecases/day_amount.dart';
 import '../../domain/usecases/day_ledger.dart';
 import '../../domain/usecases/learning_plan.dart';
 import '../../domain/usecases/plan_edit.dart';
@@ -201,11 +201,10 @@ class DaySheet extends ConsumerWidget {
   /// rather than a claim about what was learned.
   Widget _amountRow(BuildContext context, WidgetRef ref, LearningPlan plan) {
     final l10n = AppLocalizations.of(context);
-    final amount = DayAmount.of(
-      plan,
-      dayInfoFor(day),
-      dayTypes: ref.watch(dayKindsProvider).onDay(day),
-    );
+    // **The same door the rows above come from** (`R25`): a boundary plan asks the
+    // log, so this line says what the day actually holds. A row here reading "7 a
+    // day" over nine dapim of rows is the disagreement this replaced.
+    final amount = ref.watch(planAsksProvider).amountFor(plan, day);
     return ListTile(
       key: ValueKey('amount-${plan.id}'),
       title: Text(plan.name),
@@ -236,8 +235,7 @@ class DaySheet extends ConsumerWidget {
       title: l10n.plansDaySheetSetFor(plan.name),
       body: l10n.plansDateAmountHelp,
       label: l10n.plansUnitsPerDay,
-      initialValue:
-          '${DayAmount.of(plan, dayInfoFor(day), dayTypes: ref.read(dayKindsProvider).onDay(day))}',
+      initialValue: '${ref.read(planAsksProvider).amountFor(plan, day)}',
       keyboardType: TextInputType.number,
       confirmLabel: l10n.plansSave,
       cancelLabel: l10n.plansCancel,
@@ -540,7 +538,7 @@ class DaySheet extends ConsumerWidget {
     if (chosen == null || !navigator.mounted) return;
 
     final next = PlanEdit.addUnits(chosen, day, 1);
-    final amount = DayAmount.of(next, dayInfoFor(day));
+    final amount = ref.read(planAsksProvider).amountFor(next, day);
     await save(next, l10n.plansAddedUnits(chosen.name, amount));
   }
 
@@ -698,7 +696,7 @@ class DaySheet extends ConsumerWidget {
           ? l10n.plansPlanSkipped(choice.plan.name)
           : l10n.plansRemovedUnit(
               choice.plan.name,
-              DayAmount.of(next, dayInfoFor(day)),
+              ref.read(planAsksProvider).amountFor(next, day),
             ),
     );
   }

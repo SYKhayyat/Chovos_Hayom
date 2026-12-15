@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:uuid/uuid.dart';
 
+import '../../application/asks.dart';
 import '../../application/day_kinds.dart';
 import '../../application/plans.dart';
 import '../../application/providers.dart';
@@ -11,11 +12,9 @@ import '../../core/calendar.dart';
 import '../../core/day.dart';
 import '../../core/parse.dart';
 import '../../domain/entities/catalog.dart';
-import '../../domain/usecases/day_amount.dart';
 import '../../domain/usecases/item_when.dart';
 import '../../domain/usecases/learning_plan.dart';
 import '../../domain/usecases/pacing_solver.dart';
-import '../../domain/usecases/recurrence.dart';
 import '../../domain/usecases/plan_run.dart';
 import '../../l10n/generated/app_localizations.dart';
 import '../common/date_field.dart';
@@ -905,12 +904,13 @@ class _AdvancedFormState extends ConsumerState<_AdvancedForm> {
     // readout has to answer for the rows on this screen, or it would describe a
     // plan the user is no longer looking at.
     final draft = _applyTo();
-    final kinds = ref.watch(dayKindsProvider);
-    int asksOn(Day day) => DayAmount.of(
-      draft,
-      DayInfo(day: day, weekday: day.weekday, dayOfMonth: day.midnight.day),
-      dayTypes: kinds.onDay(day),
-    );
+    // **The same ask the calendar and the sheet use** (`R25`). A projection built
+    // from the plan's stated rate would tell a boundary plan a finish date its own
+    // days contradict; this one projects the amount the days will actually hold. The
+    // draft keeps the plan's id, so the fold — and therefore the position a boundary
+    // reads — answers for the plan as it is being edited.
+    final asks = ref.watch(planAsksProvider);
+    int asksOn(Day day) => asks.amountFor(draft, day);
     final PacingFit? fit = switch (_pacingKind) {
       _PacingKind.perDay => PacingSolver.finishFor(
         remaining: remaining,
