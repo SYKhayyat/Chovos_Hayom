@@ -102,9 +102,17 @@ class Recompute {
     LogFold fold,
     Day from, {
     DayTypesOf dayTypes = noDayTypes,
+    AskAmount? ask,
   }) => ReflowResult(
     plan: plan,
-    shortfall: shortfallAsOf(plan, catalog, fold, from, dayTypes: dayTypes),
+    shortfall: shortfallAsOf(
+      plan,
+      catalog,
+      fold,
+      from,
+      dayTypes: dayTypes,
+      ask: ask,
+    ),
     spreadOver: 0,
     newFinishDay: plan.pacing.finishDay,
   );
@@ -127,8 +135,16 @@ class Recompute {
     Day from, {
     required ReflowSpread spread,
     DayTypesOf dayTypes = noDayTypes,
+    AskAmount? ask,
   }) {
-    final owed = shortfallAsOf(plan, catalog, fold, from, dayTypes: dayTypes);
+    final owed = shortfallAsOf(
+      plan,
+      catalog,
+      fold,
+      from,
+      dayTypes: dayTypes,
+      ask: ask,
+    );
     if (owed <= 0) {
       // Nothing owed, nothing written. Not a spread of 0 across some days —
       // that would put date overrides on days that never had any, and a plan

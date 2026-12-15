@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../application/asks.dart';
 import '../../application/plans.dart';
 import '../../application/providers.dart';
 import '../../core/calendar.dart';
@@ -47,14 +48,25 @@ abstract final class Reflow {
     final choice = await ask(context, plan, catalog, fold, from);
     if (choice == null || !context.mounted) return;
 
+    // **The ask the sheet counted in, so what is offered is what is owed** (`R25`,
+    // `R3`): a boundary plan's shortfall, or a plan whose step asks its own amount,
+    // is not the plan's stated rate times the days.
+    final askOn = ref.read(planAsksProvider).amountFor;
     final result = switch (choice) {
-      ReflowKeep() => Recompute.keepAsIs(plan, catalog, fold, from),
+      ReflowKeep() => Recompute.keepAsIs(
+        plan,
+        catalog,
+        fold,
+        from,
+        ask: askOn,
+      ),
       ReflowSpreadChoice(:final spread) => Recompute.spread(
         plan,
         catalog,
         fold,
         from,
         spread: spread,
+        ask: askOn,
       ),
     };
 

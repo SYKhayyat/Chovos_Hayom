@@ -251,6 +251,57 @@ void main() {
     expect(packageAsk(pkgSun, model.Day(sunday.ordinal), log), 4);
   });
 
+  group('a step´s own row is the ask in both models (R3)', () {
+    // The adoption's second step is that the app stops reading the plan's rate where
+    // its step has spoken. The package could always do this — its rows belong to items
+    // and there is no plan-level table — so this is the case that says the two now
+    // answer the same question the same way.
+    test('a Friday row on the step beats the plan rate', () {
+      final friday = wednesday + 2;
+      expect(friday.weekday, DateTime.friday);
+
+      const appFriday = app.LearningPlan(
+        id: 'p',
+        name: 'Berachos',
+        unitsPerDay: 7,
+        assignments: [app.PlanAssignment(id: 'a', rule: app.DailyRule())],
+        items: [
+          app.PlanItem(
+            id: 'i1',
+            nodeId: 'berachos',
+            when: app.WhenTable([
+              app.WhenRow(
+                kind: app.WhenKind.weekday,
+                amount: 2,
+                weekday: DateTime.friday,
+              ),
+            ]),
+          ),
+        ],
+      );
+      expect(
+        appAsk(appFriday, friday, app.FoldLog.fold(const [])),
+        2,
+        reason: 'the step in hand answers first',
+      );
+
+      final packageFriday = packagePlan([
+        model.Row(
+          id: 'r1',
+          itemId: 'i1',
+          when: const model.OnWeekday(DateTime.friday),
+          op: model.RowOp.set,
+          from: const model.Day(0),
+          amount: const model.CountAmount(2),
+        ),
+      ]);
+      expect(
+        packageAsk(packageFriday, model.Day(friday.ordinal), model.Log.empty),
+        2,
+      );
+    });
+  });
+
   group('a boundary asks the rest of the perek in both', () {
     // Dapim 2..12 done the day before, so the learner is on 13 — the start of perek
     // 2, which runs 13..16 in the app and 1..4 in the package's numbering. Four

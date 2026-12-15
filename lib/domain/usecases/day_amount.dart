@@ -49,6 +49,7 @@ class DayAmount {
     LearningPlan plan,
     DayInfo info, {
     Set<String> dayTypes = const {},
+    int? base,
   }) {
     // **A review step never inherits the plan's rate.** `R21` gives a derived
     // scope its amount as *the set* — the units whose last mark is old enough —
@@ -58,16 +59,14 @@ class DayAmount {
     // setting in force. `ReviewDue.of(...).length` is the answer, at the call
     // site that has the fold.
     if (item.isReview) return 0;
+    // **The plan's own table, *not* [forPlan]**: that one sums the items, and an item
+    // asking what to fall back on is not a question the sum can answer — asking it
+    // would be the item calling itself. [base] is the same seam [of] has, for the
+    // caller that knows a better number than the plan's stated rate (`R25`'s boundary).
+    final fallback = of(plan, info, dayTypes: dayTypes, base: base);
     return item.when.rows.isEmpty
-        ? of(plan, info, dayTypes: dayTypes)
-        : item.when.amountFor(
-            info.day,
-            dayTypes,
-            // The plan's own table, *not* [forPlan]: that one sums the items, and
-            // an item asking what to fall back on is not a question the sum can
-            // answer — asking it would be the item calling itself.
-            fallback: of(plan, info, dayTypes: dayTypes),
-          );
+        ? fallback
+        : item.when.amountFor(info.day, dayTypes, fallback: fallback);
   }
 
   /// The units [plan] itself calls for on the day [info] describes — the plan's

@@ -116,6 +116,65 @@ void main() {
     });
   });
 
+  group('the step in hand answers before the plan (R3)', () {
+    /// The plan's rate is a fallback, not the answer, once a step says something.
+    int askOn(LearningPlan p, Day day, [List<LearningEvent> events = const []]) =>
+        PlanAsk.amountFor(
+          plan: p,
+          day: day,
+          info: dayInfoFor(day),
+          catalog: catalog,
+          fold: FoldLog.fold(events),
+          perakim: defaultPerakim,
+        );
+
+    test('a step with its own weekday row beats the plan rate', () {
+      // The plan asks 5 a day; its step asks 2 on Fridays. The ledger has always
+      // ticked the step (`DayAmount.forItem`), so a reader that answered 5 was
+      // measuring a number nobody was asked for.
+      const p = LearningPlan(
+        id: 'p',
+        name: 'P',
+        unitsPerDay: 5,
+        assignments: [PlanAssignment(id: 'a', rule: DailyRule())],
+        items: [
+          PlanItem(
+            id: 'i1',
+            nodeId: 'sefer',
+            when: WhenTable([
+              WhenRow(
+                kind: WhenKind.weekday,
+                amount: 2,
+                weekday: DateTime.friday,
+              ),
+            ]),
+          ),
+        ],
+      );
+      final friday = Day.of(DateTime.utc(2026, 3, 13));
+      expect(friday.weekday, DateTime.friday);
+      expect(askOn(p, friday), 2);
+      // And a day the step says nothing about still inherits the plan's rate.
+      expect(askOn(p, friday + 1), 5);
+    });
+
+    test('a step in hand that is a review does not answer for the plan', () {
+      // What a review asks is the set the log says is due (`R21`), and the plan's own
+      // learning carries on beside it — a cell that read 0 because the review is what
+      // comes next would hide the day's work.
+      final p = LearningPlan(
+        id: 'p',
+        name: 'P',
+        unitsPerDay: 5,
+        assignments: const [PlanAssignment(id: 'a', rule: DailyRule())],
+        items: [
+          PlanItem.review(id: 'rev', ofPlanId: 'p', windows: const [7]),
+        ],
+      );
+      expect(askOn(p, today), 5);
+    });
+  });
+
   group('a boundary said on the step, not the plan', () {
     // `R3`'s order applied to `R25`: the step in hand is the more specific
     // statement, so its boundary speaks and the plan's does not. This is what lets

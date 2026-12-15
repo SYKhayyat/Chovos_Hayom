@@ -71,32 +71,53 @@ class PlanAsk {
     PerekMap? Function(String nodeId)? perakim,
     Set<String> dayTypes = const {},
   }) {
-    // **Nothing to resolve without a boundary somewhere**, and the position is not
-    // free to read, so this is the common case and it costs what it always did.
-    final anyBoundary =
-        plan.until != null || plan.items.any((item) => item.until != null);
-    if (!anyBoundary) {
+    // **A plan with no steps is its own table**, and that is the only case the
+    // position cannot improve on — so it is also the cheap path, taken without
+    // reading the log at all.
+    if (plan.items.isEmpty && plan.until == null) {
       return DayAmount.of(plan, info, dayTypes: dayTypes);
     }
     // **From before [day]** is what we ask for: [PlanProgress.positionOn] treats a
-    // unit marked on the day as not yet done (`R26`). Read once and used for both
-    // decisions — which boundary speaks, and where in it the learner is.
+    // unit marked on the day as not yet done (`R26`). Read once, and used for all
+    // three decisions — which step is in hand, which boundary speaks, and where in
+    // that boundary the learner is.
     final position = PlanProgress.positionOn(plan, catalog, fold, day);
     final boundary = _boundaryOf(plan, position);
-    if (boundary == null) {
-      return DayAmount.of(plan, info, dayTypes: dayTypes);
+    final base = boundary == null
+        ? null
+        : _boundaryBase(
+            plan: plan,
+            position: position,
+            catalog: catalog,
+            perakim: perakim,
+            boundary: boundary,
+          );
+    // **The step in hand answers first, and the plan is the fallback** (`R3`).
+    //
+    // This is the difference the adoption is closing. `DayAmount.of` reads the plan's
+    // *own* table, which is right for a plan with one ordered step and wrong for one
+    // whose step has said something different — a chain of three sefarim where the
+    // second works faster, or a step that rests on Fridays. The ledger has always
+    // ticked the step in hand (`DayAmount.forItem`), so a solver reading the plan's
+    // rate was measuring a number the learner was never asked for.
+    final index = position.itemIndex;
+    if (index < 0 || index >= plan.items.length) {
+      return DayAmount.of(plan, info, dayTypes: dayTypes, base: base);
     }
-    return DayAmount.of(
+    final item = plan.items[index];
+    // **A review step in hand does not answer for the plan.** What it asks is the set
+    // the log says is due (`R21`), which the ledger reads per unit; the plan's own
+    // learning continues beside it, and a calendar cell that showed 0 because the
+    // review is what comes next would hide the day's work.
+    if (item.isReview) {
+      return DayAmount.of(plan, info, dayTypes: dayTypes, base: base);
+    }
+    return DayAmount.forItem(
+      item,
       plan,
       info,
       dayTypes: dayTypes,
-      base: _boundaryBase(
-        plan: plan,
-        position: position,
-        catalog: catalog,
-        perakim: perakim,
-        boundary: boundary,
-      ),
+      base: base,
     );
   }
 
