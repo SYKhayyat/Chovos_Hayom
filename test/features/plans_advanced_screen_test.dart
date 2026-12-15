@@ -7,6 +7,8 @@ import 'package:chovos_hayom/core/day.dart';
 import 'package:chovos_hayom/core/preferences.dart';
 import 'package:chovos_hayom/domain/entities/catalog_node.dart';
 import 'package:chovos_hayom/domain/entities/enums.dart';
+import 'package:chovos_hayom/domain/entities/perek_map.dart';
+import 'package:chovos_hayom/domain/repositories/perakim_repository.dart';
 import 'package:chovos_hayom/domain/repositories/progress_repository.dart';
 import 'package:chovos_hayom/domain/usecases/item_when.dart';
 import 'package:chovos_hayom/domain/usecases/learning_plan.dart';
@@ -61,6 +63,7 @@ void main() {
     WidgetTester tester, {
     Size? size,
     ProgressRepository? repo,
+    PerakimRepository? perakim,
   }) async {
     tester.view.devicePixelRatio = 1.0;
     tester.view.physicalSize = size ?? const Size(800, 3000);
@@ -74,6 +77,8 @@ void main() {
             repo ?? memoryRepository(),
           ),
           clockProvider.overrideWithValue(() => DateTime(2026, 1, 10)),
+          if (perakim != null)
+            perakimRepositoryProvider.overrideWithValue(perakim),
         ],
         child: localizedApp(home: const EditPlanAdvancedScreen(planId: 'p')),
       ),
@@ -1123,4 +1128,108 @@ void main() {
       expect(config().plans.single.when.byRange, isEmpty);
     });
   });
+
+  /// `R25` on the step: a boundary belongs to the sefer it is a statement about.
+  ///
+  /// The plan-wide switch is in the simple editor; this one has to exist because a
+  /// chain can be right to finish one sefer's perakim and wrong to do it for the
+  /// one after it, and the map is what says whether the boundary can even be read.
+  group('a boundary on the step', () {
+    LearningPlan withSefer() => const LearningPlan(
+      id: 'p',
+      name: 'Yoma',
+      unitsPerDay: 10,
+      assignments: [PlanAssignment(id: 'a', rule: DailyRule())],
+      items: [PlanItem(id: 'i1', nodeId: 'shas.moed.shabbos')],
+    );
+
+    testWidgets('is offered for a sefer whose perakim are known, and saves', (
+      tester,
+    ) async {
+      await put(withSefer());
+      await pumpWith(tester, perakim: const _Maps());
+      final toggle = find.byKey(const ValueKey('until-perek-i1'));
+      expect(toggle, findsOneWidget);
+      expect(config().plans.single.items.single.until, isNull);
+
+      await scrollAndTap(tester, toggle);
+      await scrollAndTap(tester, find.text('Save'));
+
+      expect(
+        config().plans.single.items.single.until,
+        'perek',
+        reason: 'the flag is on the step, not on the plan',
+      );
+      expect(
+        config().plans.single.until,
+        isNull,
+        reason: 'and the plan itself was not given a boundary by a step edit',
+      );
+    });
+
+    testWidgets('is absent for a sefer whose perakim nobody has a map for', (
+      tester,
+    ) async {
+      await put(withSefer());
+      // A map for some *other* sefer: the switch is a statement about this one.
+      await pumpWith(tester, perakim: const _Maps(only: 'shas.moed.other'));
+      expect(find.byKey(const ValueKey('until-perek-i1')), findsNothing);
+      expect(find.text('Finish the perek'), findsNothing);
+    });
+
+    testWidgets('and a saved one stays visible without a map (`F26`)', (
+      tester,
+    ) async {
+      await prefs.setString(
+        PrefKeys.scoped('default', PrefKeys.plans),
+        jsonEncode(
+          const PlansConfig(
+            plans: [
+              LearningPlan(
+                id: 'p',
+                name: 'Yoma',
+                unitsPerDay: 10,
+                assignments: [PlanAssignment(id: 'a', rule: DailyRule())],
+                items: [
+                  PlanItem(
+                    id: 'i1',
+                    nodeId: 'shas.moed.shabbos',
+                    until: 'perek',
+                  ),
+                ],
+              ),
+            ],
+          ).toJson(),
+        ),
+      );
+      await pumpWith(tester);
+      final toggle = find.byKey(const ValueKey('until-perek-i1'));
+      expect(toggle, findsOneWidget);
+      expect(
+        tester.widget<SwitchListTile>(toggle).value,
+        isTrue,
+        reason: 'a row the editor cannot offer is still a row it must show',
+      );
+    });
+  });
+}
+
+/// A perek table for one sefer, and nothing for the rest.
+///
+/// The real table is an asset read out of a local library (`perakim.json`); what
+/// the editor asks of it is only whether **this** sefer has one, so a map for one
+/// node is the whole fixture.
+class _Maps implements PerakimRepository {
+  const _Maps({this.only = 'shas.moed.shabbos'});
+
+  final String only;
+
+  @override
+  Future<Map<String, PerekMap>> load() async {
+    final node = fakeCatalog().byId(only);
+    if (node == null) return const {};
+    return {
+      only: PerekMap(node: node, starts: const [2, 20, 40]),
+    };
+  }
 }

@@ -116,6 +116,38 @@ void main() {
     });
   });
 
+  group('a boundary said on the step, not the plan', () {
+    // `R3`'s order applied to `R25`: the step in hand is the more specific
+    // statement, so its boundary speaks and the plan's does not. This is what lets
+    // one sefer in a chain finish its perakim while its neighbours keep a rate.
+    LearningPlan chain({String? planUntil, String? stepUntil}) => LearningPlan(
+      id: 'p',
+      name: 'chain',
+      unitsPerDay: 5,
+      until: planUntil,
+      assignments: const [PlanAssignment(id: 'a', rule: DailyRule())],
+      items: [PlanItem(id: 'i1', nodeId: 'sefer', until: stepUntil)],
+    );
+
+    test('a step with no boundary of its own inherits the plan´s', () {
+      final events = [for (var u = 2; u <= 12; u++) ev(u, 1)];
+      expect(ask(chain(planUntil: 'perek'), events), 4);
+    });
+
+    test('a step that names one speaks even when the plan names none', () {
+      // Position 13 is the start of perek 2, which runs 13..16.
+      final events = [for (var u = 2; u <= 12; u++) ev(u, 1)];
+      expect(ask(chain(stepUntil: 'perek'), events), 4);
+    });
+
+    test('and a plan that names a boundary is not overruled by silence', () {
+      // The step says nothing here, so the plan's flag is still the one in force —
+      // the row precedence is "the step speaks first", not "the step always wins".
+      final events = [for (var u = 2; u <= 12; u++) ev(u, 1)];
+      expect(ask(chain(planUntil: 'perek', stepUntil: null), events), 4);
+    });
+  });
+
   group('the rest of the perek', () {
     test('the day the learner finishes perek 1 asks for the rest of perek 2', () {
       // Units 2..12 done yesterday → position 13 = the start of perek 2,

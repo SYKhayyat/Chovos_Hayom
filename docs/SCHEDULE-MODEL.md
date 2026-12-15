@@ -425,8 +425,13 @@ dapim. The solvers take the same answer as a value — `AskAmount` is a paramete
 the amounts the plan really asked — and `PlanEdit`'s `+`/`−` take it too, because raising a day from
 its stated rate rather than from what it shows is how `+` shrinks the day under the finger.
 
-**Built in the app as the plan's `until`** — `until: 'perek'` is the plan saying its base amount is a
-boundary, `PlanAsk.amountFor` resolves it where the log is in hand (the position comes from
+**Built in the app twice, because a boundary is a statement about a sefer.** `LearningPlan.until` is
+the plan-wide flag and `PlanItem.until` is the step's own: **the step in hand speaks first**, since a
+chain of three may be right to finish one sefer's perakim and wrong to do it for the next, which a
+plan-wide flag cannot say. `PlanAsk` reads the position once and takes the step's boundary when it has
+one, the plan's otherwise.
+
+**The plan's own `until`** — `until: 'perek'` is the plan saying its base amount is a boundary, `PlanAsk.amountFor` resolves it where the log is in hand (the position comes from
 `PlanProgress.positionOn`, so it is the same position the plan screen and the targets read), and the
 editor offers the switch only for a sefer whose perakim the app has a map for. Two consequences worth
 naming: a narrower row still wins, because the boundary is the **base** and not a rule of its own

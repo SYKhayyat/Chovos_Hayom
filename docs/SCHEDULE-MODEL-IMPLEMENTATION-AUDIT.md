@@ -32,10 +32,11 @@ asked.
 own domain model — `lib/domain/usecases/` is 40k lines of it — and the 2,300-line package beside it is
 a second implementation that the app does not use. Everything in the table below marked *app* is a
 consequence of that (`R1`'s one write door, `R2a`'s "start from daf 41", `R9`, `R14`, `R16`'s
-editor command), and one gap is *narrower* than the package rather than merely unadopted: `R25`'s
-boundary is a **plan-level** `until` in the app, while the package makes it a **per-row**
-`BoundaryAmount` — so "this one sefer in the chain finishes its perek" is expressible in the package
-and not yet in the app. Adopting the package's types is `comtai` #3.
+editor command). The one gap that was *narrower* than the package rather than merely unadopted —
+`R25` as a plan-level flag only, so "this one sefer in the chain finishes its perek" was expressible
+in the package and not in the app — is now closed: `PlanItem.until` is the step's own boundary, the
+step in hand speaks before the plan (`R3`), and the editor offers the switch per sefer where that
+sefer's perakim are known. What remains is adoption itself, `comtai` #3.
 
 ## Audit against the plan — R1…R25
 

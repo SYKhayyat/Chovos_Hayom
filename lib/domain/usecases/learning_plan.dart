@@ -121,6 +121,7 @@ class PlanItem {
     this.wrapsRange = false,
     this.when = WhenTable.empty,
     this.finishBy,
+    this.until,
     this.reviewOf,
     this.windows = const [],
   });
@@ -185,6 +186,17 @@ class PlanItem {
   /// one here.
   final Day? finishBy;
 
+  /// **This step's own boundary** (`R25`): `'perek'` means this sefer's amount is
+  /// "the rest of the perek I am in", and null means *this step does not speak for
+  /// itself* — the plan's own [LearningPlan.until] is then the one that applies, or
+  /// nothing is, and the step asks a count.
+  ///
+  /// **A row beats the plan, because a row is the more specific statement** (`R3`).
+  /// That is what lets one sefer in a chain finish its perakim while the sefarim
+  /// beside it keep an ordinary rate: the boundary is a fact about *that* sefer's
+  /// pagination, and a plan-wide flag cannot say it about one step and not another.
+  final String? until;
+
   /// **The plan whose own work this step reviews** (`R20`), or null for a step
   /// that works through a sefer.
   ///
@@ -227,6 +239,7 @@ class PlanItem {
     this.when = WhenTable.empty,
     this.finishBy,
   }) : nodeId = '',
+       until = null,
        startUnit = null,
        endUnit = null,
        wrapsRange = false,
@@ -248,6 +261,7 @@ class PlanItem {
     wrapsRange: wrapsRange,
     when: table,
     finishBy: finishBy,
+    until: until,
     reviewOf: reviewOf,
     windows: windows,
   );
@@ -265,6 +279,7 @@ class PlanItem {
     wrapsRange: wrapsRange,
     when: when,
     finishBy: finishBy,
+    until: until,
     reviewOf: reviewOf,
     windows: List.unmodifiable(days),
   );
@@ -283,6 +298,25 @@ class PlanItem {
     wrapsRange: wrapsRange,
     when: when,
     finishBy: day,
+    until: until,
+    reviewOf: reviewOf,
+    windows: windows,
+  );
+
+  /// This step with a boundary, or with none when [boundary] is null.
+  ///
+  /// The null case is a real edit — "this sefer is an ordinary rate after all" —
+  /// and the same reason [withFinishBy] takes a nullable day.
+  PlanItem withUntil(String? boundary) => PlanItem(
+    id: id,
+    nodeId: nodeId,
+    label: label,
+    startUnit: startUnit,
+    endUnit: endUnit,
+    wrapsRange: wrapsRange,
+    when: when,
+    finishBy: finishBy,
+    until: boundary,
     reviewOf: reviewOf,
     windows: windows,
   );
@@ -298,6 +332,9 @@ class PlanItem {
     // Written as a plain day ordinal, like every other date in the file, so a
     // file does not have to be read through a timezone to be understood.
     if (finishBy != null) 'finishBy': finishBy!.ordinal,
+    // Written only when the step speaks for itself, so a file of ordinary steps is
+    // the file it always was and an old backup reads unchanged.
+    if (until != null) 'until': until,
     // A review step's two facts, written only when it is one, so a file of node
     // steps is the file it always was.
     if (reviewOf != null) 'reviewOf': reviewOf,
@@ -322,6 +359,7 @@ class PlanItem {
       wrapsRange: json['wrapsRange'] == true,
       when: WhenTable.fromJson(json['when']),
       finishBy: _day(json['finishBy']),
+      until: json['until'] as String?,
       reviewOf: json['reviewOf'] as String?,
       windows: _windows(json['windows']),
     );
@@ -390,6 +428,7 @@ class PlanItem {
       // every comparison that decides whether to rebuild or resave.
       other.when == when &&
       other.finishBy == finishBy &&
+      other.until == until &&
       other.reviewOf == reviewOf &&
       // Element-wise: a `List` compares by identity, and two steps that differ
       // only in their windows are different steps.
@@ -405,6 +444,7 @@ class PlanItem {
     wrapsRange,
     when,
     finishBy,
+    until,
     reviewOf,
     Object.hashAll(windows),
   );

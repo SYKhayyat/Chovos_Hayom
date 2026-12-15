@@ -148,6 +148,35 @@ void main() {
       expect(LearningPlan.fromJson(p.toJson()), p);
     });
 
+    test('a step´s own boundary round-trips, and a plain step stays plain', () {
+      // `R25` on the row rather than the plan: written only when it is there, so a
+      // file of ordinary steps is byte-identical to what it always was.
+      const withBoundary = LearningPlan(
+        id: 'p',
+        name: 'P',
+        items: [PlanItem(id: 'i1', nodeId: 'sefer', until: 'perek')],
+      );
+      final loaded = LearningPlan.fromJson(withBoundary.toJson());
+      expect(loaded, withBoundary);
+      expect(loaded.items.single.until, 'perek');
+      expect(
+        withBoundary.toJson()['items'],
+        [
+          {'id': 'i1', 'nodeId': 'sefer', 'until': 'perek'},
+        ],
+        reason: 'and the file says so in one key, not by wrapping the amount',
+      );
+      const plain = LearningPlan(
+        id: 'p',
+        name: 'P',
+        items: [PlanItem(id: 'i1', nodeId: 'sefer')],
+      );
+      expect(LearningPlan.fromJson(plain.toJson()), plain);
+      expect(plain.toJson()['items'], [
+        {'id': 'i1', 'nodeId': 'sefer'},
+      ]);
+    });
+
     test('a plan with no amounts still round-trips', () {
       const bare = LearningPlan(id: 'b', name: 'B');
       expect(LearningPlan.fromJson(bare.toJson()), bare);

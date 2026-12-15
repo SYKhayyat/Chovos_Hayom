@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:uuid/uuid.dart';
 
 import '../../application/asks.dart';
+import '../../application/perakim.dart';
 import '../../application/day_kinds.dart';
 import '../../application/plans.dart';
 import '../../application/providers.dart';
@@ -12,8 +13,10 @@ import '../../core/calendar.dart';
 import '../../core/day.dart';
 import '../../core/parse.dart';
 import '../../domain/entities/catalog.dart';
+import '../../domain/entities/perek_map.dart';
 import '../../domain/usecases/item_when.dart';
 import '../../domain/usecases/learning_plan.dart';
+import '../../domain/usecases/plan_ask.dart';
 import '../../domain/usecases/pacing_solver.dart';
 import '../../domain/usecases/plan_run.dart';
 import '../../l10n/generated/app_localizations.dart';
@@ -797,7 +800,7 @@ class _AdvancedFormState extends ConsumerState<_AdvancedForm> {
             title: Text(l10n.plansFlowToNext),
             subtitle: Text(l10n.plansFlowToNextHelp),
           ),
-          _rangeEditor(l10n, catalog),
+          _rangeEditor(l10n, catalog, ref.watch(perekMapsProvider).asData?.value),
           const Divider(height: 32),
           _header(l10n.plansStartDay),
           SwitchListTile(
@@ -1166,7 +1169,11 @@ class _AdvancedFormState extends ConsumerState<_AdvancedForm> {
   /// Keys carry the item's id because two entries may legitimately be the same
   /// sefer, and a finder keyed on position would then be pointing at whichever
   /// one happens to be laid out first.
-  Widget _rangeEditor(AppLocalizations l10n, Catalog? catalog) {
+  Widget _rangeEditor(
+    AppLocalizations l10n,
+    Catalog? catalog,
+    Map<String, PerekMap>? perakim,
+  ) {
     if (catalog == null || _items.isEmpty) return const SizedBox.shrink();
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -1184,12 +1191,16 @@ class _AdvancedFormState extends ConsumerState<_AdvancedForm> {
         // bounds are derived every day from the log. Showing the controls would
         // invite a bound that cannot be honoured.
         for (final item in _items)
-          if (!item.isReview) _rangeRow(l10n, item),
+          if (!item.isReview) _rangeRow(l10n, item, perakim),
       ],
     );
   }
 
-  Widget _rangeRow(AppLocalizations l10n, PlanItem item) {
+  Widget _rangeRow(
+    AppLocalizations l10n,
+    PlanItem item,
+    Map<String, PerekMap>? perakim,
+  ) {
     void replace(PlanItem next) => setState(() {
       final at = _items.indexWhere((i) => i.id == item.id);
       if (at >= 0) _items[at] = next;
@@ -1234,6 +1245,26 @@ class _AdvancedFormState extends ConsumerState<_AdvancedForm> {
             title: Text(l10n.plansRangeWrap),
             subtitle: Text(l10n.plansRangeWrapHelp),
           ),
+          // **A boundary, on the step it belongs to** (`R25`). Offered only where
+          // this sefer's perakim are known, because a boundary nobody can compute is
+          // not a setting — and shown anyway when the step already carries the flag,
+          // so a map that fails to load cannot silently drop a saved boundary (`F26`).
+          if (item.until != null || perakim?.containsKey(item.nodeId) == true)
+            SwitchListTile(
+              key: ValueKey('until-perek-${item.id}'),
+              contentPadding: EdgeInsets.zero,
+              dense: true,
+              value: item.until == PlanAsk.perek,
+              onChanged: (on) => replace(
+                _copyItem(
+                  item,
+                  until: on ? PlanAsk.perek : null,
+                  clearUntil: !on,
+                ),
+              ),
+              title: Text(l10n.plansUntilPerek),
+              subtitle: Text(l10n.plansUntilPerekHelp),
+            ),
           // **A step's own deadline, on the step** (`R22`). Not a rate and not a
           // number of units: a person fixes an appointment — "Yoma by Chanuka" —
           // and the rate is arithmetic the plan screen does with it. It is a check,
@@ -1310,6 +1341,8 @@ class _AdvancedFormState extends ConsumerState<_AdvancedForm> {
     bool? wrapsRange,
     Day? finishBy,
     bool clearFinishBy = false,
+    String? until,
+    bool clearUntil = false,
   }) => PlanItem(
     id: item.id,
     nodeId: item.nodeId,
@@ -1319,9 +1352,15 @@ class _AdvancedFormState extends ConsumerState<_AdvancedForm> {
     wrapsRange: wrapsRange ?? item.wrapsRange,
     // **Carried, not rebuilt.** This copy exists to change one bound, so every
     // other field has to survive it: dropping `when` here silently deleted a
-    // step's own amount rows the first time somebody edited its range.
+    // step's own amount rows the first time somebody edited its range. `reviewOf`
+    // and `windows` were dropped the same way and are carried now for the same
+    // reason — a review step that lost them would become a node step naming no
+    // sefer, which resolves to no range at all.
     when: item.when,
     finishBy: clearFinishBy ? null : (finishBy ?? item.finishBy),
+    until: clearUntil ? null : (until ?? item.until),
+    reviewOf: item.reviewOf,
+    windows: item.windows,
   );
 
   Widget _header(String text) =>

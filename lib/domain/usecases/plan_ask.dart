@@ -71,7 +71,18 @@ class PlanAsk {
     PerekMap? Function(String nodeId)? perakim,
     Set<String> dayTypes = const {},
   }) {
-    final boundary = plan.until;
+    // **Nothing to resolve without a boundary somewhere**, and the position is not
+    // free to read, so this is the common case and it costs what it always did.
+    final anyBoundary =
+        plan.until != null || plan.items.any((item) => item.until != null);
+    if (!anyBoundary) {
+      return DayAmount.of(plan, info, dayTypes: dayTypes);
+    }
+    // **From before [day]** is what we ask for: [PlanProgress.positionOn] treats a
+    // unit marked on the day as not yet done (`R26`). Read once and used for both
+    // decisions — which boundary speaks, and where in it the learner is.
+    final position = PlanProgress.positionOn(plan, catalog, fold, day);
+    final boundary = _boundaryOf(plan, position);
     if (boundary == null) {
       return DayAmount.of(plan, info, dayTypes: dayTypes);
     }
@@ -81,13 +92,29 @@ class PlanAsk {
       dayTypes: dayTypes,
       base: _boundaryBase(
         plan: plan,
-        day: day,
+        position: position,
         catalog: catalog,
-        fold: fold,
         perakim: perakim,
         boundary: boundary,
       ),
     );
+  }
+
+  /// **Which step's boundary speaks, or none** (`R25`).
+  ///
+  /// The step in hand answers first, because a boundary is a fact about *that
+  /// sefer's* pagination: in a chain of three, "finish the perek" may be exactly
+  /// right for the masechta the user is in and wrong for the one after it, and a
+  /// plan-wide flag cannot say it about one step and not another. A step that says
+  /// nothing inherits the plan's own boundary, and a plan that says nothing has
+  /// none — which is the ordinary case, a rate.
+  static String? _boundaryOf(LearningPlan plan, PlanPosition position) {
+    final index = position.itemIndex;
+    if (index >= 0 && index < plan.items.length) {
+      final own = plan.items[index].until;
+      if (own != null) return own;
+    }
+    return plan.until;
   }
 
   /// The base amount a boundary plan means on [day], or [LearningPlan.unitsPerDay]
@@ -111,15 +138,11 @@ class PlanAsk {
   ///   undescribed, not done).
   static int _boundaryBase({
     required LearningPlan plan,
-    required Day day,
+    required PlanPosition position,
     required Catalog catalog,
-    required LogFold fold,
     required PerekMap? Function(String nodeId)? perakim,
     required String boundary,
   }) {
-    // **From before [day]** is what we ask for: [PlanProgress.positionOn] treats a
-    // unit marked on the day as not yet done (`R26`).
-    final position = PlanProgress.positionOn(plan, catalog, fold, day);
     final nodeId = position.unitNodeId ?? position.nodeId;
     final from = position.unitIndex;
     if (nodeId == null || from == null) {
