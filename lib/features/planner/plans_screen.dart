@@ -8,6 +8,7 @@ import '../../domain/usecases/plan_ask.dart';
 import '../../domain/usecases/plan_health.dart';
 import '../../domain/usecases/recurrence.dart';
 import '../../l10n/generated/app_localizations.dart';
+import '../common/guarded.dart';
 
 /// The way in. Until this existed a plan was only reachable by hand-writing JSON
 /// into preferences, so "a plan is an entity" was true of the model and false of
@@ -52,12 +53,24 @@ class PlansScreen extends ConsumerWidget {
                         key: ValueKey('plan-duplicate-${plan.id}'),
                         icon: const Icon(Icons.copy_all_outlined),
                         tooltip: l10n.plansDuplicate,
-                        onPressed: () => ref
-                            .read(plansConfigProvider.notifier)
-                            .duplicate(
-                              plan.id,
-                              name: l10n.plansCopyName(plan.name),
-                            ),
+                        // Guarded like every other write the user starts
+                        // (`write_guard_scan_test`): awaited, reported on success and
+                        // recorded on failure. A copy that silently did not save is the
+                        // failure mode this app must not have.
+                        onPressed: () => guarded(
+                          context,
+                          ref,
+                          () async {
+                            await ref
+                                .read(plansConfigProvider.notifier)
+                                .duplicate(
+                                  plan.id,
+                                  name: l10n.plansCopyName(plan.name),
+                                );
+                          },
+                          what: l10n.plansDuplicate,
+                          success: l10n.plansCopyName(plan.name),
+                        ),
                       ),
                       const Icon(Icons.chevron_right),
                     ],

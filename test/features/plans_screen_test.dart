@@ -162,8 +162,14 @@ void main() {
         isNot('i1'),
         reason: 'a step id is the key of a row, so the copy needs its own',
       );
-      // The list shows both, so the user can see what they just made.
-      expect(find.text('Daf Yomi (copy)'), findsOneWidget);
+      // The list shows both, so the user can see what they just made. Scoped to the
+      // tile because the success message says the same words — a bare `find.text`
+      // matches the row *and* the snack bar, which is a failure about the finder
+      // rather than about the copy.
+      expect(
+        find.widgetWithText(ListTile, 'Daf Yomi (copy)'),
+        findsOneWidget,
+      );
     });
 
     testWidgets('and a plan that asks nothing says that, not a rate of zero', (
