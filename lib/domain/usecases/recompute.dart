@@ -161,6 +161,11 @@ class Recompute {
       final extra = per + (remainder > 0 ? 1 : 0);
       if (remainder > 0) remainder--;
       if (extra <= 0) continue;
+      // **The stated rate, not a boundary amount** (`R25`), and this is the one
+      // place in the reflow where that is right: a date override is a number
+      // written down, while a boundary is the amount that exists precisely because
+      // it cannot be written down in advance. [shortfallAsOf] — what gets measured
+      // and what decides how much is spread — does read the boundary.
       amounts[day] = DayAmount.of(plan, dayInfoFor(day)) + extra;
     }
 
