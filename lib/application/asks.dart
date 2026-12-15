@@ -8,6 +8,7 @@ import '../domain/usecases/day_amount.dart';
 import '../domain/usecases/fold_log.dart';
 import '../domain/usecases/learning_plan.dart';
 import '../domain/usecases/plan_ask.dart';
+import '../domain/usecases/plan_position.dart';
 import 'day_kinds.dart';
 import 'perakim.dart';
 import 'providers.dart';
@@ -59,6 +60,18 @@ class PlanAsks {
   /// distinction being lost: a reader that must not show a number before the log
   /// lands can ask.
   final bool logLoaded;
+
+  /// **Which step is in hand on [day]**, or null when the plan has none to offer.
+  ///
+  /// The reader's own answer to "where is the learner", exposed so that a writer can put
+  /// a correction where the number is read from (`R3`): `+` writes a row on the step that
+  /// answered, not on a plan-level table the step has already overruled.
+  String? itemInHand(LearningPlan plan, Day day) {
+    final position = PlanProgress.positionOn(plan, catalog, fold, day);
+    final index = position.itemIndex;
+    if (index < 0 || index >= plan.items.length) return null;
+    return plan.items[index].id;
+  }
 
   /// The units [plan] calls for on [day].
   int amountFor(LearningPlan plan, Day day) => PlanAsk.amountFor(

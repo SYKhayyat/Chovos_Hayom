@@ -303,6 +303,20 @@ class PlanItem {
     windows: windows,
   );
 
+  /// This step asking [amount] on [day], as **one appended row** — the item's copy of
+  /// [LearningPlan.withDateAmount], and for the same reason: `+` on a day is a
+  /// correction written after what the step used to say, not a rewrite of its table.
+  PlanItem withDateAmount(Day day, int amount) => withWhen(
+    WhenTable([
+      ...when.rows,
+      WhenRow(
+        kind: WhenKind.date,
+        amount: amount < 0 ? 0 : amount,
+        date: day.midnight,
+      ),
+    ]),
+  );
+
   /// This step with a boundary, or with none when [boundary] is null.
   ///
   /// The null case is a real edit — "this sefer is an ordinary rate after all" —

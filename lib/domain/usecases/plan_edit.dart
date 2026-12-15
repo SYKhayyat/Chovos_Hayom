@@ -41,12 +41,13 @@ class PlanEdit {
     Day day,
     int units, {
     required AskAmount? ask,
+    String? itemId,
   }) {
     // The number raised from is the number the calendar shows, asked through the
     // one reader that defines it — so `+` can never raise a day to something
     // other than what it said it changed.
     final current = ask?.call(plan, day) ?? _asksFor(plan, day);
-    return _setDay(plan, day, current + units);
+    return _setDay(plan, day, current + units, itemId);
   }
 
   /// [plan] with one fewer unit asked for on [day], never below zero.
@@ -58,9 +59,10 @@ class PlanEdit {
     LearningPlan plan,
     Day day, {
     required AskAmount? ask,
+    String? itemId,
   }) {
     final current = ask?.call(plan, day) ?? _asksFor(plan, day);
-    return _setDay(plan, day, current - 1);
+    return _setDay(plan, day, current - 1, itemId);
   }
 
   /// [plan] asking for exactly [amount] on [day], never below zero.
@@ -70,8 +72,25 @@ class PlanEdit {
   /// less than it is", and routing the second through the first meant it added
   /// instead of subtracted — a test caught it, but only because the two were
   /// written separately.
-  static LearningPlan _setDay(LearningPlan plan, Day day, int amount) =>
-      plan.withDateAmount(day, amount);
+  /// Writes the day's amount **where the amount is read from** (`R3`).
+  ///
+  /// A correction has to land on the table that answered, or it is a row nobody reads:
+  /// once a step says what a day asks, a plan-level date row is behind the step's own
+  /// table and `+` would appear to do nothing at all. [itemId] is the step in hand, as
+  /// the reader saw it — `PlanAsks.itemInHand`.
+  static LearningPlan _setDay(
+    LearningPlan plan,
+    Day day,
+    int amount,
+    String? itemId,
+  ) {
+    if (itemId == null) return plan.withDateAmount(day, amount);
+    final at = plan.items.indexWhere((item) => item.id == itemId);
+    if (at < 0) return plan.withDateAmount(day, amount);
+    final items = [...plan.items];
+    items[at] = items[at].withDateAmount(day, amount);
+    return plan.copyWithItems(items);
+  }
 
   /// [plan] with **no answer at all** for [day].
   ///

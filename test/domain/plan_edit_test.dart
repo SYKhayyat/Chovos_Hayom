@@ -136,6 +136,64 @@ void main() {
       expect(asks(PlanEdit.addUnits(plan(), thursday, 1, ask: null), thursday), 3);
     });
 
+    test('and a step that speaks for the day is where the correction lands', () {
+      // **The bug this pins**: once a step's own table answers, a plan-level date row is
+      // *behind* it, so `+` would write a number nothing reads and the day would not
+      // move. `itemId` is the step in hand, as the reader saw it.
+      const step = LearningPlan(
+        id: 'p',
+        name: 'P',
+        unitsPerDay: 5,
+        assignments: [PlanAssignment(id: 'a', rule: DailyRule())],
+        items: [
+          PlanItem(
+            id: 'i1',
+            nodeId: 'sefer',
+            when: WhenTable([
+              WhenRow(
+                kind: WhenKind.weekday,
+                amount: 2,
+                weekday: DateTime.thursday,
+              ),
+            ]),
+          ),
+        ],
+      );
+      int asksNow(LearningPlan p) => DayAmount.of(
+        p,
+        _info(thursday),
+        dayTypes: const {},
+      );
+      // The step's own row answers, not the plan's rate.
+      expect(DayAmount.forItem(step.items.single, step, _info(thursday)), 2);
+
+      // The ask the reader shows — the step's two, not the plan's five — because the
+      // number raised from and the number written have to be the same answer.
+      final next = PlanEdit.addUnits(
+        step,
+        thursday,
+        1,
+        ask: (p, d) => DayAmount.forItem(p.items.single, p, _info(d)),
+        itemId: 'i1',
+      );
+      expect(
+        DayAmount.forItem(next.items.single, next, _info(thursday)),
+        3,
+        reason: 'the step now says three on that day',
+      );
+      expect(
+        asksNow(next),
+        5,
+        reason: 'and the plan-level table is untouched, so other days still ask 5',
+      );
+      expect(next.items.single.when.rows, hasLength(2));
+      expect(
+        next.when.rows,
+        isEmpty,
+        reason: 'nothing was written behind the step',
+      );
+    });
+
     test('and `−` takes one off nine', () {
       final next = PlanEdit.removeUnit(plan(), thursday, ask: nine);
       expect(asks(next, thursday), 8);

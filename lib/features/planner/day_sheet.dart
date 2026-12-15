@@ -244,14 +244,24 @@ class DaySheet extends ConsumerWidget {
     );
     if (amount == null || !navigator.mounted) return;
     final next = nonNegativeInt(amount)!;
-    // One appended row (`R17`), not a rewritten table: what the plan asked before
-    // today is still in the file, and this answer comes after it.
+    // **One appended row (`R17`), on the table that answered** (`R3`): what the plan
+    // asked before today is still in the file, and a step that speaks for the day gets
+    // the correction rather than a plan-level row it would overrule.
+    final asks = ref.read(planAsksProvider);
+    final itemId = asks.itemInHand(plan, day);
+    final at = itemId == null
+        ? -1
+        : plan.items.indexWhere((item) => item.id == itemId);
+    final edited = at < 0
+        ? plan.withDateAmount(day, next)
+        : plan.copyWithItems([
+            for (var i = 0; i < plan.items.length; i++)
+              if (i == at) plan.items[i].withDateAmount(day, next) else plan.items[i],
+          ]);
     await guarded(
       navigator.context,
       ref,
-      () => ref
-          .read(plansConfigProvider.notifier)
-          .save(plan.withDateAmount(day, next)),
+      () => ref.read(plansConfigProvider.notifier).save(edited),
       what: l10n.plansSaved,
     );
     navigator.pop();
@@ -539,11 +549,15 @@ class DaySheet extends ConsumerWidget {
 
     // The ask the sheet is showing, so `+` raises the number under the finger rather
     // than the plan's stated rate (`R25`).
+    final asks = ref.read(planAsksProvider);
     final next = PlanEdit.addUnits(
       chosen,
       day,
       1,
-      ask: ref.read(planAsksProvider).amountFor,
+      ask: asks.amountFor,
+      // **The step that answered, so the correction lands where the number is read**
+      // (`R3`) — a plan-level row is behind a step's own table and would do nothing.
+      itemId: asks.itemInHand(chosen, day),
     );
     final amount = ref.read(planAsksProvider).amountFor(next, day);
     await save(next, l10n.plansAddedUnits(chosen.name, amount));
@@ -700,6 +714,7 @@ class DaySheet extends ConsumerWidget {
             choice.plan,
             day,
             ask: ref.read(planAsksProvider).amountFor,
+            itemId: ref.read(planAsksProvider).itemInHand(choice.plan, day),
           );
     await save(
       next,
