@@ -11,6 +11,7 @@ import 'package:chovos_hayom/domain/usecases/item_when.dart';
 import 'package:chovos_hayom/domain/usecases/learning_plan.dart';
 import 'package:chovos_hayom/domain/usecases/plan_ask.dart';
 import 'package:chovos_hayom/domain/usecases/recurrence.dart';
+import 'package:chovos_hayom/domain/usecases/review_due.dart';
 import 'package:chovos_hayom/core/planner_dates.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -44,7 +45,16 @@ const shabbosNode = CatalogNode(
   unitOffset: 2,
 );
 
-final catalog = Catalog(const [shabbosNode]);
+const yoma = CatalogNode(
+  id: 'yoma',
+  parentId: null,
+  name: 'Yoma',
+  kind: NodeKind.leaf,
+  unitCount: 20,
+  unitOffset: 2,
+);
+
+final catalog = Catalog(const [shabbosNode, yoma]);
 const perekMap = PerekMap(node: shabbosNode, starts: [2, 13, 17, 26]);
 
 LearningPlan appPlan({
@@ -79,16 +89,36 @@ int appAsk(LearningPlan plan, Day day, {List<LearningEvent> events = const []}) 
 }
 
 /// What the package says, with `AskNone` read as zero.
+/// The package's answer **for the plan**, which for a chain is the step in hand: every step
+/// is asked and only the current one can answer, exactly as the app's `PlanAsk` uses the
+/// position to pick its step.
 int packageAsk(
   LearningPlan plan,
   Day day, {
   List<LearningEvent> events = const [],
   model.HebrewDate? hebrew,
+  bool includeReviews = false,
 }) {
   final converted = PlanConversion.of(plan, catalog);
+  var total = 0;
+  for (final item in converted.items) {
+    if (!includeReviews && item.scope is model.ReviewScope) continue;
+    total += _askOf(converted, item, day, events, hebrew);
+  }
+  return total;
+}
+
+/// One step's answer, with `AskNone` read as zero.
+int _askOf(
+  model.Plan converted,
+  model.Item item,
+  Day day,
+  List<LearningEvent> events,
+  model.HebrewDate? hebrew,
+) {
   final ask = model.askFor(
     plan: converted,
-    item: converted.items.single,
+    item: item,
     day: toModelDay(day),
     kinds: const model.DayKinds([]),
     hebrewDate: hebrew,
@@ -116,6 +146,7 @@ int packageAsk(
         groupingName: 'perek',
         grouping: model.UnitMap(const [1, 12, 16, 25]),
       ),
+      model.Sefer(id: 'yoma', name: 'Yoma', unitName: 'daf', unitCount: 20),
     ]),
     plans: model.PlanIndex([converted]),
     withSpillover: false,
@@ -233,6 +264,122 @@ void main() {
         reason: 'on $day',
       );
     }
+  });
+
+  group('a chain', () {
+    /// Two **different** sefarim worked through in order, the app's `flowsToNextItem` on.
+    ///
+    /// Different, because two steps over the same sefer are the same scope twice: the work
+    /// that finishes the first finishes the second, and the check would then be about a
+    /// degenerate plan rather than about a chain.
+    LearningPlan chain({required bool flows}) => LearningPlan(
+      id: 'p',
+      name: 'chain',
+      unitsPerDay: 5,
+      flowsToNextItem: flows,
+      assignments: const [PlanAssignment(id: 'a', rule: DailyRule())],
+      items: const [
+        PlanItem(id: 'i1', nodeId: 'shabbos'),
+        PlanItem(id: 'i2', nodeId: 'yoma'),
+      ],
+    );
+
+    test('the second step does not ask until the first is finished', () {
+      // **The package's own chain rule**, and the reason the conversion gives the second
+      // step rows only when `flowsToNextItem` is on. On the first day the app asks five for
+      // the first sefer and the package must say the same — not ten.
+      expect(packageAsk(chain(flows: true), today), 5);
+      expect(appAsk(chain(flows: true), today), 5);
+    });
+
+    test('and once the first is done the ask moves to the second', () {
+      // A whole sefer learned, so the position is the second step. The conversion gives
+      // both steps rows, and the package's ruling keeps only one of them asking.
+      final work = [
+        for (var unit = 2; unit <= 64; unit++)
+          LearningEvent(
+            id: 'e$unit',
+            profileId: 'me',
+            nodeId: 'shabbos',
+            unitIndex: unit,
+            action: EventAction.done,
+            occurredAt: (today - 1).midnight,
+            loggedAt: (today - 1).midnight,
+            planId: 'p',
+          ),
+      ];
+      expect(appAsk(chain(flows: true), today, events: work), 5);
+      expect(packageAsk(chain(flows: true), today, events: work), 5);
+    });
+
+    test('with the flow off the later steps ask nothing at all', () {
+      // `flowsToNextItem` off means the plan stops where it was — so a step the app never
+      // reaches gets no rows, and the package asks nothing for it rather than inventing a
+      // day the plan would never have reached.
+      final work = [
+        for (var unit = 2; unit <= 64; unit++)
+          LearningEvent(
+            id: 'e$unit',
+            profileId: 'me',
+            nodeId: 'shabbos',
+            unitIndex: unit,
+            action: EventAction.done,
+            occurredAt: (today - 1).midnight,
+            loggedAt: (today - 1).midnight,
+            planId: 'p',
+          ),
+      ];
+      expect(
+        packageAsk(chain(flows: false), today, events: work),
+        0,
+        reason: 'the first step is finished and the plan does not advance',
+      );
+    });
+  });
+
+  test('a review step asks the set the log says is due (R21)', () {
+    // The app computes that set with `ReviewDue`; the package computes it from its own log.
+    // They have to be the same number, because it is the number of rows the day sheet shows.
+    final plan = LearningPlan(
+      id: 'p',
+      name: 'review',
+      unitsPerDay: 5,
+      assignments: const [PlanAssignment(id: 'a', rule: DailyRule())],
+      items: [
+        const PlanItem(id: 'i1', nodeId: 'shabbos'),
+        PlanItem.review(id: 'rev', ofPlanId: 'p', windows: const [7]),
+      ],
+    );
+    // Unit 3 learned ten days ago: due, and old enough for a seven-day window.
+    final events = [
+      LearningEvent(
+        id: 'e1',
+        profileId: 'me',
+        nodeId: 'shabbos',
+        unitIndex: 3,
+        action: EventAction.done,
+        occurredAt: (today - 10).midnight,
+        loggedAt: (today - 10).midnight,
+        planId: 'p',
+      ),
+    ];
+    final due = ReviewDue.of(
+      planId: 'p',
+      fold: FoldLog.fold(events),
+      day: today,
+      windows: const [7],
+    );
+    expect(due, hasLength(1), reason: 'one unit is old enough');
+
+    final converted = PlanConversion.of(plan, catalog);
+    final review = converted.items.firstWhere(
+      (item) => item.scope is model.ReviewScope,
+    );
+    expect(
+      _askOf(converted, review, today, events, null),
+      due.length,
+      reason: 'the same set, counted by two implementations',
+    );
   });
 
   test('a rule that is a boolean tree is refused rather than approximated', () {

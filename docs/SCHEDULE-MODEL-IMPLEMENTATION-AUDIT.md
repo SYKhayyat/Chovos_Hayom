@@ -108,12 +108,21 @@ user already typed. Written down here so the next session starts from a map rath
    null amount, and the app's printed unit numbers shift to the package's indices. Seven cases agree
    with the app's own answer; a boolean tree of rules is refused rather than approximated.
 
-   **What the conversion refuses today, and why it is the next work rather than a detail:** a
-   **chain** (`items.length > 1`) — the app's `flowsToNextItem` is a second question on top of the
-   package's "the next step waits", and the two have to be reconciled before a chain can be
-   converted — and a **review step**, which is a derived scope (`ReviewScope`) rather than rows. Until
-   those two are mapped, step 3 can only switch single-step, non-review plans; the switch itself is
-   then mechanical and is checked by the parity file rather than by hope.
+   **A chain and a review step are converted too, and the two rules they exposed are now written
+   down.** `flowsToNextItem` *on* **is** the package's own chain rule ("an item does not ask until the
+   one before it is finished"), so a chain needs no new concept; with it *off* the app stops at its
+   first step, so the steps after it are **given no rows** and ask nothing rather than asking on a day
+   the plan never reaches. A review step becomes a `ReviewScope` with null-amount rows — it says *when
+   it runs*, and its amount is the set the log says is due (`R21`). A review step keeps those rows
+   with `flowsToNextItem` off, because it is not a link in the chain: the app's own day sheet shows
+   review rows on a plan that never flows.
+
+   What remains refused is only a **boolean tree of rules** (`OrRule`/`AndRule`/`NotRule`), which no
+   editor can produce and which no row table can express without changing which days fire.
+
+   **The conversion earned its keep before adoption:** its chain case found a real gap in the package
+   — a finished scope kept asking its rate, because the position falls back to the scope's start when
+   there is nothing left — now `AskNone('scope finished')` (`a7cd8a4`).
 4. **The fold** — `FoldLog` onto `Log`, after decision 2. *Check:* `fold_log_test` (the largest suite
    here), and every screen that reads it.
 5. **The solvers** — `DayAmount`/`PlanRate`/`Recompute`/`Spillover`/`PlanTargets` onto `ask.dart`,
