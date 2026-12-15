@@ -66,8 +66,8 @@ user already typed. Written down here so the next session starts from a map rath
 | # | Shape | Where the two differ | What adoption requires |
 |---|---|---|---|
 | 1 | **Weekday numbering** | **decided and done.** The app's stored rows are `DateTime.weekday`, Sunday **7**; the package read `date.weekday % 7`, Sunday **0**. With no data in the world to migrate, the package took `DateTime`'s numbering — Sunday 7 — so a stored row means one thing everywhere and no backup needs rewriting. `model_parity_test.dart` now pins the *agreement* rather than the difference |
-| 2 | **Layers** | `LogFold` carries per-layer completion (`completedByNode`: unit → *set of layer ids*) and eleven call sites read it; **the package has no layer concept at all** | extending the package with what `ARCHITECTURE.md §1` already says the app does, then folding `Log` over it. This is the largest piece and the only one that is new work rather than a move |
-| 3 | **The event shape** | the app stores events in a drift table (`LearningEvents`: `layers`, `batchId`, `note`, `durationMin`, `planId`) and its `LearningEvent.action` is an enum over done/undone/reviewed; the package's `Mark` has `seq`, `seferId`, `unit`, `day`, `kind`, `planId`, `durationMin`, `haara` | a schema migration for the log — the one table that is never re-tagged (`R1`), so the mapping has to be total and provably lossless before anything reads the other side |
+| 2 | **Layers** | **decided and done on the package side.** `LogFold` carries per-layer completion (`completedByNode`: unit → *set of layer ids*) and eleven call sites read it; the package had no layer concept at all | `Mark.layers` (default `[mainLayerId]`) and `Log.completedLayers`/`completedLayersIn` — the last word on a layer wins, per layer (`F11`), so un-marking Rashi leaves the text learned. The app's `mainLayerId` is now the package's, re-exported, not a copy |
+| 3 | **The event shape** | the app stores events in a drift table (`LearningEvents`: `layers`, `batchId`, `note`, `durationMin`, `planId`) and its `LearningEvent.action` is an enum over done/undone/reviewed; the package's `Mark` had `seq`, `seferId`, `unit`, `day`, `kind`, `planId`, `durationMin`, `haara` | **decided and done on the package side**: `Mark` now carries `layers` and `batchId`, so the shapes agree field for field (`note` is `haara`, which is what the app's own field is called after the merge). What remains for step 4 is the copy — reading the drift table into `Mark`s — which needs no migration because the columns already exist |
 
 **The order that keeps the tree green at every step**, each with the check that says it worked:
 
@@ -78,8 +78,15 @@ user already typed. Written down here so the next session starts from a map rath
    `daysBetween`, exactly where the app's `difference` was. `midnight` is the app's name for *local*
    midnight and the package keeps `date` for the timezone-free one, so the two conversions are no
    longer one ambiguous method.
-2. **The steps** — `PlanItem` and `WhenTable` onto the package's `Item`/`Row`. *Check:* `plan_parity`
-   cases for a table and a boundary, plus `item_when_test` and `plans_advanced_screen_test`.
+2. **The steps** — `PlanItem` and `WhenTable` onto the package's `Item`/`Row`. **This is where `R3`
+   has to be finished rather than ported**: the package has no plan-level table, because the ruling
+   says a row belongs to a step, while the app still writes a plan-wide weekday row from its simple
+   editor (`DayAmount.of` reads `plan.when`, and `PlanItem.when`'s own doc says those fields are the
+   ones "to delete … once every reader has moved"). So the migration is: the editor writes rows on
+   the plan's step, `unitsPerDay` becomes that step's `any` row, and a plan with no step asks nothing
+   — which is what `S19` already says out loud. *Check:* `model_parity_test` cases for a table and a
+   boundary, `item_when_test`, `plans_advanced_screen_test`, and `day_ledger_screen_test`'s
+   twenty-one.
 3. **The plan** — `LearningPlan` onto `Plan`, with `PlanCopy` collapsing into `Plan.duplicate`.
    *Check:* the JSON round-trip tests, and a v8 backup imported.
 4. **The fold** — `FoldLog` onto `Log`, after decision 2. *Check:* `fold_log_test` (the largest suite
