@@ -62,6 +62,7 @@ Ask askFor({
   required SeferIndex sefers,
   required PlanIndex plans,
   CycleUnit? cycleUnit,
+  HebrewDate? hebrewDate,
   bool withSpillover = true,
 }) {
   final scope = item.scope;
@@ -70,7 +71,7 @@ Ask askFor({
     // The item's rows decide **which days** it runs (R5); the amount is the set that is due (R21).
     Row? runner;
     for (final row in plan.rowsFor(item.id)) {
-      if (!row.inForceOn(day) || !row.matches(day, kinds.of(day))) continue;
+      if (!row.inForceOn(day) || !row.matches(day, kinds.of(day), hebrewDate: hebrewDate)) continue;
       runner = row;
       break;
     }
@@ -89,7 +90,7 @@ Ask askFor({
     // could tick, so the day asks nothing rather than showing a number the ledger cannot place.
     if (cycleUnit == null) return const AskNone('cycle unit not supplied');
     for (final row in plan.rowsFor(item.id)) {
-      if (!row.inForceOn(day) || !row.matches(day, kinds.of(day))) continue;
+      if (!row.inForceOn(day) || !row.matches(day, kinds.of(day), hebrewDate: hebrewDate)) continue;
       final amount = row.amount;
       if (amount is CountAmount) return AskCount(amount.units, byRow: row.id);
     }
@@ -105,7 +106,7 @@ Ask askFor({
   final inForce = <Row>[];
   for (final row in plan.rowsFor(item.id)) {
     if (!row.inForceOn(day)) continue;
-    if (!row.matches(day, kinds.of(day))) continue;
+    if (!row.matches(day, kinds.of(day), hebrewDate: hebrewDate)) continue;
     inForce.add(row);
   }
 

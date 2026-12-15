@@ -197,6 +197,7 @@ Ask askDay(
   Log? log,
   DayKinds? dk,
   List<Plan>? all,
+  HebrewDate? hebrew,
 }) {
   final l = log ?? Log.empty;
   return askFor(
@@ -204,6 +205,7 @@ Ask askDay(
     item: plan.itemById(itemId)!,
     day: day,
     kinds: dk ?? kinds(),
+    hebrewDate: hebrew,
     log: l,
     sefers: SeferIndex([bavaBasra(), sukkah(), berachosMishnayos()]),
     plans: PlanIndex(all ?? [plan]),
@@ -341,6 +343,101 @@ void main() {
     ],
   );
   eq('date beats daytype (4 > 2)', askUnits(askDay(withDate, 'a', jan21)), 4);
+
+  section('a recurring day that is not a weekday (S5, R15)');
+  /// A plan whose only row is [when], so the answer is that row or nothing.
+  Plan onlyRow(When when) => Plan(
+        id: 'p3',
+        name: 'recurring',
+        items: [Item(id: 'a', scope: const NodeScope(seferId: 'bavaBasraShas'))],
+        rows: [
+          Row(
+            id: 'r',
+            itemId: 'a',
+            when: when,
+            op: RowOp.set,
+            from: const Day(0),
+            amount: const CountAmount(3),
+          ),
+        ],
+      );
+
+  final monthly = onlyRow(const OnDayOfMonth(15));
+  eq(
+    'the 15th of the month asks',
+    askUnits(askDay(monthly, 'a', Day.parse('2026-01-15'))),
+    3,
+  );
+  eq(
+    'and the 14th does not',
+    askDay(monthly, 'a', Day.parse('2026-01-14')),
+    const AskNone('not scheduled'),
+  );
+  eq(
+    'a month too short simply has no such day',
+    askDay(monthly, 'a', Day.parse('2026-02-28')),
+    const AskNone('not scheduled'),
+  );
+  eq(
+    'the rule survives JSON',
+    // Compared as text: `When` is a value only by its fields, and these classes do not
+    // carry `==` — the check is that the *kind and number* survived the file.
+    Row.fromJson(monthly.rows.single.toJson()).when.toString(),
+    const OnDayOfMonth(15).toString(),
+  );
+
+  // **The Hebrew calendar is supplied**, never known: the model has no calendar (`R15`).
+  final adar15 = onlyRow(const OnHebrewDay(15, month: 6));
+  HebrewDate adar = (Day _) => (day: 15, month: 6);
+  eq(
+    'the 15th of Adar asks when the caller says it is',
+    askUnits(askDay(adar15, 'a', jan21, hebrew: adar)),
+    3,
+  );
+  eq(
+    'and asks nothing when the caller dates it otherwise',
+    askDay(adar15, 'a', jan21, hebrew: (Day _) => (day: 15, month: 7)),
+    const AskNone('not scheduled'),
+  );
+  eq(
+    'and nothing at all without a calendar, rather than a guess',
+    askDay(adar15, 'a', jan21),
+    const AskNone('not scheduled'),
+  );
+  eq(
+    'the Hebrew rule survives JSON',
+    Row.fromJson(adar15.rows.single.toJson()).when.toString(),
+    const OnHebrewDay(15, month: 6).toString(),
+  );
+
+  section('a step can carry a label (display only)');
+  final labelled = Plan(
+    id: 'p4',
+    name: 'labels',
+    items: [
+      Item(
+        id: 'a',
+        label: 'Yoma',
+        scope: const NodeScope(seferId: 'bavaBasraShas'),
+      ),
+    ],
+    rows: [
+      Row(
+        id: 'r',
+        itemId: 'a',
+        when: const AnyDay(),
+        op: RowOp.set,
+        from: const Day(0),
+        amount: const CountAmount(1),
+      ),
+    ],
+  );
+  eq('a label survives JSON', Item.fromJson(labelled.items.single.toJson()).label, 'Yoma');
+  eq(
+    'and the ask does not depend on it',
+    askUnits(askDay(labelled, 'a', jan21)),
+    1,
+  );
   eq(
     'daytype beats weekday (2 > 1)',
     askUnits(askDay(withDate, 'a', jan21.addDays(-1))),

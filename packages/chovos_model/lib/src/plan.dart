@@ -111,6 +111,52 @@ class OnDate extends When {
   String toString() => 'date $day';
 }
 
+/// The nth day of the Gregorian month — "the first of the month" as a rule rather than
+/// twelve dates, and the reason it is a kind of its own is that a plan saying it must keep
+/// saying it next year without being rewritten.
+class OnDayOfMonth extends When {
+  const OnDayOfMonth(this.dayOfMonth);
+
+  /// 1..31. A month too short has no such day, and those months simply skip it — which
+  /// is what a person means by "the 31st", and why this is a rule rather than a count of
+  /// days to add.
+  final int dayOfMonth;
+
+  @override
+  int get specificity => 2;
+
+  @override
+  String toString() => 'day of month $dayOfMonth';
+}
+
+/// The nth day of a Hebrew month, or of every Hebrew month when [month] is null.
+///
+/// **The calendar is supplied, not known** (`R15`): this package has no Hebrew calendar
+/// and must not grow one, so the caller hands in what the Hebrew date of a day is — the
+/// same shape as [DayKinds], and for the same reason. A row of this kind matches only when
+/// a Hebrew date was supplied, and never by guessing.
+class OnHebrewDay extends When {
+  const OnHebrewDay(this.day, {this.month});
+
+  final int day;
+
+  /// 1 = Nisan … 12/13 = Adar (or Adar II). Null means every month.
+  final int? month;
+
+  @override
+  int get specificity => 2;
+
+  @override
+  String toString() => month == null ? 'Hebrew day $day' : 'Hebrew $day/$month';
+}
+
+/// The Hebrew date of a day, as the **caller** knows it (`R15`).
+///
+/// The model has no calendar: "the 15th of Adar" is a fact about the world the profile's
+/// own machinery supplies, exactly like which days are bein hazmanim. A row that needs it
+/// and is given nothing matches nothing, which is the honest answer rather than a guess.
+typedef HebrewDate = ({int day, int? month}) Function(Day day);
+
 /// One rule in an item's table.
 ///
 /// **Rows are effective-dated** (`R16`): editing a rule does not overwrite it — the old row is closed
@@ -146,7 +192,16 @@ class Row {
 
   bool inForceOn(Day day) => day >= from && (to == null || day <= to!);
 
-  bool matches(Day onDay, Set<String> dayKinds) {
+  /// Whether this row's day is [onDay].
+  ///
+  /// [hebrewDate] is the calendar the caller can supply (`R15`): without it an
+  /// [OnHebrewDay] row matches nothing, because a day the model cannot date is not a day
+  /// it may claim a rule fired on.
+  bool matches(
+    Day onDay,
+    Set<String> dayKinds, {
+    HebrewDate? hebrewDate,
+  }) {
     final w = when;
     return switch (w) {
       AnyDay() => true,
@@ -154,6 +209,11 @@ class Row {
       OnWeekday(:final weekday) => onDay.weekday == weekday,
       OnRange(:final from, :final to) => onDay >= from && onDay <= to,
       OnDate(:final day) => day == onDay,
+      OnDayOfMonth(:final dayOfMonth) => onDay.dayOfMonth == dayOfMonth,
+      OnHebrewDay(:final day, :final month) =>
+        hebrewDate != null &&
+            hebrewDate(onDay).day == day &&
+            (month == null || hebrewDate(onDay).month == month),
     };
   }
 
@@ -195,6 +255,11 @@ Map<String, Object?> _whenToJson(When when) => switch (when) {
       AnyDay() => {'any': true},
       OnDayKind(:final kindId) => {'kindId': kindId},
       OnWeekday(:final weekday) => {'weekday': weekday},
+      OnDayOfMonth(:final dayOfMonth) => {'dayOfMonth': dayOfMonth},
+      OnHebrewDay(:final day, :final month) => {
+          'hebrewDay': day,
+          if (month != null) 'hebrewMonth': month,
+        },
       OnRange(:final from, :final to) => {'range': [from.toString(), to.toString()]},
       OnDate(:final day) => {'date': day.toString()},
     };
@@ -208,6 +273,15 @@ When _whenFromJson(Map<String, Object?> json) {
     return OnRange(Day.parse(r[0] as String), Day.parse(r[1] as String));
   }
   if (json['date'] != null) return OnDate(Day.parse(json['date'] as String));
+  if (json['dayOfMonth'] != null) {
+    return OnDayOfMonth(json['dayOfMonth'] as int);
+  }
+  if (json['hebrewDay'] != null) {
+    return OnHebrewDay(
+      json['hebrewDay'] as int,
+      month: json['hebrewMonth'] as int?,
+    );
+  }
   throw FormatException('a row needs a when: $json');
 }
 
@@ -289,10 +363,15 @@ class FinishBy extends Pacing {
 }
 
 class Item {
-  Item({required this.id, required this.scope, this.pacing});
+  Item({required this.id, required this.scope, this.pacing, this.label});
   final String id;
   final ItemScope scope;
   final Pacing? pacing;
+
+  /// What to call this step on a screen — "Yoma", "Chumash". The catalog's own name is
+  /// usually right and the label is the user's override, so this is display only: nothing
+  /// in the model reads it, which is what keeps a rename from changing a schedule.
+  final String? label;
 
   Map<String, Object?> toJson() => {
         'id': id,
@@ -315,6 +394,7 @@ class Item {
               'windows': windows,
             },
         },
+        if (label != null) 'label': label,
         if (pacing != null) 'pacing': _pacingToJson(pacing!),
       };
 
@@ -322,6 +402,7 @@ class Item {
     final raw = (json['scope'] as Map).cast<String, Object?>();
     return Item(
       id: json['id'] as String,
+      label: json['label'] as String?,
       scope: switch (raw['kind']) {
         'node' => NodeScope(
             seferId: raw['seferId'] as String,

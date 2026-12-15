@@ -207,8 +207,22 @@ class Render {
         OnRange(:final from, :final to) => '$from..$to',
         OnWeekday(:final weekday) => _weekdays[weekday % 7],
         OnDayKind(:final kindId) => 'day kind $kindId',
+        OnDayOfMonth(:final dayOfMonth) => 'the ${_ordinal(dayOfMonth)} of the month',
+        OnHebrewDay(:final day, :final month) =>
+          month == null ? 'Hebrew day $day' : 'Hebrew $day/$month',
         AnyDay() => 'any day',
       };
+
+  /// "1st", "2nd", "3rd", "15th" — the CLI reads a rule back to a person.
+  static String _ordinal(int n) {
+    if (n >= 11 && n <= 13) return '${n}th';
+    return switch (n % 10) {
+      1 => '${n}st',
+      2 => '${n}nd',
+      3 => '${n}rd',
+      _ => '${n}th',
+    };
+  }
 
   String previewOf(Plan plan, {int? days}) {
     final p = preview(
