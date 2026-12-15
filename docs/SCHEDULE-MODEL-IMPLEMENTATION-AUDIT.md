@@ -57,6 +57,37 @@ in the package and not in the app — is now closed: `PlanItem.until` is the ste
 step in hand speaks before the plan (`R3`), and the editor offers the switch per sefer where that
 sefer's perakim are known. What remains is adoption itself, `comtai` #3.
 
+## Adoption: what it takes, in order (and the three decisions it needs first)
+
+`comtai` #3 is "`lib/` adopts the model package's own types". It is not blocked on effort, it is
+blocked on **three decisions**, each of which changes either stored data or the meaning of a number the
+user already typed. Written down here so the next session starts from a map rather than a survey.
+
+| # | Shape | Where the two differ | What adoption requires |
+|---|---|---|---|
+| 1 | **Weekday numbering** | the app's is `DateTime.weekday`, Sunday **7** (`item_when.dart`, "`DateTime.monday` … `DateTime.sunday`"); the package's is `Day.weekday`, Sunday **0** (`day.dart`, "0 = Sunday … 6 = Saturday") | a ruling on which numbers a *stored* row holds. Weekday rows are in every backup, so this is a data migration, not a rename — `model_parity_test.dart` pins both numbers so the choice cannot drift |
+| 2 | **Layers** | `LogFold` carries per-layer completion (`completedByNode`: unit → *set of layer ids*) and eleven call sites read it; **the package has no layer concept at all** | extending the package with what `ARCHITECTURE.md §1` already says the app does, then folding `Log` over it. This is the largest piece and the only one that is new work rather than a move |
+| 3 | **The event shape** | the app stores events in a drift table (`LearningEvents`: `layers`, `batchId`, `note`, `durationMin`, `planId`) and its `LearningEvent.action` is an enum over done/undone/reviewed; the package's `Mark` has `seq`, `seferId`, `unit`, `day`, `kind`, `planId`, `durationMin`, `haara` | a schema migration for the log — the one table that is never re-tagged (`R1`), so the mapping has to be total and provably lossless before anything reads the other side |
+
+**The order that keeps the tree green at every step**, each with the check that says it worked:
+
+1. **`Day`** — after decision 1. `lib/core/day.dart` becomes the package's `Day` plus nothing; every
+   `weekday` read converts at the one boundary. *Check:* `model_parity_test`'s weekday case plus a
+   whole-suite run.
+2. **The steps** — `PlanItem` and `WhenTable` onto the package's `Item`/`Row`. *Check:* `plan_parity`
+   cases for a table and a boundary, plus `item_when_test` and `plans_advanced_screen_test`.
+3. **The plan** — `LearningPlan` onto `Plan`, with `PlanCopy` collapsing into `Plan.duplicate`.
+   *Check:* the JSON round-trip tests, and a v8 backup imported.
+4. **The fold** — `FoldLog` onto `Log`, after decision 2. *Check:* `fold_log_test` (the largest suite
+   here), and every screen that reads it.
+5. **The solvers** — `DayAmount`/`PlanRate`/`Recompute`/`Spillover`/`PlanTargets` onto `ask.dart`,
+   `rate.dart`, `review.dart`, `ledger.dart`. *Check:* `ask_reaches_solvers_test`, and the day sheet's
+   nineteen.
+
+**Sequencing rule**: a step is only "adopted" when nothing in `lib/` computes the same thing beside it.
+The parity test is the gate for the first three; from step 4 on the gate is the suite, because there is
+nothing left on the other side to compare with.
+
 ## Audit against the plan — R1…R25
 
 | Ruling | Status | Where |

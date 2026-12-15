@@ -1,6 +1,6 @@
 {
   "version": 2,
-  "next_id": 5,
+  "next_id": 6,
   "tasks": [
     {
       "id": 1,
@@ -61,7 +61,21 @@
       "closed_by": "90ff36e1976ff0b0e4ba306c7e5e53ab330575f1",
       "created": "2026-12-15T11:03:54.738933764Z",
       "updated": "2026-12-15T11:51:26.759278634Z"
+    },
+    {
+      "id": 5,
+      "title": "S14: a plan can be copied (R23)",
+      "state": "done",
+      "branch": "schedule-model",
+      "location": {
+        "file": "lib/domain/usecases/plan_copy.dart"
+      },
+      "origin": {
+        "kind": "manual"
+      },
+      "created": "2026-12-15T14:36:44.435525018Z",
+      "updated": "2026-12-15T14:36:44.462461238Z"
     }
   ],
-  "last_commit": "16da4277b10a9546c00337a30c21ed89515c5dd3"
+  "last_commit": "6ec1c0b533b2f7f3a21f60dedf2ee74be78a8e28"
 }

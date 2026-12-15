@@ -168,12 +168,12 @@ Midrash will ask.
 | S13 backlog on Today | **Proposal** — a derived strip over the last *n* days | `§13 P2` |
 | S17 spaced repetition | **Resolved as a scope** — interval windows, still derived | `R20`, `R21` |
 | S18 "why is this here?" | **Resolved as a discipline** — kinds make the explanation mandatory | `§2.3` |
-| S14 templates | **Open** — a product feature, not a model gap (a plan kind + duplicate) | — |
+| S14 templates | **Resolved** — `PlanCopy.of` and a copy action on the plans list: the same instructions, no history, and a self-review re-pointed at the copy | `plan_copy.dart`, `R23` |
 | S19 plan asks nothing | **Resolved** — `PlanHealth.asksNothing`; the plans list says "Asks nothing" rather than a rate of zero. `PlanStanding.coversNothing` still answers the deleted-node case | `plan_health.dart` |
 | S15 chavrusa / class | **Permitted later** — mark contexts as kinds, not now | `§2.3` |
 | S16 reminders | **Deliberate no** | `§12` |
 | S20, S21 | **Verify** — custom sefarim in the item picker; Hebrew dates in rows | — |
 
-The one finding the model cannot absorb is `S16`. Of the two that were unbuilt, `S19` is now closed —
-a plan whose base and rows all say zero says so on the plans list instead of printing a rate — and
-`S14` (templates) remains a product feature rather than a model gap.
+The one finding the model cannot absorb is `S16`, a deliberate no. **Every other finding is closed.**
+The last two were `S19` (a plan that asks nothing now says so rather than printing a rate of zero) and
+`S14` (a template is a plan you copy — `PlanCopy`, and a copy action on the plans list).
