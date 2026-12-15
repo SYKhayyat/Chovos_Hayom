@@ -6,6 +6,7 @@ import 'day_amount.dart';
 import 'fold_log.dart';
 import 'layer_roles.dart';
 import 'learning_plan.dart';
+import 'plan_ask.dart';
 import 'plan_run.dart';
 
 /// Where one plan stands and how fast it is moving.
@@ -208,6 +209,7 @@ class PlanRate {
     LayerRoles? layers,
     int recentDays = recentWindow,
     DayTypesOf dayTypes = noDayTypes,
+    AskAmount? ask,
   }) {
     final done = PlanRunProgress.doneUnits(
       plan,
@@ -248,8 +250,8 @@ class PlanRate {
     final recentFrom = asOf - recentDays;
     final recentSince = recentFrom < since ? since : recentFrom;
 
-    final asked = _askedOver(plan, since, asOf, dayTypes);
-    final recent = _askedOver(plan, recentSince, asOf, dayTypes);
+    final asked = _askedOver(plan, since, asOf, dayTypes, ask);
+    final recent = _askedOver(plan, recentSince, asOf, dayTypes, ask);
 
     return PlanStanding(
       done: done,
@@ -353,6 +355,7 @@ class PlanRate {
     Day from,
     Day until, [
     DayTypesOf dayTypes = noDayTypes,
+    AskAmount? ask,
   ]) {
     var days = 0;
     var units = 0;
@@ -363,7 +366,13 @@ class PlanRate {
       // asking for nothing — and only the second is a day that could have been
       // fallen behind on.
       if (PlannerSchedule.assignmentsOn(plan, info).isEmpty) continue;
-      final amount = DayAmount.of(plan, info, dayTypes: dayTypes(d));
+      // **The ask, when the caller has one, is the whole answer for that day**
+      // (`R25`). A boundary plan's past days each asked whatever the rest of the
+      // perek was *then*, which the log can still answer because the position is
+      // read from before each day; falling back to the stated rate here would make
+      // a learner who did exactly what the plan asked read as far behind it.
+      final amount =
+          ask?.call(plan, d) ?? DayAmount.of(plan, info, dayTypes: dayTypes(d));
       if (amount <= 0) continue;
       days++;
       units += amount;

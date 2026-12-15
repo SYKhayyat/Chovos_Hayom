@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../application/plans.dart';
 import '../../app/routes.dart';
 import '../../domain/usecases/learning_plan.dart';
+import '../../domain/usecases/plan_ask.dart';
 import '../../domain/usecases/recurrence.dart';
 import '../../l10n/generated/app_localizations.dart';
 
@@ -59,7 +60,14 @@ class PlansScreen extends ConsumerWidget {
 String describePlan(AppLocalizations l10n, LearningPlan plan) {
   final rule = plan.assignments.isEmpty ? null : plan.assignments.first.rule;
   final amount = ruleDescription(l10n, rule);
-  final perDay = '${l10n.plansUnitsPerDay}: ${plan.unitsPerDay}';
+  // **A boundary plan has no units-per-day figure to report.** `unitsPerDay` stays on
+  // the plan as the fallback rate every reader without a log uses, but on a plan that
+  // says "finish the perek" it is not what a day asks (`R25`) — and printing "7 units
+  // a day" beside that plan's name is the same disagreement the calendar and the day
+  // sheet stopped having. The list says what the plan actually asks instead.
+  final perDay = plan.until == PlanAsk.perek
+      ? l10n.plansUntilPerek
+      : '${l10n.plansUnitsPerDay}: ${plan.unitsPerDay}';
   return amount == null ? perDay : '$perDay · $amount';
 }
 

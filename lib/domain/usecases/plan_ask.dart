@@ -28,6 +28,26 @@ import 'recurrence.dart';
 /// marked today does not count as done *for this question*, or the ask would shrink
 /// as the user ticks it. [PlanRunProgress.unitOn] carries that reading and the wrap rule
 /// with it, so the boundary does not re-derive either.
+/// **The one question a solver may not answer for itself**: how many units this
+/// plan asks on this day, with the log in hand.
+///
+/// [DayAmount] answers from the plan alone, which is right for a rate and wrong for
+/// a boundary (`R25`): "the rest of the perek" has no value until the log says where
+/// the learner has reached. A solver that walks days — the rate, the shortfall, the
+/// target — needs that same answer per day, and handing it a `Catalog`, a `LogFold`
+/// and a perek table so it can re-derive the question is how a fourth answer to
+/// "what does this plan ask" gets written. It takes this instead.
+///
+/// **A tear-off, not an interface.** `PlanAsks.amountFor` — the session's own door —
+/// has exactly this shape, so a provider passes `asks.amountFor` and a test passes a
+/// literal. Left null, a solver falls back to `DayAmount.of` and reads the stated
+/// rate, which is what every caller without a log does.
+///
+/// **When it is given, it is the whole answer for the day.** It already carries the
+/// kinds of day (`R15`), so a solver must not add its own `dayTypes` on top — that
+/// is how the two would disagree about a Friday.
+typedef AskAmount = int Function(LearningPlan plan, Day day);
+
 class PlanAsk {
   const PlanAsk._();
 

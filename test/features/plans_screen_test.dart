@@ -116,6 +116,36 @@ void main() {
       expect(find.textContaining('Units per day: 7'), findsOneWidget);
       expect(find.textContaining('Every day'), findsOneWidget);
     });
+
+    testWidgets('and a boundary plan says the boundary, not a rate', (
+      tester,
+    ) async {
+      // `R25`: the plan asks "the rest of the perek", and `unitsPerDay` is only the
+      // rate a reader without a log falls back on. A list that printed "Units per day:
+      // 7" beside it would be the disagreement the calendar and the day sheet just
+      // stopped having, moved one screen over.
+      await prefs.setString(
+        PrefKeys.scoped('default', PrefKeys.plans),
+        jsonEncode(
+          const PlansConfig(
+            plans: [
+              LearningPlan(
+                id: 'p',
+                name: 'Berachos',
+                unitsPerDay: 7,
+                until: 'perek',
+                assignments: [PlanAssignment(id: 'a', rule: DailyRule())],
+              ),
+            ],
+          ).toJson(),
+        ),
+      );
+      await pump(tester, const PlansScreen());
+
+      expect(find.textContaining('Finish the perek'), findsOneWidget);
+      expect(find.textContaining('Units per day'), findsNothing);
+      expect(find.textContaining('Every day'), findsOneWidget);
+    });
   });
 
   group('creating', () {

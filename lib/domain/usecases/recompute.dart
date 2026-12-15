@@ -4,6 +4,7 @@ import '../entities/catalog.dart';
 import 'day_amount.dart';
 import 'fold_log.dart';
 import 'learning_plan.dart';
+import 'plan_ask.dart';
 import 'plan_run.dart';
 
 /// How far the shortfall is spread.
@@ -206,6 +207,7 @@ class Recompute {
     Day asOf, {
     Day? from,
     DayTypesOf dayTypes = noDayTypes,
+    AskAmount? ask,
   }) {
     final done = PlanRunProgress.doneUnits(plan, catalog, fold, asOf + 1);
     final asked = _askedBy(
@@ -213,6 +215,7 @@ class Recompute {
       asOf,
       from ?? plan.startDay ?? asOf,
       dayTypes,
+      ask,
     );
     final owed = asked - done;
     return owed < 0 ? 0 : owed;
@@ -229,11 +232,19 @@ class Recompute {
     LearningPlan plan,
     Day asOf,
     Day from,
-    DayTypesOf dayTypes,
-  ) {
+    DayTypesOf dayTypes, [
+    AskAmount? ask,
+  ]) {
     var total = 0;
     for (var d = from; d <= asOf; d += 1) {
-      total += DayAmount.of(plan, dayInfoFor(d), dayTypes: dayTypes(d));
+      // **A boundary plan asked something different on every one of these days**
+      // (`R25`), and the log can still say what: the position is read from before
+      // each day. Without it the shortfall is measured against a rate the plan never
+      // asked, and a learner who finished the perek exactly as told is told he owes
+      // four more.
+      total +=
+          ask?.call(plan, d) ??
+          DayAmount.of(plan, dayInfoFor(d), dayTypes: dayTypes(d));
     }
     return total;
   }

@@ -8,6 +8,7 @@ import '../domain/usecases/layer_roles.dart';
 import '../domain/usecases/learning_plan.dart';
 import '../domain/usecases/plan_targets.dart';
 import '../domain/usecases/target_setting.dart';
+import 'asks.dart';
 import 'day_kinds.dart';
 import 'plans.dart';
 import 'providers.dart';
@@ -45,6 +46,11 @@ final planTargetsProvider =
       final asOf = Day.of(ref.watch(clockProvider)());
       final layers = ref.watch(layerRolesProvider);
       final kinds = ref.watch(dayKindsProvider).onDay;
+      // **The ask, so a boundary plan's verdict is about the amounts it really asks**
+      // (`R25`). Without it a plan that owes "the rest of the perek" is judged against
+      // its stated rate, and a learner doing exactly what the plan said is told he is
+      // behind.
+      final ask = ref.watch(planAsksProvider).amountFor;
       return (
         step: PlanTargets.current(
           plan,
@@ -53,6 +59,7 @@ final planTargetsProvider =
           asOf,
           layers: layers,
           dayTypes: kinds,
+          ask: ask,
         ),
         chain: PlanTargets.chain(
           plan,
@@ -61,6 +68,7 @@ final planTargetsProvider =
           asOf,
           layers: layers,
           dayTypes: kinds,
+          ask: ask,
         ),
       );
     });
@@ -107,6 +115,7 @@ final nodeTargetProvider = Provider.autoDispose.family<NodeTarget?, String>((
   final asOf = Day.of(ref.watch(clockProvider)());
   final layers = ref.watch(layerRolesProvider);
   final kinds = ref.watch(dayKindsProvider).onDay;
+  final ask = ref.watch(planAsksProvider).amountFor;
 
   for (final plan in plans) {
     for (var i = 0; i < plan.items.length; i++) {
@@ -121,6 +130,7 @@ final nodeTargetProvider = Provider.autoDispose.family<NodeTarget?, String>((
         i,
         layers: layers,
         dayTypes: kinds,
+        ask: ask,
       );
       if (check != null) return (plan: plan, itemIndex: i, check: check);
     }
@@ -135,6 +145,7 @@ final nodeTargetProvider = Provider.autoDispose.family<NodeTarget?, String>((
       asOf,
       layers: layers,
       dayTypes: kinds,
+      ask: ask,
     );
     if (check != null) return (plan: plan, itemIndex: null, check: check);
   }

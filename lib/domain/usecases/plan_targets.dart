@@ -7,6 +7,7 @@ import 'learning_plan.dart';
 import 'pacing_solver.dart';
 import 'plan_position.dart';
 import 'plan_rate.dart';
+import 'plan_ask.dart';
 import 'plan_run.dart';
 import 'recompute.dart';
 import 'recurrence.dart';
@@ -163,6 +164,7 @@ class PlanTargets {
     LayerRoles? layers,
     DayTypesOf dayTypes = noDayTypes,
     int recentDays = PlanRate.recentWindow,
+    AskAmount? ask,
   }) {
     if (plan.items.isEmpty) return null;
     final position = PlanProgress.positionOn(
@@ -181,6 +183,7 @@ class PlanTargets {
       layers: layers,
       dayTypes: dayTypes,
       recentDays: recentDays,
+      ask: ask,
     );
   }
 
@@ -199,6 +202,7 @@ class PlanTargets {
     LayerRoles? layers,
     DayTypesOf dayTypes = noDayTypes,
     int recentDays = PlanRate.recentWindow,
+    AskAmount? ask,
   }) {
     if (index < 0 || index >= plan.items.length) return null;
     final item = plan.items[index];
@@ -215,8 +219,20 @@ class PlanTargets {
       index,
       layers: layers,
     );
-    int asksOn(Day day) =>
-        DayAmount.forItem(item, plan, _info(day), dayTypes: dayTypes(day));
+    // **The plan's own ask, boundary included when the caller has the log** (`R25`),
+    // and the step's rows still speak first (`R3`). Composed here rather than through
+    // `DayAmount.forItem` because that one's fallback is the plan's *stated rate*:
+    // handing it a boundary amount instead would re-apply the plan's own `add` rows a
+    // second time. This is the same order `R3` gives, with one better base.
+    int planDay(Day day) =>
+        ask?.call(plan, day) ??
+        DayAmount.of(plan, _info(day), dayTypes: dayTypes(day));
+    // A review step asks nothing (`R21`); its amount is the set the log says is due.
+    int asksOn(Day day) => item.isReview
+        ? 0
+        : item.when.rows.isEmpty
+        ? planDay(day)
+        : item.when.amountFor(day, dayTypes(day), fallback: planDay(day));
     // **The rate of this step, not of the plan.** A plan moving 30 a day across
     // four sefarim says nothing about whether *this* sefer lands by its date; the
     // step's own marks over the same window do, and they are read the same way
@@ -273,6 +289,7 @@ class PlanTargets {
     LayerRoles? layers,
     DayTypesOf dayTypes = noDayTypes,
     int recentDays = PlanRate.recentWindow,
+    AskAmount? ask,
   }) {
     final finishBy = plan.pacing.finishDay;
     if (finishBy == null) return null;
@@ -284,6 +301,7 @@ class PlanTargets {
       layers: layers,
       dayTypes: dayTypes,
       recentDays: recentDays,
+      ask: ask,
     );
     final total = standing.total;
     if (total == null) return null; // endless: no finish to be on time for
@@ -293,6 +311,7 @@ class PlanTargets {
     // figure is counted in. Reading the items' sum here would divide one kind of
     // unit by another, and the two differ by a factor of two on a two-sefer chain.
     int asksOn(Day day) =>
+        ask?.call(plan, day) ??
         DayAmount.of(plan, _info(day), dayTypes: dayTypes(day));
     // **The debt is the app's own answer, not a second subtraction.** This is the
     // same number the plan screen calls "still owed", and it is measured up to
@@ -304,6 +323,7 @@ class PlanTargets {
       fold,
       asOf,
       dayTypes: dayTypes,
+      ask: ask,
     );
     return _target(
       asOf: asOf,
