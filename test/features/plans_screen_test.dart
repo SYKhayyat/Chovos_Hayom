@@ -82,6 +82,20 @@ void main() {
     await tester.pumpAndSettle();
   }
 
+  /// Picks a sefer in the editor's own field, the way a user does.
+  ///
+  /// **The field exists because a plan must name one** (`R3`, adoption step 2): an
+  /// amount belongs to a step, so a rate with nothing to work through is a number with
+  /// no page to put it on. This used to be possible — the amount was a field on the
+  /// plan — and the tests below could create a plan out of thin air.
+  Future<void> pickSefer(WidgetTester tester, String label) async {
+    await scrollAndTap(tester, find.byKey(const ValueKey('plan-sefer')));
+    // The picker names a node **with its path** ("Shabbos — Shas › Moed"), so a
+    // `find.text` on the bare name finds nothing and the failure reads as a missing
+    // widget rather than a wrong finder.
+    await scrollAndTap(tester, find.textContaining(label).last);
+  }
+
   group('the list screen', () {
     testWidgets('says so when there are no plans', (tester) async {
       await pump(tester, const PlansScreen());
@@ -231,13 +245,14 @@ void main() {
   });
 
   group('creating', () {
-    testWidgets('a new plan gets a rule, an amount and appears in the list', (
+    testWidgets('a new plan gets a sefer, a rule, an amount, and appears in the list', (
       tester,
     ) async {
       await pump(tester, const EditPlanScreen());
 
       expect(find.text('New plan'), findsOneWidget);
       await enterText(tester, 0, 'Chulljuna');
+      await pickSefer(tester, 'Shabbos');
       await enterText(tester, 1, '1');
       await scrollAndTap(tester, find.text('Create'));
       await tester.pumpAndSettle();
@@ -251,12 +266,39 @@ void main() {
       expect(saved.first.unitsPerDay, 1);
       expect(saved.first.assignments, hasLength(1));
       expect(saved.first.assignments.first.rule, isA<DailyRule>());
+      expect(
+        saved.first.items.single.nodeId,
+        'shas.moed.shabbos',
+        reason: 'the plan names what it works through, so the day has a page',
+      );
+    });
+
+    testWidgets('and a plan with no sefer is refused, and nothing is saved', (
+      tester,
+    ) async {
+      // The state this replaces: a plan could be created with a rate and no sefer, so
+      // every day asked for a number that no page could place. The day sheet showed
+      // nothing and the calendar showed a rate, and neither was wrong about its own
+      // question — which is how a user concludes the app is broken.
+      await pump(tester, const EditPlanScreen());
+      await enterText(tester, 0, 'Chulljuna');
+      await enterText(tester, 1, '1');
+      await scrollAndTap(tester, find.text('Create'));
+      await tester.pumpAndSettle();
+
+      expect(config().plans, isEmpty);
+      expect(
+        find.textContaining('Choose a sefer'),
+        findsOneWidget,
+        reason: 'a refusal the user can read, not a silent no-op',
+      );
     });
 
     testWidgets('the spillover mode is saved, not just displayed', (
       tester,
     ) async {
       await pump(tester, const EditPlanScreen());
+      await pickSefer(tester, 'Shabbos');
       await scrollAndTap(tester, find.text('Slide the whole schedule'));
       await scrollAndTap(tester, find.text('Create'));
       await tester.pumpAndSettle();
@@ -266,6 +308,7 @@ void main() {
 
     testWidgets('the flow toggle is saved', (tester) async {
       await pump(tester, const EditPlanScreen());
+      await pickSefer(tester, 'Shabbos');
       await scrollAndTap(tester, find.byType(SwitchListTile));
       await scrollAndTap(tester, find.text('Create'));
       await tester.pumpAndSettle();
@@ -275,6 +318,7 @@ void main() {
 
     testWidgets('a weekday rule saves the chosen weekdays', (tester) async {
       await pump(tester, const EditPlanScreen());
+      await pickSefer(tester, 'Shabbos');
       await scrollAndTap(tester, find.text('Certain weekdays'));
 
       // Default starts on Monday; add Thursday so the set is a genuine subset.
@@ -292,6 +336,7 @@ void main() {
 
     testWidgets('a Hebrew day rule saves the day and month', (tester) async {
       await pump(tester, const EditPlanScreen());
+      await pickSefer(tester, 'Shabbos');
       await scrollAndTap(tester, find.text('A Hebrew day of the month'));
       await scrollAndTap(tester, find.text('Create'));
       await tester.pumpAndSettle();
@@ -306,6 +351,7 @@ void main() {
   group('validation is visible, not thrown', () {
     testWidgets('a negative amount is refused with a message', (tester) async {
       await pump(tester, const EditPlanScreen());
+      await pickSefer(tester, 'Shabbos');
       await enterText(tester, 1, '-3');
       await scrollAndTap(tester, find.text('Create'));
       await tester.pumpAndSettle();
@@ -318,6 +364,7 @@ void main() {
       tester,
     ) async {
       await pump(tester, const EditPlanScreen());
+      await pickSefer(tester, 'Shabbos');
       await enterText(tester, 1, 'ten');
       await scrollAndTap(tester, find.text('Create'));
       await tester.pumpAndSettle();
@@ -381,6 +428,10 @@ void main() {
       );
       await pump(tester, const EditPlanScreen(planId: 'p'));
 
+      // **A plan with no step cannot be saved any more** (`R3`, adoption step 2), so
+      // editing one asks for the sefer it never had — which is the upgrade this screen
+      // performs on a plan written before steps were required.
+      await pickSefer(tester, 'Shabbos');
       await enterText(tester, 1, '9');
       await scrollAndTap(tester, find.text('Save'));
       await tester.pumpAndSettle();
@@ -476,6 +527,7 @@ void main() {
     ) async {
       await pump(tester, const EditPlanScreen());
       await enterText(tester, 0, 'Chulljuna');
+      await pickSefer(tester, 'Shabbos');
       await enterText(tester, 1, '1');
       await scrollAndTap(tester, find.text('Add it to the next day'));
       await scrollAndTap(tester, find.text('Create'));

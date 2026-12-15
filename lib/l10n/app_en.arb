@@ -1688,6 +1688,18 @@
   "plansNewTitle": "New plan",
   "plansName": "Name",
   "plansNameHint": "Daf Yomi",
+  "plansSefer": "Sefer",
+  "@plansSefer": {
+    "description": "The label of the field that names what a plan works through (R3)."
+  },
+  "plansSeferNone": "None chosen",
+  "@plansSeferNone": {
+    "description": "Shown in the sefer field of a plan that has not named one yet."
+  },
+  "plansChooseSefer": "Choose a sefer — a plan with nothing to work through asks nothing.",
+  "@plansChooseSefer": {
+    "description": "Refuses to save a plan that names no sefer: under R3 an amount belongs to a step, so there is nothing to place the number on (S19)."
+  },
   "plansUnitsPerDay": "Units per day",
   "plansDuplicate": "Make a copy",
   "@plansDuplicate": {

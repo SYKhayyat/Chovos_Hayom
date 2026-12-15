@@ -3,10 +3,12 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../application/perakim.dart';
 import '../../application/plans.dart';
+import '../../application/providers.dart';
 import '../../application/settings.dart';
 import '../../core/calendar.dart';
 import '../../core/date_parse.dart';
 import '../../core/parse.dart';
+import '../../domain/entities/catalog.dart';
 import '../../domain/usecases/item_when.dart';
 import '../../domain/usecases/learning_plan.dart';
 import '../../domain/usecases/plan_ask.dart';
@@ -15,6 +17,7 @@ import '../../app/routes.dart';
 import '../../l10n/generated/app_localizations.dart';
 import '../common/confirm.dart';
 import '../common/guarded.dart';
+import '../common/node_picker.dart';
 
 /// How a plan's firing rule is chosen here. The domain has [OrRule] and
 /// [AndRule] too, and they are deliberately not offered: combining rules is
@@ -66,6 +69,16 @@ class _PlanFormState extends ConsumerState<_PlanForm> {
   /// Whether the plan's day is a **boundary** rather than a rate (`R25`).
   late bool _untilPerek;
 
+  /// **The sefer this plan works through** (`R3`).
+  ///
+  /// A rate with nothing to work through is not a plan — it is a number with no page to
+  /// put it on. The app used to allow it ("five a day", no sefer) because the amount was a
+  /// field on the plan; under `R3` an amount belongs to a step, so the step has to exist
+  /// before the amount means anything. Only read when the plan has no steps yet: a chain
+  /// of sefarim is the advanced editor's business, and rewriting its first sefer from a
+  /// one-field form would silently drop the rest.
+  String? _seferId;
+
   /// The one place a bad number is reported. Not a per-field error because there
   /// is one rule: no amount is not a valid plan.
   String? _error;
@@ -83,6 +96,7 @@ class _PlanFormState extends ConsumerState<_PlanForm> {
     _spillover = p?.spillover ?? SpilloverMode.ignore;
     _flows = p?.flowsToNextItem ?? false;
     _untilPerek = p?.until == PlanAsk.perek;
+    _seferId = p?.items.where((item) => !item.isReview).firstOrNull?.nodeId;
 
     final r = rule?.rule;
     if (r is WeekdayRule) {
@@ -112,6 +126,39 @@ class _PlanFormState extends ConsumerState<_PlanForm> {
     super.dispose();
   }
 
+  /// Whether the plan already has steps. A chain of sefarim is edited in the advanced
+  /// editor; this form only chooses the one step of a plan that has none.
+  bool get _hasSteps => widget.existing?.items.isNotEmpty ?? false;
+
+  /// The sefer field — the one thing this form asks that is not a number or a rule.
+  Widget _seferField(AppLocalizations l10n, Catalog? catalog) {
+    final chosen = _seferId == null ? null : catalog?.byId(_seferId!);
+    return ListTile(
+      key: const ValueKey('plan-sefer'),
+      contentPadding: EdgeInsets.zero,
+      title: Text(l10n.plansSefer),
+      // **The catalog's name, not the id.** A plan stores a node id so the sefer survives
+      // being renamed; a person reads the name.
+      subtitle: Text(chosen?.name ?? l10n.plansSeferNone),
+      trailing: const Icon(Icons.chevron_right),
+      onTap: catalog == null ? null : () => _pickSefer(catalog, l10n),
+    );
+  }
+
+  Future<void> _pickSefer(Catalog catalog, AppLocalizations l10n) async {
+    final chosen = await showNodePicker(
+      context,
+      title: l10n.plansSefer,
+      showKindIcon: true,
+      choices: nodeChoices(l10n, catalog, order: NodeOrder.name),
+    );
+    if (chosen == null || !mounted) return;
+    setState(() {
+      _seferId = chosen.id;
+      _error = null;
+    });
+  }
+
   /// Whether "finish the perek" can be offered at all.
   ///
   /// It needs a sefer whose perakim the app has a map for (`F2`): five sefers in the
@@ -121,6 +168,8 @@ class _PlanFormState extends ConsumerState<_PlanForm> {
   bool _canFinishPerek() {
     final maps = ref.watch(perekMapsProvider).asData?.value;
     if (maps == null) return false;
+    final chosen = _seferId;
+    if (chosen != null && maps.containsKey(chosen)) return true;
     for (final item in widget.existing?.items ?? const <PlanItem>[]) {
       if (item.isReview) continue;
       if (maps.containsKey(item.nodeId)) return true;
@@ -156,6 +205,14 @@ class _PlanFormState extends ConsumerState<_PlanForm> {
     }
     setState(() => _error = null);
 
+    // **No sefer, no plan** (`R3`, `S19`). Saving one would store a number that no day
+    // can place — the very state this app otherwise refuses to hide.
+    final hasSteps = widget.existing?.items.isNotEmpty ?? false;
+    if (!hasSteps && _seferId == null) {
+      setState(() => _error = l10n.plansChooseSefer);
+      return;
+    }
+
     final name = _name.text.trim();
     final existing = widget.existing;
     final plan = LearningPlan(
@@ -189,7 +246,17 @@ class _PlanFormState extends ConsumerState<_PlanForm> {
       until: _untilPerek ? PlanAsk.perek : null,
       when: existing?.when ?? WhenTable.empty,
       spillover: _spillover,
-      items: existing?.items ?? const [],
+      items: hasSteps
+          ? existing!.items
+          : [
+              PlanItem(
+                id: 'i1',
+                nodeId: _seferId!,
+                // The plan's own boundary is written here so a plan made on this screen
+                // is the same plan it would be if the advanced editor had made it.
+                until: _untilPerek ? PlanAsk.perek : null,
+              ),
+            ],
       flowsToNextItem: _flows,
     );
 
@@ -231,6 +298,7 @@ class _PlanFormState extends ConsumerState<_PlanForm> {
     final l10n = AppLocalizations.of(context);
     final canFinishPerek = _canFinishPerek();
     final mode = ref.watch(settingsProvider.select((s) => s.calendar));
+    final catalog = ref.watch(mergedCatalogProvider).asData?.value;
 
     return Scaffold(
       appBar: AppBar(
@@ -254,6 +322,9 @@ class _PlanFormState extends ConsumerState<_PlanForm> {
               hintText: l10n.plansNameHint,
             ),
           ),
+          // **What the plan works through, and it comes before the amount** (`R3`): an
+          // amount belongs to a step, so the step is the thing to choose first.
+          if (!_hasSteps) _seferField(l10n, catalog),
           const SizedBox(height: 12),
           _AmountField(
             controller: _unitsPerDay,

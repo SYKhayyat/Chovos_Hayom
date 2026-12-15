@@ -534,6 +534,18 @@
   "plansNewTitle": "תוכנית חדשה",
   "plansName": "שם",
   "plansNameHint": "דף יומי",
+  "plansSefer": "ספר",
+  "@plansSefer": {
+    "description": "The label of the field that names what a plan works through (R3)."
+  },
+  "plansSeferNone": "לא נבחר",
+  "@plansSeferNone": {
+    "description": "Shown in the sefer field of a plan that has not named one yet."
+  },
+  "plansChooseSefer": "בחר ספר — תוכנית שאין לה מה ללמוד לא מבקשת כלום.",
+  "@plansChooseSefer": {
+    "description": "Refuses to save a plan that names no sefer: under R3 an amount belongs to a step, so there is nothing to place the number on (S19)."
+  },
   "plansUnitsPerDay": "יחידות ביום",
   "plansDuplicate": "העתקה",
   "@plansDuplicate": {
