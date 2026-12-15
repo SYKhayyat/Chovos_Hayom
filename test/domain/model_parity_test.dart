@@ -30,11 +30,11 @@ import 'package:flutter_test/flutter_test.dart';
 /// * **Unit numbering.** The app's units are the sefer's printed numbers (`daf 2` is
 ///   unit 2, via `unitOffset`); the package's are 1-based internal indices. For
 ///   Berachos, `unit = daf - 1`, and a perek map's starts move with it.
-/// * **Weekday numbering.** Both number Sunday as the day after Shabbos, but the
-///   app's is `DateTime.weekday` (Sunday **7**) while the package's is `date.weekday`
-///   (Sunday **0**). Every other day agrees, which is exactly what makes the pair
-///   worth pinning: a port that copies the app's seven would quietly move every
-///   Sunday row to Monday.
+/// * **Weekday numbering.** This used to be the sharpest difference between the two:
+///   the app stored `DateTime.weekday` (Sunday **7**) and the package read
+///   `date.weekday` (Sunday **0**), so every other day agreed and a copied constant
+///   would have moved every Sunday row to Monday without a symptom. It is now one
+///   numbering in both — `DateTime`'s — and the check below is what keeps it that way.
 void main() {
   // Wednesday 2026-03-11, and the week around it, so a weekday row and a plain day
   // are both in the window.
@@ -222,16 +222,15 @@ void main() {
     expect(appAsk(appWed, wednesday, fold), 3);
     expect(packageAsk(pkgWed, model.Day(wednesday.ordinal), log), 3);
 
-    // **Sunday is where a copied constant goes wrong.** The app says 7 and the
-    // package says 0 for the same day; a port that carried 7 across would move the
-    // row to Monday and nothing would look broken — the plan would just ask on the
-    // wrong day.
+    // **Sunday is the day the two numberings disagreed about**, so it is the one that
+    // has to be checked: both now say 7, which is `DateTime.sunday` and what every
+    // stored Sunday row in the app already means.
     final sunday = wednesday + 4;
     expect(sunday.weekday, DateTime.sunday);
     expect(
       model.Day(sunday.ordinal).weekday,
-      0,
-      reason: 'the package numbers Sunday 0; the app numbers it 7',
+      DateTime.sunday,
+      reason: 'one numbering in both, and it is DateTime\'s',
     );
     final appSun = appPlan(
       when: const app.WhenTable([
@@ -242,7 +241,7 @@ void main() {
       model.Row(
         id: 'r1',
         itemId: 'i1',
-        when: const model.OnWeekday(0),
+        when: const model.OnWeekday(DateTime.sunday),
         op: model.RowOp.set,
         from: const model.Day(0),
         amount: const model.CountAmount(4),

@@ -192,7 +192,7 @@ class _ProgressChart extends StatelessWidget {
     final first = stats.series.first.day;
     final spots = [
       for (final p in stats.series)
-        FlSpot(p.day.difference(first).toDouble(), p.cumulative.toDouble()),
+        FlSpot(p.day.daysBetween(first).toDouble(), p.cumulative.toDouble()),
     ];
     final scheme = Theme.of(context).colorScheme;
     return LineChart(

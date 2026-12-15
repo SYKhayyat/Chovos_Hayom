@@ -123,7 +123,7 @@ class LogActivity {
 
     // Don't average over days before the user ever started learning.
     final effectiveStart = earliest > windowStart ? earliest : windowStart;
-    return inWindow.length / (today.difference(effectiveStart) + 1);
+    return inWindow.length / (today.daysBetween(effectiveStart) + 1);
   }
 
   /// Consecutive-day learning streak ending at [today]. The streak is still

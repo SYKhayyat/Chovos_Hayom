@@ -51,23 +51,23 @@ void main() {
     test('adding and subtracting days round-trips', () {
       final d = Day.of(DateTime(2026, 8, 5));
       expect(d + 10 - 10, d);
-      expect((d + 1).difference(d), 1);
-      expect((d - 1).difference(d), -1);
-      expect(d.difference(d), 0);
+      expect((d + 1).daysBetween(d), 1);
+      expect((d - 1).daysBetween(d), -1);
+      expect(d.daysBetween(d), 0);
     });
 
-    test('difference counts calendar days across a month and a year end', () {
+    test('daysBetween counts calendar days across a month and a year end', () {
       expect(
-        Day.of(DateTime(2026, 9, 1)).difference(Day.of(DateTime(2026, 8, 1))),
+        Day.of(DateTime(2026, 9, 1)).daysBetween(Day.of(DateTime(2026, 8, 1))),
         31,
       );
       expect(
-        Day.of(DateTime(2027, 1, 1)).difference(Day.of(DateTime(2026, 1, 1))),
+        Day.of(DateTime(2027, 1, 1)).daysBetween(Day.of(DateTime(2026, 1, 1))),
         365,
       );
       // 2028 is a leap year.
       expect(
-        Day.of(DateTime(2029, 1, 1)).difference(Day.of(DateTime(2028, 1, 1))),
+        Day.of(DateTime(2029, 1, 1)).daysBetween(Day.of(DateTime(2028, 1, 1))),
         366,
       );
     });
@@ -144,7 +144,7 @@ void main() {
       var day = Day.of(DateTime(2026, 1, 1));
       for (var i = 0; i < 365; i++) {
         final next = day + 1;
-        expect(next.difference(day), 1, reason: 'from $day to $next');
+        expect(next.daysBetween(day), 1, reason: 'from $day to $next');
         // Counting forward must agree with naming the date outright — the two
         // ways the old code arrived at "tomorrow", which disagreed on the two
         // transition days.

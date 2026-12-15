@@ -218,7 +218,7 @@ class Cli {
           DayKindAssignment(kindId: id, from: from, to: to),
         );
         _store.write(Store.replace(doc, kinds: kinds, dayKinds: dayKinds));
-        final days = to - from + 1;
+        final days = to.daysBetween(from) + 1;
         say(
           'marked $days day${days == 1 ? '' : 's'} as $name'
           '${days == 1 ? ' ($from)' : ' ($from to $to)'}',

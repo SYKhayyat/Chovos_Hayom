@@ -215,9 +215,19 @@ int askUnits(Ask ask) => ask is AskCount ? ask.units : -1;
 void main() {
   section('day');
   eq('2026-01-24 is Shabbos', jan24.weekday, 6);
-  eq('20 days between 04 and 24 Jan', jan24 - jan04, 20);
+  eq('20 days between 04 and 24 Jan', jan24.daysBetween(jan04), 20);
   eq('parse/format round trip', Day.parse(jan21.toString()), jan21);
-  eq('Sunday is 0', Day.parse('2026-01-25').weekday, 0);
+  // **`DateTime`'s numbering, not a Sunday-zero convention.** Every picker and every
+  // stored weekday row in the app already speaks `DateTime.monday`..`DateTime.sunday`,
+  // so a day numbered any other way would need a translation at one boundary and a
+  // silent off-by-one at the other.
+  eq('Sunday is 7', Day.parse('2026-01-25').weekday, 7);
+  eq('midnight is local, date is UTC', Day.parse('2026-01-25').midnight.isUtc, false);
+  eq('and both are the same calendar fields', Day.parse('2026-01-25').midnight.day, 25);
+  eq('contains its own midnight', Day.parse('2026-01-25').contains(Day.parse('2026-01-25').midnight), true);
+  eq('a day plus n', Day.parse('2026-01-24') + 7, Day.parse('2026-01-31'));
+  eq('and minus n', Day.parse('2026-01-24') - 7, Day.parse('2026-01-17'));
+  eq('addDays goes back', Day.parse('2026-01-24').addDays(-7), Day.parse('2026-01-17'));
 
   section('units (R18)');
   final bb = bavaBasra();

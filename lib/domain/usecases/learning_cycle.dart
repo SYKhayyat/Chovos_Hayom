@@ -96,7 +96,7 @@ class SequentialCycle {
   List<CycleDay> unitsOn(DateTime date) {
     final total = totalUnits;
     if (total <= 0 || unitsPerDay <= 0) return const [];
-    final day = Day.of(date).difference(Day.of(startDate));
+    final day = Day.of(date).daysBetween(Day.of(startDate));
     if (day < 0) return const [];
 
     final out = <CycleDay>[];
@@ -134,7 +134,7 @@ class SequentialCycle {
   int cycleNumberOn(DateTime date) {
     final total = totalUnits;
     if (total <= 0 || unitsPerDay <= 0) return 1;
-    final day = Day.of(date).difference(Day.of(startDate));
+    final day = Day.of(date).daysBetween(Day.of(startDate));
     if (day < 0) return 0;
     return (day * unitsPerDay) ~/ total + 1;
   }

@@ -66,7 +66,7 @@ class TargetSetting {
     // twice a year and an hours-divided-by-24 truncates the 23 to zero.
     final rate = PacingSolver.perDayFlat(
       remaining: remaining,
-      days: target.difference(today) + 1,
+      days: target.daysBetween(today) + 1,
     );
     // **One a day at least.** A target in the past, or one that leaves no room,
     // still has to ask for something: a plan that asks 0 would be a plan that can

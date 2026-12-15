@@ -100,7 +100,7 @@ Standing standingFor({
   final from = since ?? _firstDay(plan, log, asOf) ?? asOf;
   var activeDays = 0;
   var askedTotal = 0;
-  final window = asOf - from;
+  final window = asOf.daysBetween(from);
   final cap = math.min(window, 3660);
   for (var i = 0; i < cap; i++) {
     final day = from.addDays(i);
@@ -128,7 +128,7 @@ Standing standingFor({
   final target = _targetOf(plan);
   if (target != null && total != null && target > asOf) {
     var askingDays = 0;
-    final span = target - asOf;
+    final span = target.daysBetween(asOf);
     for (var i = 0; i < span; i++) {
       final asked = _askedOn(
         plan,

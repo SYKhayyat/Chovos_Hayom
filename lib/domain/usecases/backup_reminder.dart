@@ -136,7 +136,7 @@ class BackupReminder {
   /// as a day younger and the reminder went quiet for a day. [Day] subtraction
   /// is integer arithmetic on a day count, so there is no hour to lose.
   static int _wholeDaysBetween(DateTime from, DateTime to) {
-    final days = Day.of(to).difference(Day.of(from));
+    final days = Day.of(to).daysBetween(Day.of(from));
     return days < 0 ? 0 : days;
   }
 }

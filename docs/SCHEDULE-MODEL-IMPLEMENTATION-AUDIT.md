@@ -65,15 +65,19 @@ user already typed. Written down here so the next session starts from a map rath
 
 | # | Shape | Where the two differ | What adoption requires |
 |---|---|---|---|
-| 1 | **Weekday numbering** | the app's is `DateTime.weekday`, Sunday **7** (`item_when.dart`, "`DateTime.monday` … `DateTime.sunday`"); the package's is `Day.weekday`, Sunday **0** (`day.dart`, "0 = Sunday … 6 = Saturday") | a ruling on which numbers a *stored* row holds. Weekday rows are in every backup, so this is a data migration, not a rename — `model_parity_test.dart` pins both numbers so the choice cannot drift |
+| 1 | **Weekday numbering** | **decided and done.** The app's stored rows are `DateTime.weekday`, Sunday **7**; the package read `date.weekday % 7`, Sunday **0**. With no data in the world to migrate, the package took `DateTime`'s numbering — Sunday 7 — so a stored row means one thing everywhere and no backup needs rewriting. `model_parity_test.dart` now pins the *agreement* rather than the difference |
 | 2 | **Layers** | `LogFold` carries per-layer completion (`completedByNode`: unit → *set of layer ids*) and eleven call sites read it; **the package has no layer concept at all** | extending the package with what `ARCHITECTURE.md §1` already says the app does, then folding `Log` over it. This is the largest piece and the only one that is new work rather than a move |
 | 3 | **The event shape** | the app stores events in a drift table (`LearningEvents`: `layers`, `batchId`, `note`, `durationMin`, `planId`) and its `LearningEvent.action` is an enum over done/undone/reviewed; the package's `Mark` has `seq`, `seferId`, `unit`, `day`, `kind`, `planId`, `durationMin`, `haara` | a schema migration for the log — the one table that is never re-tagged (`R1`), so the mapping has to be total and provably lossless before anything reads the other side |
 
 **The order that keeps the tree green at every step**, each with the check that says it worked:
 
-1. **`Day`** — after decision 1. `lib/core/day.dart` becomes the package's `Day` plus nothing; every
-   `weekday` read converts at the one boundary. *Check:* `model_parity_test`'s weekday case plus a
-   whole-suite run.
+1. **`Day`** — **done.** `lib/core/day.dart` is now an export of the package's `Day` plus a date
+   picker's floor, and the app's class is gone rather than wrapped. Adopting it settled two API
+   questions the same way: arithmetic is `operator +`/`operator -` on an `int` (a schedule says
+   "the day before" far more often than it subtracts two days), and the difference is the named
+   `daysBetween`, exactly where the app's `difference` was. `midnight` is the app's name for *local*
+   midnight and the package keeps `date` for the timezone-free one, so the two conversions are no
+   longer one ambiguous method.
 2. **The steps** — `PlanItem` and `WhenTable` onto the package's `Item`/`Row`. *Check:* `plan_parity`
    cases for a table and a boundary, plus `item_when_test` and `plans_advanced_screen_test`.
 3. **The plan** — `LearningPlan` onto `Plan`, with `PlanCopy` collapsing into `Plan.duplicate`.

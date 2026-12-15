@@ -32,7 +32,7 @@ List<UnitRef> reviewDue({
 
   final out = <UnitRef>[];
   for (final entry in last.entries) {
-    final age = day - entry.value;
+    final age = day.daysBetween(entry.value);
     // Windows union: a unit 200 days old is one unit, not three.
     if (windows.any((w) => age >= w)) out.add(entry.key);
   }

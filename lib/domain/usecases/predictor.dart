@@ -79,7 +79,7 @@ class Predictor {
     required Day target,
   }) {
     if (remaining <= 0) return 0;
-    final days = target.difference(from);
+    final days = target.daysBetween(from);
     if (days < 0) return double.infinity;
     return remaining / (days + 1);
   }

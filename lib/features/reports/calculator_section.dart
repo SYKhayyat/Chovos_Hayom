@@ -335,7 +335,7 @@ class _CalculatorSectionState extends ConsumerState<CalculatorSection>
         // ask for — following it exactly still finishes late.
         final perDay = PacingSolver.perDayFlat(
           remaining: remaining,
-          days: Day.of(_target).difference(today) + 1,
+          days: Day.of(_target).daysBetween(today) + 1,
         );
         if (perDay <= 0) return l10n.calculatorPickFutureDate;
         return l10n.calculatorRequiredRate(
@@ -354,7 +354,7 @@ class _CalculatorSectionState extends ConsumerState<CalculatorSection>
     if (date == null) return l10n.calculatorNeverFinish;
     return l10n.calculatorFinishOn(
       DateDisplay.format(date.midnight, mode),
-      date.difference(today),
+      date.daysBetween(today),
     );
   }
 }

@@ -57,7 +57,7 @@ double naiveAveragePerDay(
   }
   if (inWindow.isEmpty || earliest == null) return 0;
   final effectiveStart = earliest > windowStart ? earliest : windowStart;
-  return inWindow.length / (today.difference(effectiveStart) + 1);
+  return inWindow.length / (today.daysBetween(effectiveStart) + 1);
 }
 
 int naiveStreak(List<LearningEvent> events, {required DateTime now}) {
