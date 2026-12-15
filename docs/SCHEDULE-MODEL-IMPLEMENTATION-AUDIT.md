@@ -100,7 +100,20 @@ user already typed. Written down here so the next session starts from a map rath
    boundary, `item_when_test`, `plans_advanced_screen_test`, and `day_ledger_screen_test`'s
    twenty-one.
 3. **The plan** — `LearningPlan` onto `Plan`, with `PlanCopy` collapsing into `Plan.duplicate`.
-   *Check:* the JSON round-trip tests, and a v8 backup imported.
+   **The conversion is written and proved before it is adopted** (`test/domain/plan_conversion.dart`
+   + `plan_conversion_test.dart`): the app keeps a plan's *firing* in `assignments` and its *amount*
+   in `when` rows while the package keeps both in one row table, so the mapping is a real statement —
+   a daily rule is one `AnyDay` row per day it fires, a weekday or month-day set is one row each, a
+   Hebrew day is `OnHebrewDay` with the calendar supplied (`R15`), an override window is a row with a
+   null amount, and the app's printed unit numbers shift to the package's indices. Seven cases agree
+   with the app's own answer; a boolean tree of rules is refused rather than approximated.
+
+   **What the conversion refuses today, and why it is the next work rather than a detail:** a
+   **chain** (`items.length > 1`) — the app's `flowsToNextItem` is a second question on top of the
+   package's "the next step waits", and the two have to be reconciled before a chain can be
+   converted — and a **review step**, which is a derived scope (`ReviewScope`) rather than rows. Until
+   those two are mapped, step 3 can only switch single-step, non-review plans; the switch itself is
+   then mechanical and is checked by the parity file rather than by hope.
 4. **The fold** — `FoldLog` onto `Log`, after decision 2. *Check:* `fold_log_test` (the largest suite
    here), and every screen that reads it.
 5. **The solvers** — `DayAmount`/`PlanRate`/`Recompute`/`Spillover`/`PlanTargets` onto `ask.dart`,
