@@ -125,6 +125,18 @@ user already typed. Written down here so the next session starts from a map rath
    there is nothing left — now `AskNone('scope finished')` (`a7cd8a4`).
 4. **The fold** — `FoldLog` onto `Log`, after decision 2. *Check:* `fold_log_test` (the largest suite
    here), and every screen that reads it.
+
+   **The fold stays, and that is the finding.** `LogFold` is an *index* built once so a tap answers
+   in constant time over years of history — with per-day pass counts, plan-scoped maps, review counts
+   and annotations that the package's `Log` does not index at all. Replacing it with `Log` would be a
+   performance regression, not a unification. What adoption replaces is the fold's **interpretation**
+   of the log, which is the part with rules in it.
+
+   So step 4's first half is a *conversion at the boundary* (`test/domain/log_conversion.dart`) plus
+   `log_parity_test`: one event sequence, both models, the same questions asked of both. It found
+   four real errors on the package side in one sitting (`95cd0b0`) — `isDone` ignoring layers,
+   `lastLearnedDay` dating withdrawn work, `passes` counting reviews, `reviewDue` keeping un-learned
+   units due forever. Each was a rule the app already had right and the package had written twice.
 5. **The solvers** — `DayAmount`/`PlanRate`/`Recompute`/`Spillover`/`PlanTargets` onto `ask.dart`,
    `rate.dart`, `review.dart`, `ledger.dart`. *Check:* `ask_reaches_solvers_test`, and the day sheet's
    nineteen.
