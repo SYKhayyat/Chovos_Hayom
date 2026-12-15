@@ -19,7 +19,8 @@
     },
     {
       "id": 2,
-      "title": "run the app on the moto g stylus (ZA2238DZ92)",
+      "title": "run the app on the moto g stylus (ZA2238DZ92) — the APK builds, nothing has run on hardware",
+      "note": "Toolchain fixed in 16da427 (docs/ANDROID-BUILD.md): flutter build apk --debug succeeds, 193 MB, arm64 + both catalog assets inside. What remains is the phone: plug in ZA2238DZ92 and run `PATH=$HOME/flutter-3.44.4/bin:$PATH flutter run -d ZA2238DZ92`.",
       "state": "todo",
       "branch": "schedule-model",
       "location": {
@@ -29,7 +30,7 @@
         "kind": "manual"
       },
       "created": "2026-12-15T02:03:49.837032580Z",
-      "updated": "2026-12-15T02:03:49.837032580Z"
+      "updated": "2026-12-15T13:06:35.072478084Z"
     },
     {
       "id": 3,
@@ -61,5 +62,5 @@
       "updated": "2026-12-15T11:51:26.759278634Z"
     }
   ],
-  "last_commit": "90ff36e1976ff0b0e4ba306c7e5e53ab330575f1"
+  "last_commit": "16da4277b10a9546c00337a30c21ed89515c5dd3"
 }
