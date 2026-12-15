@@ -78,11 +78,24 @@ class DayAmount {
   /// is [LearningPlan.unitsPerDay]. Reading it here rather than in the reader is
   /// what keeps the calendar, the day sheet and the projection from each having
   /// their own opinion about which row speaks for Friday.
+  ///
+  /// **[base] is for the caller that has a better number than [unitsPerDay].**
+  /// `R25`'s boundary amount is one: "the rest of the perek" is only knowable with
+  /// the log in hand, so it cannot be a field on the plan — the caller that has the
+  /// fold passes it here, and the table still decides *whether* the base is what
+  /// speaks on this day (a named date or a weekday row wins over it, `R3`). Left
+  /// null, the base is the plan's own stated rate, which is what every caller
+  /// without a log reads.
   static int of(
     LearningPlan plan,
     DayInfo info, {
     Set<String> dayTypes = const {},
-  }) => plan.when.amountFor(info.day, dayTypes, fallback: plan.unitsPerDay);
+    int? base,
+  }) => plan.when.amountFor(
+    info.day,
+    dayTypes,
+    fallback: base ?? plan.unitsPerDay,
+  );
 
   /// How much **[plan] as a whole** asks for on the day — its own amount, or the
   /// sum of what its items ask when they speak for themselves.

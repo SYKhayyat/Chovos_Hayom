@@ -121,6 +121,10 @@ class _AdvancedFormState extends ConsumerState<_AdvancedForm> {
       overrides: p.overrides,
       displayCalendar: p.displayCalendar,
       unitsPerDay: p.unitsPerDay,
+      // The boundary (`R25`) is not edited on this screen and must survive a save
+      // all the same: `F26`'s rule is that a thing the editor does not show is
+      // carried, never dropped.
+      until: p.until,
       when: WhenTable.ofParts(
         weekdays: _weekdays,
         dates: _dates,

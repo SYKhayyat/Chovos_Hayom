@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../application/perakim.dart';
 import '../../application/day_kinds.dart';
 import '../../application/plans.dart';
 import '../../application/providers.dart';
@@ -290,6 +291,10 @@ class _PlannerCalendarScreenState extends ConsumerState<PlannerCalendarScreen> {
     // Which kinds of day cover a date. Read once here rather than inside the cell
     // builder: a month is 42 cells and a kind edit should repaint the grid once.
     final dayTypes = ref.watch(dayKindsProvider).onDay;
+    // Started here so the day sheet can read it without a subscription: a plan whose
+    // day is a boundary (`R25`) needs the perek table the moment the sheet opens, and
+    // the calendar is the screen every sheet is opened from.
+    ref.watch(perekMapsProvider);
     void onDay(Day day) => _openDay(context, ref, day, config);
 
     return switch (range) {

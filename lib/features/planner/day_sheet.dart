@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../common/unit_tick.dart';
 
 import '../../application/day_kinds.dart';
+import '../../application/perakim.dart';
 import '../../application/plans.dart';
 import '../../application/providers.dart';
 import '../../application/settings.dart';
@@ -288,6 +289,17 @@ class DaySheet extends ConsumerWidget {
     final catalog = ref.watch(mergedCatalogProvider).asData?.value;
     final fold = ref.watch(foldProvider).asData?.value;
     if (catalog == null || fold == null) return const [];
+    // The perek table, for the plans whose day is a boundary rather than a rate
+    // (`R25`). Absent is fine and is what a sefer without a map gets: the plan
+    // asks its stated rate.
+    //
+    // **Read, not watched.** This runs inside a build, and a `FutureProvider`
+    // watched for the first time there marks the scope dirty while the framework is
+    // building it — `day_sheet_layout_test` catches exactly that. The table changes
+    // only when the asset does, so there is nothing here to rebuild for, and the
+    // calendar above watches it and starts the load on the frame the sheet is opened
+    // from.
+    final perakim = ref.read(perekMapsProvider).asData?.value;
     return DayLedger.forDay(
       firing,
       catalog,
@@ -295,6 +307,7 @@ class DaySheet extends ConsumerWidget {
       day,
       layers: ref.watch(layerRolesProvider),
       dayTypes: ref.watch(dayKindsProvider).onDay,
+      perakim: perakim == null ? null : (nodeId) => perakim[nodeId],
     );
   }
 

@@ -536,6 +536,8 @@
   "plansNameHint": "דף יומי",
   "plansUnitsPerDay": "יחידות ביום",
   "plansUnitsPerDayHelp": "מה שיום רגיל מבקש. אפשר לשנות כל יום.",
+  "plansUntilPerek": "לסיים את הפרק",
+  "plansUntilPerekHelp": "היום מבקש את מה שנשאר בפרק שאתה בו. הקצב שלמעלה נשאר הקצב הרגיל של התוכנית, והוא מה שהלוח מציג.",
   "plansPerFiring": "יחידות בכל הפעלה",
   "plansWhen": "מתי מתפעלת",
   "plansRuleDaily": "כל יום",

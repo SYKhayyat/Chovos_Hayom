@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../application/perakim.dart';
 import '../../application/plans.dart';
 import '../../application/settings.dart';
 import '../../core/calendar.dart';
@@ -8,6 +9,7 @@ import '../../core/date_parse.dart';
 import '../../core/parse.dart';
 import '../../domain/usecases/item_when.dart';
 import '../../domain/usecases/learning_plan.dart';
+import '../../domain/usecases/plan_ask.dart';
 import '../../domain/usecases/recurrence.dart';
 import '../../app/routes.dart';
 import '../../l10n/generated/app_localizations.dart';
@@ -61,6 +63,9 @@ class _PlanFormState extends ConsumerState<_PlanForm> {
   late SpilloverMode _spillover;
   late bool _flows;
 
+  /// Whether the plan's day is a **boundary** rather than a rate (`R25`).
+  late bool _untilPerek;
+
   /// The one place a bad number is reported. Not a per-field error because there
   /// is one rule: no amount is not a valid plan.
   String? _error;
@@ -77,6 +82,7 @@ class _PlanFormState extends ConsumerState<_PlanForm> {
     _perFiring = TextEditingController(text: '${rule?.unitsPerFiring ?? 1}');
     _spillover = p?.spillover ?? SpilloverMode.ignore;
     _flows = p?.flowsToNextItem ?? false;
+    _untilPerek = p?.until == PlanAsk.perek;
 
     final r = rule?.rule;
     if (r is WeekdayRule) {
@@ -104,6 +110,22 @@ class _PlanFormState extends ConsumerState<_PlanForm> {
     _unitsPerDay.dispose();
     _perFiring.dispose();
     super.dispose();
+  }
+
+  /// Whether "finish the perek" can be offered at all.
+  ///
+  /// It needs a sefer whose perakim the app has a map for (`F2`): five sefers in the
+  /// bundled catalog have none, and a switch that promised a boundary nobody can
+  /// compute would be a setting in force that does nothing — the failure this
+  /// codebase treats as worse than an absent control.
+  bool _canFinishPerek() {
+    final maps = ref.watch(perekMapsProvider).asData?.value;
+    if (maps == null) return false;
+    for (final item in widget.existing?.items ?? const <PlanItem>[]) {
+      if (item.isReview) continue;
+      if (maps.containsKey(item.nodeId)) return true;
+    }
+    return false;
   }
 
   /// Parses a whole-number field, refusing anything else.
@@ -162,6 +184,9 @@ class _PlanFormState extends ConsumerState<_PlanForm> {
       overrides: existing?.overrides ?? const [],
       displayCalendar: existing?.displayCalendar ?? RuleCalendar.gregorian,
       unitsPerDay: perDay,
+      // Only '"perek"' exists today, so the switch is the whole vocabulary. A plan
+      // whose sefer has no map keeps the flag off — see [_canFinishPerek].
+      until: _untilPerek ? PlanAsk.perek : null,
       when: existing?.when ?? WhenTable.empty,
       spillover: _spillover,
       items: existing?.items ?? const [],
@@ -204,6 +229,7 @@ class _PlanFormState extends ConsumerState<_PlanForm> {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
+    final canFinishPerek = _canFinishPerek();
     final mode = ref.watch(settingsProvider.select((s) => s.calendar));
 
     return Scaffold(
@@ -235,6 +261,20 @@ class _PlanFormState extends ConsumerState<_PlanForm> {
             helper: l10n.plansUnitsPerDayHelp,
             onChanged: () => setState(() => _error = null),
           ),
+          // Shown when the plan can be asked for a boundary, **and kept when it
+          // already has one**: a saved flag the editor hid would be dropped by the
+          // next save (F26), and the user would have no way to see why his day
+          // changed.
+          if (canFinishPerek || _untilPerek)
+            SwitchListTile(
+              key: const ValueKey('plan-until-perek'),
+              contentPadding: EdgeInsets.zero,
+              dense: true,
+              value: _untilPerek,
+              title: Text(l10n.plansUntilPerek),
+              subtitle: Text(l10n.plansUntilPerekHelp),
+              onChanged: (v) => setState(() => _untilPerek = v),
+            ),
           const SizedBox(height: 12),
           _AmountField(
             controller: _perFiring,

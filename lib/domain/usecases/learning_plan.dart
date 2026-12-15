@@ -562,6 +562,7 @@ class LearningPlan {
     this.overrides = const [],
     this.displayCalendar = RuleCalendar.gregorian,
     this.unitsPerDay = 1,
+    this.until,
     this.when = WhenTable.empty,
     this.spillover = SpilloverMode.ignore,
     this.items = const [],
@@ -586,6 +587,27 @@ class LearningPlan {
   /// projection read, so a plan can state "ten a day" once and have every day
   /// answer that unless an override says otherwise.
   final int unitsPerDay;
+
+  /// The **boundary** the plan's base amount means, or null for "no boundary"
+  /// (`R25`).
+  ///
+  /// `'perek'` says the day's ask is *the rest of the perek the learner is in*,
+  /// which is a number that changes every day and that no field could hold. It is
+  /// resolved where the log is in hand — [PlanAsk] — so this file stays a
+  /// description of the plan and not a cache of an answer.
+  ///
+  /// **A narrower row still wins.** "Five on Fridays, the rest of the perek
+  /// otherwise" is a sentence the table already speaks (`R3`), and the boundary is
+  /// the *base* whose place in that order this preserves.
+  ///
+  /// **[unitsPerDay] is not dead when this is set.** It is the number every reader
+  /// without a log has — the calendar cell, the pacing check, the target date —
+  /// and the honest name for it there is "the plan's stated rate", which for a
+  /// boundary plan is what the user expects on an ordinary day. It is also the
+  /// fallback when the sefer has no perek map (five sefers have none, `F2`): a
+  /// boundary that cannot be read leaves the plan asking its rate rather than
+  /// nothing.
+  final String? until;
 
   /// What this plan asks for on a day nothing narrower covers, as **one table of
   /// rows** (`R3`): a named date, a range, a weekday, or a kind of day.
@@ -650,6 +672,8 @@ class LearningPlan {
     'assignments': [for (final a in assignments) a.toJson()],
     'overrides': [for (final o in overrides) o.toJson()],
     'unitsPerDay': unitsPerDay,
+    // Omitted when null, which is every plan that states a count.
+    if (until != null) 'until': until,
     'spillover': spillover.name,
     if (items.isNotEmpty) 'items': [for (final i in items) i.toJson()],
     'flowsToNextItem': flowsToNextItem,
@@ -687,6 +711,11 @@ class LearningPlan {
           ),
       ],
       unitsPerDay: unitsPerDay,
+      // A boundary this build does not know is read as none, the same way an
+      // unknown spillover reads as `ignore`: the plan still schedules, it just
+      // asks its stated rate instead of a boundary it cannot compute. Reading it
+      // as an error would refuse a whole file over one newer field.
+      until: json['until'] is String ? json['until'] as String : null,
       // An unknown name falls back to `ignore` rather than throwing: a plan
       // written by a newer build, or a hand-edited file, should still schedule.
       // Nothing about the plan's *dates* changes, only how a missed day is read,
@@ -885,6 +914,7 @@ class LearningPlan {
         assignments: assignments,
         overrides: overrides,
         unitsPerDay: unitsPerDay,
+        until: until,
         spillover: spillover,
         items: next,
         flowsToNextItem: flowsToNextItem,
@@ -950,6 +980,7 @@ class LearningPlan {
       other.name == name &&
       other.displayCalendar == displayCalendar &&
       other.unitsPerDay == unitsPerDay &&
+      other.until == until &&
       other.spillover == spillover &&
       other.flowsToNextItem == flowsToNextItem &&
       other.startDay == startDay &&
@@ -965,6 +996,7 @@ class LearningPlan {
     name,
     displayCalendar,
     unitsPerDay,
+    until,
     spillover,
     startDay,
     pacing,

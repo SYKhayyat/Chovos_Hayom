@@ -171,9 +171,14 @@ void main() {
     test('a unit done on ANOTHER day is neither done here nor outstanding', () {
       // Ticking it Thursday when you did it Monday does not make Thursday look
       // done — and it is not work still owed either. Shown, and its own state.
-      final fold = FoldLog.fold([done('shabbos', 2, monday)]);
+      //
+      // **Unit 3 and not unit 2**, because the day's list now starts where the
+      // learner is (`F27`): a unit the plan has already finished is behind the
+      // window, and this state is visible only for a unit still in it — one the
+      // plan owes and the log has an earlier answer for.
+      final fold = FoldLog.fold([done('shabbos', 3, monday)]);
       final units = DayLedger.unitsFor(plan(), catalog, fold, day);
-      final u = units.first;
+      final u = units[1];
       expect(u.doneHere, isFalse);
       expect(u.doneElsewhere, isTrue);
       expect(u.doneOn, Day.of(monday));

@@ -155,9 +155,9 @@ void main() {
     testWidgets('its due unit is a row of its own, named as chazara', (
       tester,
     ) async {
-      // Unit 2 was learned ten days ago, so it is due; the plan also learns three
-      // today, and unit 2 is one of those three. The two claims are different and
-      // both belong on the list.
+      // Unit 2 was learned ten days ago, so it is due for review — and because it is
+      // done, today's three are units 3, 4 and 5. The two claims are different and
+      // both belong on the list: the review of 2, and the learning of what is next.
       final repo = memoryRepository();
       await repo.addEvent(
         LearningEvent(
@@ -173,7 +173,7 @@ void main() {
       );
       await openSheet(tester, plans: planWithReview(), repo: repo);
 
-      expect(box(2), findsOneWidget, reason: "today's learning");
+      expect(box(3), findsOneWidget, reason: "today's learning");
       expect(
         find.byKey(const ValueKey('ledger-daf-yomi-$shabbos-2-0-review')),
         findsOneWidget,

@@ -3,10 +3,13 @@ import '../../core/planner_dates.dart';
 import '../entities/catalog.dart';
 import '../entities/catalog_node.dart';
 import '../entities/layer.dart';
+import '../entities/perek_map.dart';
 import 'day_amount.dart';
+import 'plan_ask.dart';
 import 'fold_log.dart';
 import 'layer_roles.dart';
 import 'learning_plan.dart';
+import 'plan_position.dart';
 import 'plan_run.dart';
 import 'review_due.dart';
 
@@ -171,8 +174,21 @@ class DayLedger {
     Day day, {
     LayerRoles? layers,
     DayTypesOf dayTypes = noDayTypes,
+    PerekMap? Function(String nodeId)? perakim,
   }) {
-    final amount = DayAmount.of(plan, dayInfoFor(day), dayTypes: dayTypes(day));
+    // **The plan's day, which is not always its rate** (`R25`): a plan asking for
+    // the rest of the perek wants a number only the log can say. [PlanAsk] falls
+    // straight through to [DayAmount.of] for a plan that states a count, so this is
+    // one question with one answer either way.
+    final amount = PlanAsk.amountFor(
+      plan: plan,
+      day: day,
+      info: dayInfoFor(day),
+      catalog: catalog,
+      fold: fold,
+      perakim: perakim,
+      dayTypes: dayTypes(day),
+    );
     if (amount <= 0) return const [];
 
     final out = <LedgerUnit>[];
@@ -183,11 +199,23 @@ class DayLedger {
     // row's own index would have made Daf Yomi's first three dapim read as three
     // passes of one unit.
     final seen = <(String, int), int>{};
-    for (final range in PlanRange.rangesOf(plan, catalog)) {
+    // **Where the plan has got to, so the day offers the work that is next.** A
+    // plan walked from its range's start would show dapim 2–6 on day forty with all
+    // of them already ticked, and the one question this list answers — "what do I
+    // learn today" — with yesterday's answer. `R25`'s boundary makes it plain: the
+    // ask is the rest of the perek from *here*, and rows from the start would be a
+    // different perek.
+    final position = PlanProgress.positionOn(plan, catalog, fold, day);
+    final from = position.unitIndex;
+    final current = position.itemIndex;
+    final ranges = PlanRange.rangesOf(plan, catalog);
+    for (var i = 0; i < ranges.length; i++) {
       if (out.length >= amount) break;
+      final range = ranges[i];
       if (range == null) continue;
       for (final (node, unit) in _walk(range, catalog, range.wraps)) {
         if (out.length >= amount) break;
+        if (from != null && i == current && unit < from) continue;
         final occurrence = seen.update(
           (node.id, unit),
           (n) => n + 1,
@@ -314,6 +342,7 @@ class DayLedger {
     Day day, {
     LayerRoles? layers,
     DayTypesOf dayTypes = noDayTypes,
+    PerekMap? Function(String nodeId)? perakim,
   }) => [
     for (final plan in plans)
       if (PlannerSchedule.assignmentsOn(plan, dayInfoFor(day)).isNotEmpty)
@@ -325,6 +354,7 @@ class DayLedger {
             day,
             layers: layers,
             dayTypes: dayTypes,
+            perakim: perakim,
           );
           return (plan: plan, units: units);
         }(),

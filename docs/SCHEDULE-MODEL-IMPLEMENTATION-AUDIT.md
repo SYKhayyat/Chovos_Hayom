@@ -15,8 +15,16 @@ need, and **adoption by the app** — F1 and F2, the honest ceiling on this bran
 
 The findings that are left are all one of those two: the **`F15` remainder** in the editor and
 whatever the app has yet to adopt. Everything else — `F2` (both Talmuds), `F3`–`F14`,
-`F16`–`F26` — is closed, and four of those (`F21`–`F24`) are closed *because* the conformance vectors
-were written: the artefact found the defects that the runner alone had never asked about.
+`F16`–`F27` — is closed, and four of those (`F21`–`F24`) are closed *because* the conformance vectors
+were written: the artefact found the defects that the runner alone had never asked about. `F27` is
+closed for a plainer reason — `R25`'s boundary amount could not be honest until the day's ledger
+started from where the learner is.
+
+**`R25` is the last ruling the app could not express, and it can now.** A plan says `until: 'perek'`,
+the day's ask is resolved with the log in hand, and the editor offers the switch only where a map
+exists. Two of its limits are stated rather than engineered away: readers without a log (the calendar
+cell, the pacing check, the target date) still use the plan's stated rate until step 9 gives them one
+ask, and a boundary plan is about **one sefer** — the one it is walking.
 
 ## Audit against the plan — R1…R25
 
@@ -648,9 +656,52 @@ learner who has ticked daf 17 has read `17b`. Placing it at 18 would say he is s
 perek after reading its successor's first line. That is not a rounding of the model's amud precision;
 it is what a daf-sized unit can mean, and `PerekMap`'s doc says so where the number is computed.
 
-What remains of the boundary amount is behaviour, not data: `DayAmount` would have to answer "the
-rest of the perek" from the position the user reached, which is a seam in the ledger rather than a
-value a table can hold.
+What remained of the boundary amount was behaviour, not data, and it is built:
+
+* **`LearningPlan.until`** — `'perek'` says the plan's *base* amount is a boundary. `unitsPerDay`
+  stays, and stays meaningful: it is the rate every reader without a log has (the calendar cell, the
+  pacing check, the target) and the fallback when the sefer has no map. A narrower row still wins,
+  because the boundary takes the base's place in the order and not a place of its own (`R3`).
+* **`PlanAsk.amountFor`** — the resolver. It hands `DayAmount.of` a base amount it could not have
+  known (`DayAmount.of(plan, info, base:)`), so there is still one place that decides *which* row
+  speaks; the position comes from `PlanProgress.positionOn`, the app's one answer to "where is the
+  learner", which already honours `flowsToNextItem` and the wrap rule. Every unreadable case falls
+  back to the stated rate — never to `0`, which would claim the learner owes nothing.
+* **The editor** — one switch, shown only for a sefer with a map, and kept visible for a plan that
+  already carries the flag so a save cannot silently drop it (`F26`).
+* **The ledger** — `DayLedger.forDay` takes the perek table and asks `PlanAsk`, and its rows now
+  start at the position (`F27`).
+
+### F27 — the day's ledger walked from the range's start, not from the position
+
+**Found** while wiring `R25`: a boundary amount gave the right *number* and the wrong *units*.
+
+`DayLedger.unitsFor` took `amount` units from `PlanRange.walk`, which begins at the range's first
+unit. Nothing skipped the units already done, so a plan forty dapim into a masechta offered dapim
+2–6 on the day sheet — every row already ticked, subtitled "done elsewhere" — and the one question
+the list answers ("what do I learn today") was answered with the plan's beginning. It was harmless
+while every amount was a rate the user kept in step by hand, and `R25` makes it plain: "the rest of
+the perek" from daf 2 is a different perek from the one the learner is in.
+
+**Fixed** by asking `PlanProgress.positionOn` once per ledger and starting the current item's walk
+at the position: `if (from != null && i == current && unit < from) continue;`. Finished items are
+walked as before (their rows are how a backlog shows), and a wrapping range keeps cycling from its
+own start, which is what "go round again" means.
+
+`day_ledger_screen_test.dart` had one check whose premise was the old behaviour — "the plan also
+learns three today, and unit 2 is one of those three" — and it now reads units 3, 4, 5 with unit 2
+still a **review** row beside them. The test's point (two different claims, two different rows)
+survives unchanged; only which units today holds moved. Recorded here because a test edited to match
+the code must say which is the one that changed and why.
+
+### What the boundary amount still does not reach
+
+**The calendar cell, the pacing check and the target date still read the plan's stated rate.** They
+have no fold, and giving them one is step 9's job (one ask, everywhere). This is not a gap in `R25`'s
+implementation so much as the boundary between what a plan *says* and what its log *knows*: every
+reader without a log gets the number the user typed, and the day sheet gets the truth. A plan whose
+stated rate is far from its boundary will read as two different numbers on two screens until step 9,
+and saying so here is better than a footnote that pretends they agree.
 
 ## Verification
 

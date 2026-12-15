@@ -1,0 +1,48 @@
+{
+  "version": 2,
+  "next_id": 4,
+  "tasks": [
+    {
+      "id": 1,
+      "title": "a boundary amount: report the rest of the perek (R25, audit F15)",
+      "state": "doing",
+      "branch": "schedule-model",
+      "location": {
+        "file": "lib/domain/usecases/day_amount.dart"
+      },
+      "origin": {
+        "kind": "manual"
+      },
+      "created": "2026-12-15T02:03:49.825831217Z",
+      "updated": "2026-12-15T02:50:20.198005242Z"
+    },
+    {
+      "id": 2,
+      "title": "run the app on the moto g stylus (ZA2238DZ92)",
+      "state": "todo",
+      "branch": "schedule-model",
+      "location": {
+        "file": "README.md"
+      },
+      "origin": {
+        "kind": "manual"
+      },
+      "created": "2026-12-15T02:03:49.837032580Z",
+      "updated": "2026-12-15T02:03:49.837032580Z"
+    },
+    {
+      "id": 3,
+      "title": "step 9: lib/ adopts the model package's own types",
+      "state": "todo",
+      "branch": "schedule-model",
+      "location": {
+        "file": "lib/domain/usecases/learning_plan.dart"
+      },
+      "origin": {
+        "kind": "manual"
+      },
+      "created": "2026-12-15T02:03:49.848041472Z",
+      "updated": "2026-12-15T02:03:49.848041472Z"
+    }
+  ]
+}

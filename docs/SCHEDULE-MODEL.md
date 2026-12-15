@@ -417,6 +417,14 @@ already counts this way).
 *Why:* where the amud is primary (Bavli, Yerushalmi) a perek is not a fixed number of units, and
 "finish the perek" is a common ask; where the perek is primary (Mishnayos) a count of 1 says it.
 
+**Built in the app as the plan's `until`** — `until: 'perek'` is the plan saying its base amount is a
+boundary, `PlanAsk.amountFor` resolves it where the log is in hand (the position comes from
+`PlanProgress.positionOn`, so it is the same position the plan screen and the targets read), and the
+editor offers the switch only for a sefer whose perakim the app has a map for. Two consequences worth
+naming: a narrower row still wins, because the boundary is the **base** and not a rule of its own
+(`R3`); and the plan's `unitsPerDay` is not dead when a boundary is on — it is the rate every reader
+without a log uses, and the fallback when the sefer has no map.
+
 **R26 — An ask never exceeds what the scope has left, and never shrinks under the user's finger.**
 Two clauses, one number:
 

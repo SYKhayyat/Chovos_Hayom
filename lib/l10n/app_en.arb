@@ -1690,6 +1690,14 @@
   "plansNameHint": "Daf Yomi",
   "plansUnitsPerDay": "Units per day",
   "plansUnitsPerDayHelp": "What a plain day asks for. Overrides can change any day.",
+  "plansUntilPerek": "Finish the perek",
+  "@plansUntilPerek": {
+    "description": "A switch on the plan editor: the day asks for whatever is left in the perek instead of a fixed number (R25)."
+  },
+  "plansUntilPerekHelp": "A day asks for whatever is left in the perek you are in. The rate above stays the plan's ordinary pace, and is what the calendar shows.",
+  "@plansUntilPerekHelp": {
+    "description": "Explains the boundary amount under the switch, including that the per-day field is still the plan's stated rate."
+  },
   "plansPerFiring": "Units each time it fires",
   "plansWhen": "When it fires",
   "plansRuleDaily": "Every day",

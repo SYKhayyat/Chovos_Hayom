@@ -307,6 +307,7 @@ class Recompute {
       overrides: base.overrides,
       displayCalendar: base.displayCalendar,
       unitsPerDay: base.unitsPerDay,
+      until: base.until,
       when: base.when,
       spillover: base.spillover,
       items: base.items,
