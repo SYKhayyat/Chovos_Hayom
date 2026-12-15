@@ -35,6 +35,7 @@
     {
       "id": 3,
       "title": "step 9: lib/ adopts the model package's own types",
+      "note": "Slices landed: per-step boundary (PlanItem.until, step wins over plan), PlanAsk reads the position once; the solvers take an AskAmount (PlanRate, Recompute.shortfallAsOf, PlanTargets); PlanEdit +/- take the ask; test/domain/model_parity_test.dart compares app vs package (4/4, names the unit-numbering and weekday-numbering mappings); day sheet boundary covered end-to-end. What remains is the type adoption itself: lib/domain/usecases (40k lines) onto packages/chovos_model.",
       "state": "todo",
       "branch": "schedule-model",
       "location": {
@@ -44,7 +45,7 @@
         "kind": "manual"
       },
       "created": "2026-12-15T02:03:49.848041472Z",
-      "updated": "2026-12-15T02:03:49.848041472Z"
+      "updated": "2026-12-15T14:07:15.652317156Z"
     },
     {
       "id": 4,
