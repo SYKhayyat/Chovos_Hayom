@@ -23,8 +23,19 @@ started from where the learner is.
 **`R25` is the last ruling the app could not express, and it can now.** A plan says `until: 'perek'`,
 the day's ask is resolved with the log in hand, and the editor offers the switch only where a map
 exists. Both halves are done: the day sheet's rows and **every screen that displays an amount** now ask one
-object (`PlanAsks`), so the calendar and the sheet cannot disagree. What is left of "one ask,
-everywhere" is the solvers — the pacing check and the target verdict — and that is step 9.
+object (`PlanAsks`), so the calendar and the sheet cannot disagree; and the solvers that walk days
+(`PlanRate`, `Recompute.shortfallAsOf`, `PlanTargets`) take the same answer as an `AskAmount`, so
+"asked per day", "still owed" and the target's slide are counted in the amounts the plan really
+asked.
+
+**What is still only in the package, and is the whole of the remaining work here:** the app has its
+own domain model — `lib/domain/usecases/` is 40k lines of it — and the 2,300-line package beside it is
+a second implementation that the app does not use. Everything in the table below marked *app* is a
+consequence of that (`R1`'s one write door, `R2a`'s "start from daf 41", `R9`, `R14`, `R16`'s
+editor command), and one gap is *narrower* than the package rather than merely unadopted: `R25`'s
+boundary is a **plan-level** `until` in the app, while the package makes it a **per-row**
+`BoundaryAmount` — so "this one sefer in the chain finishes its perek" is expressible in the package
+and not yet in the app. Adopting the package's types is `comtai` #3.
 
 ## Audit against the plan — R1…R25
 
