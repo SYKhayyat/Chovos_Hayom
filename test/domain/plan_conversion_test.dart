@@ -15,11 +15,11 @@ import 'package:chovos_hayom/domain/usecases/review_due.dart';
 import 'package:chovos_hayom/core/planner_dates.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-import 'plan_conversion.dart';
+import 'package:chovos_hayom/domain/usecases/plan_to_model.dart';
 
 /// **Is the conversion faithful?** (`comtai` #3, step 3)
 ///
-/// `PlanConversion` says what a `LearningPlan` becomes as a `model.Plan`. This file asks
+/// `PlanToModel` says what a `LearningPlan` becomes as a `model.Plan`. This file asks
 /// both for the amount on a run of days and fails when they disagree — across the four
 /// firing rules the editor offers, an amount override, and a boundary.
 ///
@@ -56,6 +56,9 @@ const yoma = CatalogNode(
 
 final catalog = Catalog(const [shabbosNode, yoma]);
 const perekMap = PerekMap(node: shabbosNode, starts: [2, 13, 17, 26]);
+
+/// The build's perek table: Shabbos has one, Yoma does not.
+PerekMap? _perakim(String nodeId) => nodeId == 'shabbos' ? perekMap : null;
 
 LearningPlan appPlan({
   RecurrenceRule rule = const DailyRule(),
@@ -99,7 +102,7 @@ int packageAsk(
   model.HebrewDate? hebrew,
   bool includeReviews = false,
 }) {
-  final converted = PlanConversion.of(plan, catalog);
+  final converted = PlanToModel.of(plan, catalog, perakim: _perakim);
   var total = 0;
   for (final item in converted.items) {
     if (!includeReviews && item.scope is model.ReviewScope) continue;
@@ -119,7 +122,7 @@ int _askOf(
   final ask = model.askFor(
     plan: converted,
     item: item,
-    day: toModelDay(day),
+    day: PlanToModel.dayOf(day.midnight),
     kinds: const model.DayKinds([]),
     hebrewDate: hebrew,
     log: model.Log([
@@ -128,26 +131,16 @@ int _askOf(
           id: e.id,
           seq: _seq++,
           seferId: e.nodeId,
-          // The app's printed unit is the package's index plus the offset.
-          unit: e.unitIndex - 1,
-          day: toModelDay(Day.of(e.occurredAt)),
+          // The app's printed unit as the package's index — the lib's own shift.
+          unit: PlanToModel.unitIndexOf(e.unitIndex, e.nodeId, catalog),
+          day: PlanToModel.dayOf(e.occurredAt),
           kind: e.action == EventAction.done
               ? model.MarkKind.done
               : model.MarkKind.undone,
           planId: e.planId,
         ),
     ]),
-    sefers: model.SeferIndex([
-      model.Sefer(
-        id: 'shabbos',
-        name: 'Shabbos',
-        unitName: 'daf',
-        unitCount: 63,
-        groupingName: 'perek',
-        grouping: model.UnitMap(const [1, 12, 16, 25]),
-      ),
-      model.Sefer(id: 'yoma', name: 'Yoma', unitName: 'daf', unitCount: 20),
-    ]),
+    sefers: SeferIndexOf.of(catalog, perakim: _perakim),
     plans: model.PlanIndex([converted]),
     withSpillover: false,
   );
@@ -371,7 +364,7 @@ void main() {
     );
     expect(due, hasLength(1), reason: 'one unit is old enough');
 
-    final converted = PlanConversion.of(plan, catalog);
+    final converted = PlanToModel.of(plan, catalog, perakim: _perakim);
     final review = converted.items.firstWhere(
       (item) => item.scope is model.ReviewScope,
     );
@@ -392,7 +385,7 @@ void main() {
       ]),
     );
     expect(
-      () => PlanConversion.of(plan, catalog),
+      () => PlanToModel.of(plan, catalog, perakim: _perakim),
       throwsA(isA<StateError>()),
     );
   });

@@ -7,7 +7,9 @@ import 'package:chovos_hayom/domain/entities/learning_event.dart';
 import 'package:chovos_hayom/domain/usecases/fold_log.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-import 'log_conversion.dart';
+import 'package:chovos_hayom/domain/entities/catalog.dart';
+import 'package:chovos_hayom/domain/entities/catalog_node.dart';
+import 'package:chovos_hayom/domain/usecases/plan_to_model.dart';
 
 /// **Do the app's fold and the package's log read the same marks the same way?**
 ///
@@ -24,6 +26,19 @@ import 'log_conversion.dart';
 /// is deliberate: `LogFold` also carries review counts, annotations and per-day passes scoped
 /// to a plan, which the package's `Log` does not index — those stay the app's.
 const sefer = 'shabbos';
+
+/// A one-sefer catalog numbered from 1, so this file can ask about the **rules** without the
+/// printed-number shift being the thing under test. The shift has its own check.
+final catalog = Catalog(const [
+  CatalogNode(
+    id: 'shabbos',
+    parentId: null,
+    name: 'Shabbos',
+    kind: NodeKind.leaf,
+    unitCount: 63,
+    unitOffset: 1,
+  ),
+]);
 const plan = 'p';
 const other = 'q';
 
@@ -63,7 +78,7 @@ LearningEvent event(
 /// by accident.
 Map<String, Object?> answers(List<LearningEvent> events, int unit) {
   final fold = FoldLog.fold(events);
-  final log = LogConversion.of(events);
+  final log = LogToModel.of(events, catalog);
   int? dayOf(DateTime? moment) => moment == null ? null : Day.of(moment).ordinal;
   int? ordinalOf(model.Day? day) => day?.ordinal;
   return {
@@ -184,7 +199,7 @@ void main() {
       event(3, EventAction.done, planId: other, order: 10),
     ];
     final fold = FoldLog.fold(events);
-    final log = LogConversion.of(events);
+    final log = LogToModel.of(events, catalog);
     for (final id in [plan, other]) {
       expect(fold.passesFor(id, sefer, 3), log.passesFor(id, sefer, 3));
       expect(fold.isDoneFor(id, sefer, 3), log.isDoneFor(id, sefer, 3));
