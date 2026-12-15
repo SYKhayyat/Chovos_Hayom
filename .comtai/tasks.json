@@ -35,7 +35,7 @@
     {
       "id": 3,
       "title": "step 9: lib/ adopts the model package's own types",
-      "note": "Decision round done: package Day adopted into lib (weekday = DateTime 1..7), Mark extended with layers + batchId (+ Log.completedLayers/completedLayersIn, mainLayerId moved to the package). Steps left per the audit map: 2) PlanItem/WhenTable onto Item/Row — finishing R3 by making the simple editor write step rows and unitsPerDay the step's any-row; 3) LearningPlan onto Plan (PlanCopy -> Plan.duplicate); 4) FoldLog onto Log; 5) solvers onto ask/rate/review/ledger.",
+      "note": "Steps done: 1 (Day adopted; weekday = DateTime 1..7), 2 (step-in-hand answers before the plan; corrections written on the table that answered; the editor refuses a rate with no sefer — 58f110c 4bf772d 63625b7). Package extended for decisions 2+3 (Mark.layers, Mark.batchId, Log.completedLayers). Left: 3) LearningPlan -> Plan; 4) FoldLog -> Log; 5) the solvers onto ask/rate/review/ledger. unitsPerDay + plan.when survive only as the legacy fallback.",
       "state": "todo",
       "branch": "schedule-model",
       "location": {
@@ -45,7 +45,7 @@
         "kind": "manual"
       },
       "created": "2026-12-15T02:03:49.848041472Z",
-      "updated": "2026-12-15T15:53:20.584078371Z"
+      "updated": "2026-12-15T17:17:35.696427571Z"
     },
     {
       "id": 4,
