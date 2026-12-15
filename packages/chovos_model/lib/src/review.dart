@@ -32,6 +32,11 @@ List<UnitRef> reviewDue({
 
   final out = <UnitRef>[];
   for (final entry in last.entries) {
+    // **An un-learned unit has nothing to review.** Its marks are still in the log — the `done`
+    // that was taken back is history, not a claim — so "the last learning mark" would keep a unit
+    // due forever after its owner withdrew it. The unit being learned *now* is the question, and
+    // `isDone` answers it with the same per-layer rule the grid uses.
+    if (!log.isDone(entry.key.$1, entry.key.$2)) continue;
     final age = day.daysBetween(entry.value);
     // Windows union: a unit 200 days old is one unit, not three.
     if (windows.any((w) => age >= w)) out.add(entry.key);

@@ -142,32 +142,23 @@ class Log {
 
   Iterable<Mark> forPlan(String planId) => marks.where((m) => m.planId == planId);
 
-  /// Learned now, over the whole log.
-  bool isDone(String seferId, int unit) {
-    var done = false;
-    for (final m in forUnit(seferId, unit)) {
-      if (m.kind == MarkKind.undone) {
-        done = false;
-      } else if (m.isLearning) {
-        done = true;
-      }
-    }
-    return done;
-  }
+  /// Learned now, over the whole log — **any layer left learned means learned** (`F11`).
+  ///
+  /// The last word is per layer, not per unit: un-ticking Rashi on a daf that is otherwise learned
+  /// leaves the daf learned, and a boolean that the whole unit went with it would make the grid
+  /// draw an empty daf the moment a mefarshim came off.
+  bool isDone(String seferId, int unit) =>
+      completedLayers(seferId, unit).isNotEmpty;
 
-  /// Learned now, for one plan.
-  bool isDoneFor(String planId, String seferId, int unit) {
-    var done = false;
-    for (final m in forUnit(seferId, unit)) {
-      if (m.planId != planId) continue;
-      if (m.kind == MarkKind.undone) {
-        done = false;
-      } else if (m.isLearning) {
-        done = true;
-      }
-    }
-    return done;
-  }
+  /// Learned now, for one plan (`R2`: a tick belongs to the plan that asked for it).
+  ///
+  /// Two questions, and both must hold: the unit is learned now, and this plan has a `done` mark on
+  /// it. Asking only the second question — "is the plan's most recent mark a `done`" — would report
+  /// a plan as owing a unit it had already learned the day a different layer of that unit was
+  /// un-ticked, which is the same mistake [isDone] used to make one level up.
+  bool isDoneFor(String planId, String seferId, int unit) =>
+      isDone(seferId, unit) &&
+      forUnit(seferId, unit).any((m) => m.planId == planId && m.kind == MarkKind.done);
 
   /// **Which layers of a unit are learned now**, over the whole log — the text, one mefarshim, or
   /// both.
@@ -208,29 +199,99 @@ class Log {
     return out;
   }
 
-  /// How many passes (learning + reviews) a unit has had, over the whole log.
-  int passes(String seferId, int unit) =>
-      forUnit(seferId, unit).where((m) => m.isLearning).length;
+  /// How many **done** ticks a unit still carries, counting every plan and the grid.
+  ///
+  /// Not "how many marks were ever written": an un-tick takes its pass back, and it takes it from
+  /// **the day the un-tick names** rather than from the most recent one — a tick can be made for a
+  /// past day, so an un-tick is a statement about a particular day. A day that still holds a tick
+  /// survives; a day that runs out loses the entry rather than going negative.
+  ///
+  /// **A review is not a pass.** A review restarts the interval a unit is due on (`R20`) — that is
+  /// what [lastLearnedDay] answers — but it is not another asking of the plan's units, and counting
+  /// it as one would make the day sheet believe a plan had done work it had only re-read.
+  int passes(String seferId, int unit) => _passesInForce(forUnit(seferId, unit));
 
-  int passesFor(String planId, String seferId, int unit) => forUnit(seferId, unit)
-      .where((m) => m.planId == planId && m.isLearning)
-      .length;
+  /// The same question **for one plan** (`R2`: a tick belongs to the plan that asked for it).
+  ///
+  /// One rule separates it from [passes]: a unit that is no longer learned at all belongs to no
+  /// plan, so the plan's count starts over — its earlier passes are wiped, not merely reduced. The
+  /// whole-log count does not wipe, because the work really was recorded; the plan count does,
+  /// because the plan's claim on it is gone.
+  int passesFor(String planId, String seferId, int unit) =>
+      _passesInForce(forUnit(seferId, unit), planId: planId);
 
-  /// The most recent learning mark on a unit, over the whole log.
-  Day? lastLearnedDay(String seferId, int unit) {
-    Day? last;
-    for (final m in forUnit(seferId, unit)) {
-      if (m.isLearning) last = m.day;
+  /// Done ticks in force, folded in append order.
+  int _passesInForce(Iterable<Mark> marks, {String? planId}) {
+    final layers = <String>{};
+    final byDay = <Day, int>{};
+    for (final mark in marks) {
+      final mine = planId == null || mark.planId == planId;
+      switch (mark.kind) {
+        case MarkKind.done:
+          layers.addAll(mark.layers);
+          if (mine) byDay[mark.day] = (byDay[mark.day] ?? 0) + 1;
+        case MarkKind.undone:
+          layers.removeAll(mark.layers);
+          if (mine) {
+            final left = byDay[mark.day];
+            if (left != null) {
+              if (left <= 1) {
+                byDay.remove(mark.day);
+              } else {
+                byDay[mark.day] = left - 1;
+              }
+            }
+          }
+          if (planId != null && layers.isEmpty) byDay.clear();
+        case MarkKind.reviewed:
+          break;
+      }
     }
-    return last;
+    return byDay.values.fold(0, (a, b) => a + b);
   }
 
-  /// The most recent learning mark on a unit **for a plan** — the input to a review window (R20).
-  Day? lastLearnedDayFor(String planId, String seferId, int unit) {
+  /// The day the unit was last **learned** — a `done` mark — or null if it is not learned now.
+  ///
+  /// Null for an un-learned unit even though the log still holds the `done`: an un-tick takes the
+  /// date back with the tick, and a date left behind would date a siyum or a cumulative line to work
+  /// that was withdrawn. A review does **not** move this — it is [lastLearningDay]'s job — because
+  /// "when did I learn this" and "when did I last see it" are different questions (`R20`).
+  Day? lastDoneDay(String seferId, int unit) =>
+      _lastDay(forUnit(seferId, unit), where: (m) => m.kind == MarkKind.done);
+
+  /// The day the unit was last learned **or reviewed** — the age a review window counts from, which
+  /// is why a review restarts it (`R20`).
+  Day? lastLearningDay(String seferId, int unit) =>
+      _lastDay(forUnit(seferId, unit), where: (m) => m.isLearning);
+
+  /// [lastDoneDay] for one plan (`R2`).
+  Day? lastDoneDayFor(String planId, String seferId, int unit) => _lastDay(
+    forUnit(seferId, unit),
+    where: (m) => m.planId == planId && m.kind == MarkKind.done,
+  );
+
+  /// [lastLearningDay] for one plan — the input to a review window (`R20`).
+  Day? lastLearningDayFor(String planId, String seferId, int unit) => _lastDay(
+    forUnit(seferId, unit),
+    where: (m) => m.planId == planId && m.isLearning,
+  );
+
+  /// The most recent matching mark's day, or null when nothing matches **or the unit is not learned
+  /// now** — one rule for all four questions above, since an un-learned unit has no dates at all.
+  Day? _lastDay(Iterable<Mark> marks, {required bool Function(Mark) where}) {
     Day? last;
-    for (final m in forUnit(seferId, unit)) {
-      if (m.planId == planId && m.isLearning) last = m.day;
+    final layers = <String>{};
+    for (final m in marks) {
+      if (m.kind == MarkKind.undone) {
+        layers.removeAll(m.layers);
+      } else if (m.isLearning) {
+        layers.addAll(m.layers);
+      }
+      if (where(m)) last = m.day;
     }
+    // The same per-layer rule `isDone` applies, folded here because these helpers already walk the
+    // marks: a daf whose Rashi came off is still learned.
+    if (layers.isEmpty) return null;
     return last;
   }
 

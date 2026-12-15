@@ -663,6 +663,88 @@ void main() {
     ),
   );
 
+  section('the log\'s own arithmetic (a pass, a date, a due unit)');
+  // These four rules were each wrong in a different way, and each was found by comparing the app's
+  // fold with this one rather than by reading it: a `passes` that counted reviews, a learned-date
+  // that outlived its tick, an `isDone` that ignored layers, and a review that stayed due after the
+  // unit was withdrawn.
+  Mark arithmeticMark(
+    String id,
+    int seq,
+    MarkKind kind, {
+    Day day = const Day(20000),
+    List<String> layers = const ['main'],
+    String? planId,
+  }) => Mark(
+    id: id,
+    seq: seq,
+    seferId: 'berachosShas',
+    unit: 4,
+    day: day,
+    kind: kind,
+    layers: layers,
+    planId: planId,
+  );
+  final withReview = Log([
+    arithmeticMark('a1', 1, MarkKind.done, planId: 'p1'),
+    arithmeticMark('a2', 2, MarkKind.reviewed, day: const Day(20010), planId: 'p1'),
+  ]);
+  eq('a review is not a pass', withReview.passes('berachosShas', 4), 1);
+  eq(
+    'but it does restart the clock',
+    withReview.lastLearningDay('berachosShas', 4),
+    const Day(20010),
+  );
+  eq(
+    'and it does not move the day it was learned',
+    withReview.lastDoneDay('berachosShas', 4),
+    const Day(20000),
+  );
+  final untick = Log([
+    arithmeticMark('b1', 1, MarkKind.done, planId: 'p1'),
+    arithmeticMark('b2', 2, MarkKind.undone, planId: 'p1'),
+  ]);
+  eq('an un-tick takes its pass back', untick.passes('berachosShas', 4), 0);
+  check('and un-learns the unit', () => !untick.isDone('berachosShas', 4));
+  eq('with no learned day left behind', untick.lastDoneDay('berachosShas', 4), null);
+  final otherLayer = Log([
+    arithmeticMark('c1', 1, MarkKind.done, layers: const ['main', 'rashi'], planId: 'p1'),
+    arithmeticMark('c2', 2, MarkKind.undone, layers: const ['rashi'], planId: 'p1'),
+  ]);
+  check(
+    'un-ticking a mefarshim leaves the unit learned',
+    () => otherLayer.isDone('berachosShas', 4),
+  );
+  check(
+    'and still the plan\'s',
+    () => otherLayer.isDoneFor('p1', 'berachosShas', 4),
+  );
+  eq(
+    'and its pass comes off with the layer from the plan that took it back',
+    otherLayer.passesFor('p1', 'berachosShas', 4),
+    0,
+  );
+  // A unit un-learned later than it was learned: the whole-log count keeps the day, the plan's is
+  // wiped — the work was recorded, but the plan's claim on it is gone.
+  final withdrawn = Log([
+    arithmeticMark('d1', 1, MarkKind.done, planId: 'p1'),
+    arithmeticMark('d2', 2, MarkKind.undone, day: const Day(20005), planId: 'p1'),
+    arithmeticMark('d3', 3, MarkKind.done, day: const Day(20006), planId: 'p1'),
+  ]);
+  eq('the plan counts only what it still holds', withdrawn.passesFor('p1', 'berachosShas', 4), 1);
+  eq('the log counts both days it was recorded', withdrawn.passes('berachosShas', 4), 2);
+  eq(
+    // `List ==` is identity, so the *length* is what is compared.
+    'an un-learned unit is not due for review',
+    reviewDue(
+      ofPlanId: 'p1',
+      log: untick,
+      day: const Day(20060),
+      windows: const [7],
+    ).length,
+    0,
+  );
+
   section('layers, batches and the log\'s JSON');
   Mark layerMark(String id, int seq, MarkKind kind, List<String> layers, {String? batch}) =>
       Mark(
