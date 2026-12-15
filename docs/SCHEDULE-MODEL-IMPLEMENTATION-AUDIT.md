@@ -734,6 +734,10 @@ owes nothing. The branch now asks the catalog whether it can see the plan's sefe
 knows with nothing owing is finished; a catalog that does not know them leaves the rate standing.
 `plan_ask_test.dart` pins it ("an unloaded catalog is not a finished plan").
 
+**`PlanEdit` had the same disagreement in the one command that can shrink a day.** `+` raised the
+figure it computed rather than the one the sheet displayed, so on a boundary plan pressing `+` on a
+day of nine dapim wrote eight. Both mutators now take the ask the sheet used.
+
 One deliberate non-decision: `PlanAsks` takes the day kinds as a `DayTypesOf` rather than reading
 `dayKindsProvider` itself, and the provider passes `dayKindsProvider.onDay`. That is what lets a
 widget test hand it its own calendar without a preferences store, and it keeps the object testable as
