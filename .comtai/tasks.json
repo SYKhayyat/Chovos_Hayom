@@ -35,7 +35,7 @@
     {
       "id": 3,
       "title": "step 9: lib/ adopts the model package's own types",
-      "note": "Steps done: 1 (Day adopted; weekday = DateTime 1..7), 2 (step-in-hand answers before the plan; corrections written on the table that answered; the editor refuses a rate with no sefer — 58f110c 4bf772d 63625b7). Package extended for decisions 2+3 (Mark.layers, Mark.batchId, Log.completedLayers). Left: 3) LearningPlan -> Plan; 4) FoldLog -> Log; 5) the solvers onto ask/rate/review/ledger. unitsPerDay + plan.when survive only as the legacy fallback.",
+      "note": "Steps done: 1 (Day adopted), 2 (step-in-hand answers; corrections land on the answering table; a plan must name a sefer — 58f110c 4bf772d 63625b7). Package extended for decisions 2+3 (Mark.layers, Mark.batchId, mainLayerId) and for step 3 (OnDayOfMonth, OnHebrewDay with a supplied calendar, Item.label — 237c106). Step 3's conversion is written and proved in test/domain/plan_conversion*.dart (7/7). Left: map chains (flowsToNextItem vs the package's wait-your-turn) and review steps (ReviewScope) so the converter can cover every plan, then switch readers to the package and delete the app's duplicate arithmetic.",
       "state": "todo",
       "branch": "schedule-model",
       "location": {
@@ -45,7 +45,7 @@
         "kind": "manual"
       },
       "created": "2026-12-15T02:03:49.848041472Z",
-      "updated": "2026-12-15T17:17:35.696427571Z"
+      "updated": "2026-12-15T18:39:16.259593246Z"
     },
     {
       "id": 4,
