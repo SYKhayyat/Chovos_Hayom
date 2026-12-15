@@ -48,7 +48,7 @@
     {
       "id": 4,
       "title": "the grid's cells ask the same question the day sheet does (R25's other reader)",
-      "state": "todo",
+      "state": "done",
       "branch": "schedule-model",
       "location": {
         "file": "lib/domain/usecases/day_amount.dart"
@@ -56,9 +56,10 @@
       "origin": {
         "kind": "manual"
       },
+      "closed_by": "90ff36e1976ff0b0e4ba306c7e5e53ab330575f1",
       "created": "2026-12-15T11:03:54.738933764Z",
-      "updated": "2026-12-15T11:03:54.738933764Z"
+      "updated": "2026-12-15T11:51:26.759278634Z"
     }
   ],
-  "last_commit": "45c2bf54a1bc7f71e6e97226de5f2178754817b9"
+  "last_commit": "90ff36e1976ff0b0e4ba306c7e5e53ab330575f1"
 }
