@@ -79,13 +79,18 @@ user already typed. Written down here so the next session starts from a map rath
    midnight and the package keeps `date` for the timezone-free one, so the two conversions are no
    longer one ambiguous method.
 2. **The steps** — `PlanItem` and `WhenTable` onto the package's `Item`/`Row`. **The semantic half is
-   done** (`58f110c`, `4bf772d`): the step in hand now answers before the plan everywhere a number is
-   read, and a correction (`+`, `−`, the amount prompt) is written on the table that answered rather
-   than on a plan-level row behind it. What is left is the *storage* half, and it needs one product
-   decision: a plan may currently be created with a rate and **no sefer**, and under `R3` such a plan
-   has no table to hold that rate — it would ask nothing, which `S19` already has words for. Either
-   the simple editor starts requiring a sefer (and `unitsPerDay`/`plan.when` become legacy, deleted
-   once nothing reads them), or the package grows plan-level rows and `R3` is amended. **This is where
+   done** (`58f110c`, `4bf772d`, `63625b7`): the step in hand answers before the plan everywhere a
+   number is read; a correction (`+`, `−`, the amount prompt) is written on the table that answered
+   rather than on a plan-level row behind it; and **the editor now refuses to create the state that
+   made the whole question possible** — a rate with no sefer. `Create` asks for the sefer first, so a
+   new plan always has its one step, and a plan whose steps exist is never rewritten from the
+   one-field form.
+
+   What is left is smaller and is *legacy only*: `unitsPerDay` and a plan-level `when` are still read
+   as the fallback for a plan whose file was written before the editor asked (and by the advanced
+   editor's shared "days" section, which is the plan's default rather than a step's). They can be
+   deleted once no file in the world has them, which is a decision about old backups rather than about
+   the model. **This is where
    `R3` has to be finished rather than ported**: the package has no plan-level table, because the ruling
    says a row belongs to a step, while the app still writes a plan-wide weekday row from its simple
    editor (`DayAmount.of` reads `plan.when`, and `PlanItem.when`'s own doc says those fields are the
