@@ -151,6 +151,11 @@ class PlanSchedule {
     final out = <ScheduledDay>[];
     var owed = owedAtStart < 0 ? 0 : owedAtStart;
     for (var day = from; day <= to; day += 1) {
+      // **The stated rate, and it is the whole story here** (`R25`): the one caller
+      // of this walk is the calculator, which builds a draft plan from a flat pace and
+      // never carries a boundary. The projections that *can* see a boundary plan —
+      // `PlanTargets._slidTo` and the finish date — take an `AskAmount` and walk with
+      // that instead. Threading one here would be a parameter no caller can fill.
       final base = DayAmount.of(plan, info(day), dayTypes: dayTypes(day));
       final amount = amountFor(mode: plan.spillover, base: base, owed: owed);
       final done = doneOn(day);

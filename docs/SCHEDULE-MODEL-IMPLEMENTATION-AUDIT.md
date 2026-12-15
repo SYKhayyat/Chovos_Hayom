@@ -708,11 +708,24 @@ readers that *display* an amount now ask one object:
   day sheet's amount row and its edit prompt, the "added/removed units" confirmations, and the
   advanced editor's pacing projection — which now projects the amount the days will actually hold
   rather than the plan's stated rate.
-* **Still their own callers, and named so nobody assumes otherwise**: `Recompute`, `PlanRate`,
-  `PlanTargets`, `ReviewDue`, `PlanEdit` and `CalculatorDraft` are solvers, not readers. They need
-  fold *and* table threaded through their signatures, which is step 9's work (`comtai` #3). A
-  boundary plan's **finish date and target verdict** therefore still rest on the stated rate; the
-  number on every day-facing screen does not.
+* **The solvers take the same answer as a value.** `AskAmount` — `int Function(LearningPlan, Day)`,
+  which `PlanAsks.amountFor` already is as a tear-off — is now a parameter of `PlanRate.of`,
+  `Recompute.shortfallAsOf` and `PlanTargets.current`/`forItem`/`chain`. So `askedPerDay` (and
+  therefore `isBehind`), the "still owed" figure a reflow spreads, and the target's slide all count
+  the amounts the plan really asked. A learner who finished the perek exactly as told is no longer
+  told he is behind. Left null, each falls back to the stated rate, which is what a caller without a
+  log gets.
+* **`PlanEdit` had the same bug in the one place it shrinks.** `+` raised the number it computed
+  (`unitsPerDay`) rather than the number the day showed, so on a boundary plan pressing `+` on a day
+  of nine dapim wrote eight — a day that *shrank* while the toast said a unit was added. Both
+  `addUnits` and `removeUnit` now take `{required AskAmount? ask}`, required so a caller has to say
+  whether it has the log, and the sheet passes the ask it displayed.
+* **What still reads the stated rate, each for a stated reason**: `Recompute.spread` writes date
+  overrides — a number written down, which is exactly what a boundary cannot be — and
+  `Spillover.walk` has one caller, the calculator, which builds a draft plan from a flat pace and
+  never carries a boundary. `ReviewDue.asksOn` and `PlanTargets`' `?? ` fallbacks need the amount
+  only as "greater than zero" or as a last resort. None of these is a boundary path that a user can
+  reach with a number that disagrees.
 
 **A hazard found while wiring it, fixed in `PlanAsk`:** an *unloaded* catalog resolves no node, which
 looks exactly like a finished plan — `PlanProgress.positionOn` returns no position, and the "nothing

@@ -420,8 +420,10 @@ already counts this way).
 **One door for readers that display an amount** (`lib/application/asks.dart`, `PlanAsks`): the catalog,
 the folded log, the perek table and the day kinds, gathered from providers once. A screen that shows a
 number asks that object, so a calendar cell cannot read "7 a day" beside a day sheet offering nine
-dapim. The solvers (pacing, rate, targets) still take their inputs as arguments — giving them the same
-door is step 9.
+dapim. The solvers take the same answer as a value — `AskAmount` is a parameter of `PlanRate`,
+`Recompute.shortfallAsOf` and `PlanTargets`, so the rate, the owed figure and the target's slide count
+the amounts the plan really asked — and `PlanEdit`'s `+`/`−` take it too, because raising a day from
+its stated rate rather than from what it shows is how `+` shrinks the day under the finger.
 
 **Built in the app as the plan's `until`** — `until: 'perek'` is the plan saying its base amount is a
 boundary, `PlanAsk.amountFor` resolves it where the log is in hand (the position comes from
