@@ -61,16 +61,16 @@ sefer's perakim are known. What remains is adoption itself, `comtai` #3.
 
 | Ruling | Status | Where |
 |---|---|---|
-| R1 one write | **model**: one event shape (`Mark`), one append (`Log.append`). **app**: still to adopt | `log.dart` |
+| R1 one write | **model**: one event shape (`Mark`), one append (`Log.append`). **app**: every surface marks through `LoggingService.markDone`/`markUndone`, which is the one writer — so the app has one door too, just not yet the package's | `log.dart`, `logging_service.dart` |
 | R2 provenance is membership | done — two folds, whole-log and per-plan | `log.dart`, tested |
-| R2a start from a stated position | done — `NodeScope.startUnit`; the "start from daf 41" UI is app-side | `plan.dart` |
+| R2a start from a stated position | done — `NodeScope.startUnit`; the app's is the advanced editor's *from* field (`range-from-<itemId>`), which writes `PlanItem.startUnit` | `plan.dart` |
 | R3 rows per item | done — `Row` with `itemId` | `plan.dart` |
 | R4 `none` ≠ `0` | done — `AskNone` vs `AskCount(0)` | `ask.dart`, tested |
 | R5 review reads marks | done — and **self-review is legal**; the plan in the appendix reviews itself | `review.dart`, tested |
 | R6 wrap = multiplicity | done — `wraps` + `occurrence` | `ledger.dart`, tested |
 | R7 cycle is a scope | done — `CycleScope` + a `CycleUnit` callback; the calendar is the caller's | `plan.dart`, `ask.dart` |
 | R8 a target never changes the ask | done — `FinishBy` never enters resolution; `requiredPerDay` offers the rate to adopt | `rate.dart`, tested |
-| R9 the door is the intent | **app**: the package has `planId` on the mark and no opinion about screens | `log.dart` |
+| R9 the door is the intent | the package carries `planId` on the mark and has no opinion about screens; the app's surfaces pass the plan id of the row that was touched, and a grid mark passes none (that is `R2`'s null-plan cliff, accepted) | `log.dart`, `logging_service.dart` |
 | R10 nothing derived stored | done — the document holds marks, plans, kinds, sefers, nothing else | `document.dart` |
 | R11 frontier | process, not code | — |
 | R12 preview horizon + exact/projected | done — derived horizon, per-day `exact`, `truncated` | `preview.dart`, tested |
