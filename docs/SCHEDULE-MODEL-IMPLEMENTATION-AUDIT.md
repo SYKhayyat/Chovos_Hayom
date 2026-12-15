@@ -28,6 +28,25 @@ object (`PlanAsks`), so the calendar and the sheet cannot disagree; and the solv
 "asked per day", "still owed" and the target's slide are counted in the amounts the plan really
 asked.
 
+**The two models are now compared, not merely described.** `test/domain/model_parity_test.dart` puts
+the same scenario through the app's resolver and the package's `askFor` and fails when they disagree —
+the artefact a port is judged by (`F13`'s precedent), and the thing that makes adoption checkable
+rather than hopeful. The app already depends on the package — `lib/application/day_kinds.dart` was
+written on the model's own `Kind` — so the direction of travel exists; what these checks do is say
+where along it the rest of `lib/` still is.
+
+Two differences it names, because both are *mappings* rather than bugs and both are silent if a port
+copies the wrong one:
+
+* **Unit numbering.** The app's units are the sefer's printed numbers — Berachos' first daf is unit 2,
+  via `unitOffset` — while the package's are 1-based internal indices starting at 1. So for Berachos
+  `package unit = daf - 1`, and a perek map's starts move with it. Parities agree only when the map and
+  the marks are shifted *together*.
+* **Weekday numbering.** Both make Sunday the day after Shabbos, but the app's is `DateTime.weekday`
+  (**Sunday 7**) and the package's is `date.weekday` (**Sunday 0**). Monday to Saturday agree, which is
+  exactly what makes a copied constant invisible: a port that carried the app's seven would move every
+  Sunday row to Monday and the plan would simply ask on the wrong day.
+
 **What is still only in the package, and is the whole of the remaining work here:** the app has its
 own domain model — `lib/domain/usecases/` is 40k lines of it — and the 2,300-line package beside it is
 a second implementation that the app does not use. Everything in the table below marked *app* is a
