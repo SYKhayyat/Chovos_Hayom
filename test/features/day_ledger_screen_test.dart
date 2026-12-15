@@ -7,6 +7,8 @@ import 'package:chovos_hayom/core/day.dart';
 import 'package:chovos_hayom/core/preferences.dart';
 import 'package:chovos_hayom/domain/entities/enums.dart';
 import 'package:chovos_hayom/domain/entities/learning_event.dart';
+import 'package:chovos_hayom/domain/entities/perek_map.dart';
+import 'package:chovos_hayom/domain/repositories/perakim_repository.dart';
 import 'package:chovos_hayom/domain/repositories/progress_repository.dart';
 import 'package:chovos_hayom/domain/usecases/learning_plan.dart';
 import 'package:chovos_hayom/domain/usecases/recurrence.dart';
@@ -97,6 +99,7 @@ void main() {
     String? plans,
     ProgressRepository? repo,
     bool secondPlan = false,
+    PerakimRepository? perakim,
   }) async {
     final prefs = InMemoryPreferences({
       PrefKeys.scoped('default', PrefKeys.plans):
@@ -114,6 +117,8 @@ void main() {
             repo ?? memoryRepository(),
           ),
           clockProvider.overrideWithValue(() => theDay),
+          if (perakim != null)
+            perakimRepositoryProvider.overrideWithValue(perakim),
         ],
         child: localizedApp(home: const PlannerCalendarScreen()),
       ),
@@ -150,6 +155,67 @@ void main() {
       ],
     ).toJson(),
   );
+
+  group('a boundary plan on the day sheet (R25)', () {
+    /// The same plan, saying its day is "the rest of the perek".
+    String planUntilPerek() => jsonEncode(
+      const PlansConfig(
+        plans: [
+          LearningPlan(
+            id: 'daf-yomi',
+            name: 'Daf Yomi',
+            unitsPerDay: 3,
+            until: 'perek',
+            assignments: [PlanAssignment(id: 'a', rule: DailyRule())],
+            items: [PlanItem(id: 'i1', nodeId: shabbos)],
+          ),
+        ],
+      ).toJson(),
+    );
+
+    testWidgets('the sheet offers the rest of the perek, not the stated rate', (
+      tester,
+    ) async {
+      // **The end of the chain this whole ruling runs through.** The plan says the
+      // boundary, the provider hands the table to the sheet, and the rows are the
+      // perek — dapim 2..11 for a first perek that ends at 11 — where the plan's own
+      // rate would have offered three. A sheet that still showed three would be a
+      // number nobody could act on, since the day asks ten.
+      await openSheet(
+        tester,
+        plans: planUntilPerek(),
+        perakim: _ShabbosPerakim(),
+      );
+
+      expect(box(2), findsOneWidget, reason: 'the perek starts here');
+      expect(
+        box(11),
+        findsOneWidget,
+        reason: 'and runs to its own end, not the rate',
+      );
+      expect(
+        box(12),
+        findsNothing,
+        reason: 'the next perek is not today',
+      );
+      expect(
+        box(4),
+        findsOneWidget,
+        reason: 'a stated rate of 3 would have stopped at unit 4',
+      );
+    });
+
+    testWidgets('and without a table it falls back to the stated rate', (
+      tester,
+    ) async {
+      // The honest floor: a boundary nobody can compute is not a promise the sheet
+      // can invent. Three rows, and the same three the plan always asked.
+      await openSheet(tester, plans: planUntilPerek());
+      expect(box(2), findsOneWidget);
+      expect(box(4), findsOneWidget);
+      expect(box(5), findsNothing);
+    });
+  });
 
   group('a review step on the day sheet (R20)', () {
     testWidgets('its due unit is a row of its own, named as chazara', (
@@ -636,4 +702,15 @@ void main() {
       );
     });
   });
+}
+
+/// A perek table for Shabbos: perakim starting at 2, 12 and 22 in printed dapim.
+class _ShabbosPerakim implements PerakimRepository {
+  @override
+  Future<Map<String, PerekMap>> load() async {
+    final node = fakeCatalog().byId('shas.moed.shabbos')!;
+    return {
+      'shas.moed.shabbos': PerekMap(node: node, starts: const [2, 12, 22]),
+    };
+  }
 }
