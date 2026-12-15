@@ -294,6 +294,69 @@ void main() {
     () => askDay(plan, 'i3', jan21) is AskNone,
   );
 
+  // A scope with nothing left asks nothing. Without the rule the position has nowhere to point, so
+  // it falls back to the scope's start and the plan asks for a day's work that does not exist.
+  final finishable = Plan(
+    id: 'pf',
+    name: 'finish',
+    items: [
+      Item(id: 'i1', scope: NodeScope(seferId: 'berachos')),
+    ],
+    rows: [
+      Row(
+        id: 'r1',
+        itemId: 'i1',
+        when: const AnyDay(),
+        op: RowOp.set,
+        from: const Day(0),
+        amount: const CountAmount(3),
+      ),
+    ],
+  );
+  final nearlyDone = Log([
+    for (var unit = 1; unit <= 9; unit++)
+      Mark(
+        id: 'm$unit',
+        seq: unit,
+        seferId: 'berachos',
+        unit: unit,
+        day: const Day(20000),
+        kind: MarkKind.done,
+        planId: 'pf',
+      ),
+  ]);
+  eq(
+    'the last day of a scope still asks its rate',
+    askUnits(
+      askFor(
+        plan: finishable,
+        item: finishable.items.first,
+        day: const Day(20000),
+        kinds: DayKinds(const []),
+        log: nearlyDone,
+        sefers: SeferIndex([bavaBasra(), sukkah(), berachosMishnayos()]),
+        plans: PlanIndex([finishable]),
+        withSpillover: false,
+      ),
+    ),
+    3,
+  );
+  eq(
+    'the day after a scope is finished asks nothing',
+    askFor(
+      plan: finishable,
+      item: finishable.items.first,
+      day: const Day(20001),
+      kinds: DayKinds(const []),
+      log: nearlyDone,
+      sefers: SeferIndex([bavaBasra(), sukkah(), berachosMishnayos()]),
+      plans: PlanIndex([finishable]),
+      withSpillover: false,
+    ).toString(),
+    // `Ask` carries no `==`, so the reason is compared as the words it prints.
+    const AskNone('scope finished').toString(),
+  );
+
   final withDate = Plan(
     id: 'p2',
     name: 'precedence',

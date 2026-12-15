@@ -103,6 +103,28 @@ Ask askFor({
   }
 
   final node = scope as NodeScope;
+
+  // **A scope already finished asks nothing.** Without this a plan that has learned its last daf
+  // keeps asking for its rate: the position has nowhere left to point, so it falls back to the
+  // scope's start and the clamp hands back a whole day's worth of work that does not exist. A
+  // ledger offering ticks for a finished sefer is the visible symptom; the calendar counting it as
+  // owing is the one that matters.
+  //
+  // Read **before today**, for the same reason the clamp below reads it that way (`R9`): a plan's
+  // ask must not shrink under the user's finger, and ticking the last unit of the day must not make
+  // today's own row disappear.
+  if (!node.wraps &&
+      log.firstUndoneFor(
+            plan.id,
+            node.seferId,
+            node.startUnit,
+            node.endUnit ?? sefers.require(node.seferId).unitCount,
+            asOf: day.addDays(-1),
+          ) ==
+          null) {
+    return const AskNone('scope finished');
+  }
+
   final inForce = <Row>[];
   for (final row in plan.rowsFor(item.id)) {
     if (!row.inForceOn(day)) continue;
