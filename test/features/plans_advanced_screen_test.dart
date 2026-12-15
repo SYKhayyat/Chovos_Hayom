@@ -995,4 +995,132 @@ void main() {
       expect(find.text('No end'), findsNothing);
     });
   });
+
+  group('a run of days (R3)', () {
+    LearningPlan withRange() => LearningPlan(
+      id: 'p',
+      name: 'Yoma',
+      unitsPerDay: 10,
+      assignments: const [PlanAssignment(id: 'a', rule: DailyRule())],
+      when: WhenTable([
+        WhenRow(
+          kind: WhenKind.range,
+          amount: 1,
+          from: DateTime(2026, 5, 4),
+          to: DateTime(2026, 5, 10),
+        ),
+      ]),
+    );
+
+    /// Names [date] in whichever date prompt is open, and confirms it.
+    Future<void> nameDate(WidgetTester tester, String date) async {
+      await tester.enterText(find.byType(TextField).last, date);
+      await tester.pumpAndSettle();
+      await scrollAndTap(tester, find.widgetWithText(FilledButton, 'Save'));
+    }
+
+    /// Adds a run through the three prompts: first day, last day, amount.
+    Future<void> addRun(
+      WidgetTester tester,
+      String from,
+      String to,
+      String amount,
+    ) async {
+      await scrollAndTap(tester, find.text('Add a run of days'));
+      await nameDate(tester, from);
+      await nameDate(tester, to);
+      await tester.enterText(find.byType(TextField).last, amount);
+      await scrollAndTap(tester, find.widgetWithText(FilledButton, 'Save'));
+    }
+
+    testWidgets('a run already in the plan is on the screen, and survives a save', (
+      tester,
+    ) async {
+      // The editor holds the plan's amounts in three small maps; a kind of row it
+      // cannot draw is one it deletes on the next save. A run was that kind.
+      await put(withRange());
+      await pump(tester);
+      expect(find.byKey(const ValueKey('range-0')), findsOneWidget);
+      expect(find.text('2026-05-04 – 2026-05-10'), findsOneWidget);
+
+      await scrollAndTap(tester, find.text('Save'));
+      final row = config().plans.single.when.byRange.single;
+      expect(row.amount, 1);
+      expect(row.from, DateTime(2026, 5, 4));
+      expect(row.to, DateTime(2026, 5, 10));
+    });
+
+    testWidgets('and a run added here reaches the plan file', (tester) async {
+      await put(seed());
+      await pump(tester);
+      await addRun(tester, '2026-05-04', '2026-05-10', '2');
+      await scrollAndTap(tester, find.text('Save'));
+
+      final plan = config().plans.single;
+      final row = plan.when.byRange.single;
+      expect(row.amount, 2);
+      expect(row.from, DateTime(2026, 5, 4));
+      expect(row.to, DateTime(2026, 5, 10));
+      expect(
+        plan.when.amountFor(Day.of(DateTime(2026, 5, 6)), {}, fallback: 10),
+        2,
+        reason: 'the run speaks for the days it covers, and nothing else',
+      );
+      expect(
+        plan.when.amountFor(Day.of(DateTime(2026, 5, 11)), {}, fallback: 10),
+        10,
+      );
+    });
+
+    testWidgets('a run that ends before it starts is refused, not swapped', (
+      tester,
+    ) async {
+      // Swapping would invent a stretch of days the user never asked for; the
+      // order he typed is the one thing the screen knows and must not "fix".
+      await put(seed());
+      await pump(tester);
+      await scrollAndTap(tester, find.text('Add a run of days'));
+      await nameDate(tester, '2026-05-20');
+      await nameDate(tester, '2026-05-06');
+      expect(find.text('The last day comes before the first one.'), findsOneWidget);
+      expect(
+        find.byType(TextField),
+        findsNothing,
+        reason: 'refused before the amount is asked for, not after',
+      );
+
+      await scrollAndTap(tester, find.text('Save'));
+      expect(config().plans.single.when.byRange, isEmpty);
+    });
+
+    testWidgets('a run lays out on a 240dp screen', (tester) async {
+      // Two ISO dates and an en dash is the longest title on this screen, and the
+      // screen is 240dp wide on the device the app is built for.
+      await put(withRange());
+      await pump(tester, size: sonim);
+      // The list builds what is visible, so the tile has to be scrolled to before
+      // it exists to measure — the same reason the two tests above drag.
+      final tile = find.byKey(const ValueKey('range-0'));
+      for (var i = 0; i < 12 && tile.evaluate().isEmpty; i++) {
+        await tester.drag(find.byType(ListView), const Offset(0, -150));
+        await tester.pumpAndSettle();
+      }
+      expect(tile, findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('a run can be taken off again', (tester) async {
+      await put(withRange());
+      await pump(tester);
+      await scrollAndTap(
+        tester,
+        find.descendant(
+          of: find.byKey(const ValueKey('range-0')),
+          matching: find.byIcon(Icons.close),
+        ),
+      );
+      await scrollAndTap(tester, find.text('Save'));
+      expect(config().plans.single.when.byRange, isEmpty);
+    });
+  });
 }

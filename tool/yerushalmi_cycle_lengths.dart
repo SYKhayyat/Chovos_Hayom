@@ -1,3 +1,4 @@
+// ignore_for_file: avoid_print
 // The Yerushalmi's 39 daf counts, from the library the app computes its cycle with.
 //
 // The second source for `F25`: the bundled catalog's Yerushalmi daf counts were wrong on

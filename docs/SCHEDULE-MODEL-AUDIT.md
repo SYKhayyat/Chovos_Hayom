@@ -167,6 +167,14 @@ and a plan whose behaviour depends on three interacting rules is a plan nobody c
 editor. That is why `R12` makes the preview non-optional rather than a nicety — and why the honest
 name for the goal is *flexible enough to need no new field*, not *infinitely flexible*.
 
+**Progress (`F15`'s remainder, `schedule-model` branch).** The frontier is the row *type*, not the
+row: each kind of `WhenKind` the app can author is one fewer thing the engine can say and the user
+cannot. Weekdays, named dates and kinds of day were authorable; a **run of days** — the very example
+`R3` opens with ("just this week, while I'm away, do 1") — was not, though the row type existed. It
+is authorable now (`edit_plan_advanced_screen.dart`, three prompts: first day, last day, amount;
+`WhenTable.byRange` / `ofParts(ranges:)`). What is still not authorable is the *boundary* amount of
+`R25` ("finish the perek"), which is the app's next step rather than this audit's.
+
 ## What the audit changed
 
 | Finding | Change in `SCHEDULE-MODEL.md` |

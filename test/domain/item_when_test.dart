@@ -123,6 +123,90 @@ void main() {
     });
   });
 
+  group('the editor view of the table', () {
+    test('a run of days survives being shown in an editor and saved again', () {
+      // The advanced editor holds the plan's amounts in three small maps, so a kind
+      // of row it cannot show would be a kind of row it deletes on save. A `range`
+      // row is now one it shows — and the round trip is the assertion, because
+      // "edited the week away and lost it" is the failure this catches.
+      final before = WhenTable([
+        WhenRow(
+          kind: WhenKind.range,
+          amount: 1,
+          from: DateTime(2026, 5, 4),
+          to: DateTime(2026, 5, 10),
+        ),
+        const WhenRow(kind: WhenKind.any, amount: 3),
+      ]);
+      final shown = before.byRange;
+      expect(shown, hasLength(1));
+
+      final after = WhenTable.ofParts(
+        weekdays: before.byWeekday,
+        dates: before.byDate,
+        kinds: before.byDayType,
+        ranges: shown,
+        keep: before,
+      );
+      expect(
+        after.amountFor(Day.of(DateTime(2026, 5, 7)), {}, fallback: 3),
+        1,
+      );
+      expect(after.amountFor(Day.of(DateTime(2026, 5, 11)), {}, fallback: 3), 3);
+    });
+
+    test('an add row is not in the view, and the save carries it across', () {
+      final table = WhenTable([
+        const WhenRow(kind: WhenKind.any, amount: 2),
+        WhenRow(
+          kind: WhenKind.range,
+          amount: 1,
+          from: DateTime(2026, 5, 4),
+          to: DateTime(2026, 5, 4),
+          add: true,
+        ),
+      ]);
+      expect(table.byRange, isEmpty);
+      expect(WhenTable.ofParts(keep: table).rows, hasLength(2));
+
+      // An `any` row is kept for the same reason: the app states the plan's base
+      // rate in `unitsPerDay`, so a file that states it here instead — the model's
+      // own shape, `R3` — would otherwise lose it on the next save.
+      const onlyBase = WhenTable([WhenRow(kind: WhenKind.any, amount: 2)]);
+      expect(WhenTable.ofParts(keep: onlyBase).rows, hasLength(1));
+      expect(
+        WhenTable.ofParts(keep: onlyBase)
+            .amountFor(Day.of(DateTime(2026, 5, 4)), {}, fallback: 1),
+        2,
+      );
+    });
+
+    test('and it reads the runs in the order they were added', () {
+      // Overlapping runs are the case the editor has to keep straight: the later
+      // row wins on a day both cover, so the order in the view is the meaning.
+      final table = WhenTable([
+        WhenRow(
+          kind: WhenKind.range,
+          amount: 4,
+          from: DateTime(2026, 5, 4),
+          to: DateTime(2026, 5, 10),
+        ),
+        WhenRow(
+          kind: WhenKind.range,
+          amount: 0,
+          from: DateTime(2026, 5, 7),
+          to: DateTime(2026, 5, 8),
+        ),
+      ]);
+      expect(table.byRange.map((r) => r.amount), [4, 0]);
+      expect(
+        WhenTable.ofParts(ranges: table.byRange)
+            .amountFor(Day.of(DateTime(2026, 5, 7)), {}, fallback: 9),
+        0,
+      );
+    });
+  });
+
   group('the table is data', () {
     test('survives a JSON round trip, day and all', () {
       final table = WhenTable([

@@ -69,6 +69,7 @@ class _AdvancedForm extends ConsumerStatefulWidget {
 
 class _AdvancedFormState extends ConsumerState<_AdvancedForm> {
   late Map<int, int> _weekdays;
+  late List<WhenRow> _ranges;
   late Map<Day, int> _dates;
   late Map<String, int> _dayTypes;
   late List<PlanItem> _items;
@@ -96,6 +97,7 @@ class _AdvancedFormState extends ConsumerState<_AdvancedForm> {
     // Read off the plan's one table, so the editor cannot hold a second opinion
     // about what the plan asks.
     _weekdays = {...widget.plan.when.byWeekday};
+    _ranges = [...widget.plan.when.byRange];
     _dates = {...widget.plan.when.byDate};
     _dayTypes = {...widget.plan.when.byDayType};
     _items = [...widget.plan.items];
@@ -123,6 +125,7 @@ class _AdvancedFormState extends ConsumerState<_AdvancedForm> {
         weekdays: _weekdays,
         dates: _dates,
         kinds: _dayTypes,
+        ranges: _ranges,
         keep: p.when,
       ),
       spillover: p.spillover,
@@ -231,6 +234,64 @@ class _AdvancedFormState extends ConsumerState<_AdvancedForm> {
   /// that can never fire, and offering to type one here would be offering to
   /// write exactly that. When the profile has none, the button says where they
   /// come from instead of opening an empty list.
+  /// A run of days — "just this week, while I'm away, do 1".
+  ///
+  /// Three questions in a row rather than one sheet: two days and an amount do not
+  /// fit on 240×324, and the date control is already the app's one way to name a
+  /// day (`promptForDate` offers the grid *and* a typed field, in the calendar the
+  /// user reads in).
+  ///
+  /// The ends are asked in order and an inverted pair is **refused, not swapped**:
+  /// a user who picked the 20th and then the 6th meant something, and quietly
+  /// rewriting it to 6th–20th would invent a stretch of days he never asked for.
+  Future<void> _addRange() async {
+    final l10n = AppLocalizations.of(context);
+    final today = Day.of(ref.read(clockProvider)());
+    final mode = ref.read(settingsProvider).calendar;
+    final from = await promptForDate(
+      context,
+      initial: today,
+      reference: today,
+      mode: mode,
+      title: l10n.plansRangeStart,
+      confirmLabel: l10n.plansSave,
+      cancelLabel: l10n.plansCancel,
+    );
+    if (from == null || !mounted) return;
+    final to = await promptForDate(
+      context,
+      initial: from,
+      reference: today,
+      mode: mode,
+      title: l10n.plansRangeEnd,
+      confirmLabel: l10n.plansSave,
+      cancelLabel: l10n.plansCancel,
+    );
+    if (to == null || !mounted) return;
+    if (to < from) {
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text(l10n.plansRangeInverted)));
+      return;
+    }
+    final amount = await _askAmount(
+      title: l10n.plansRangeAmount,
+      help: l10n.plansRangeAmountHelp,
+      initial: widget.plan.unitsPerDay,
+    );
+    if (amount == null || !mounted) return;
+    setState(
+      () => _ranges.add(
+        WhenRow(
+          kind: WhenKind.range,
+          amount: amount,
+          from: from.midnight,
+          to: to.midnight,
+        ),
+      ),
+    );
+  }
+
   Future<void> _addDayType() async {
     final l10n = AppLocalizations.of(context);
     final kinds = ref.read(dayKindsProvider).kinds;
@@ -576,6 +637,58 @@ class _AdvancedFormState extends ConsumerState<_AdvancedForm> {
               icon: const Icon(Icons.add),
               label: Text(l10n.plansDateAdd),
               onPressed: _addDate,
+            ),
+          ),
+          const Divider(height: 32),
+          _header(l10n.plansRangeOverrides),
+          if (_ranges.isEmpty)
+            _empty(l10n.plansRangeOverridesEmpty)
+          else
+            for (var i = 0; i < _ranges.length; i++)
+              ListTile(
+                key: ValueKey('range-$i'),
+                contentPadding: EdgeInsets.zero,
+                dense: true,
+                // The two ends, in the calendar the plan is shown in — a run
+                // says nothing about which calendar it was typed in, because it
+                // is two days and not a rule.
+                title: Text(
+                  '${DateDisplay.format(_ranges[i].from!, mode)} – '
+                  '${DateDisplay.format(_ranges[i].to!, mode)}',
+                ),
+                subtitle: Text(_amountText(l10n, _ranges[i].amount)),
+                trailing: IconButton(
+                  icon: const Icon(Icons.close, size: 18),
+                  tooltip: l10n.tooltipRemove,
+                  onPressed: () => setState(() => _ranges.removeAt(i)),
+                ),
+                // The amount, not the dates: every other section edits what its
+                // row *says* and the day it is about is set when the row is
+                // added. Changing the ends is removing and adding, which is one
+                // tap more and cannot silently widen a run the user narrowed.
+                onTap: () async {
+                  final amount = await _askAmount(
+                    title: l10n.plansRangeAmount,
+                    help: l10n.plansRangeAmountHelp,
+                    initial: _ranges[i].amount,
+                  );
+                  if (amount == null || !mounted) return;
+                  setState(() {
+                    _ranges[i] = WhenRow(
+                      kind: WhenKind.range,
+                      amount: amount,
+                      from: _ranges[i].from,
+                      to: _ranges[i].to,
+                    );
+                  });
+                },
+              ),
+          Align(
+            alignment: Alignment.centerLeft,
+            child: TextButton.icon(
+              icon: const Icon(Icons.add),
+              label: Text(l10n.plansRangeAdd),
+              onPressed: _addRange,
             ),
           ),
           const Divider(height: 32),

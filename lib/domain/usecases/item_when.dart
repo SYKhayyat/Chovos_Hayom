@@ -181,17 +181,33 @@ class WhenTable {
         r.dayType!: r.amount,
   };
 
+  /// The table's `set` **runs of days**, in the order they were added.
+  ///
+  /// A list rather than a map because runs overlap on purpose — "the week I am
+  /// away" and "the week of the chasunah" can both be true on a Thursday — and
+  /// the later row wins, which is the table's own rule for equally specific
+  /// rows. Keying them by a day would have to pick one.
+  List<WhenRow> get byRange => [
+    for (final r in rows)
+      if (!r.add && r.kind == WhenKind.range && r.from != null && r.to != null) r,
+  ];
+
   /// The inverse of [byWeekday], [byDate] and [byDayType]: one table from the
   /// three maps an editor holds.
   ///
-  /// Rows come out in precedence order — dates, then weekdays, then kinds — so
-  /// that a file written by an editor reads the way the precedence suggests. Any
-  /// `add` row already in [keep] is carried across untouched, because an editor
-  /// that does not show a correction must not delete it.
+  /// Rows come out in precedence order — dates, runs, weekdays, then kinds — so
+  /// that a file written by an editor reads the way the precedence suggests.
+  ///
+  /// **A row the editor does not show is carried across, not dropped**: an `add`
+  /// row (a correction it cannot author) and an `any` row (the plan's own base,
+  /// which the app states as [LearningPlan.unitsPerDay] and an imported file may
+  /// state here instead). An editor that deletes what it cannot draw would turn
+  /// saving an unrelated change into a schedule change.
   static WhenTable ofParts({
     Map<int, int> weekdays = const {},
     Map<Day, int> dates = const {},
     Map<String, int> kinds = const {},
+    List<WhenRow> ranges = const [],
     WhenTable keep = empty,
   }) => WhenTable([
     for (final e in dates.entries)
@@ -200,12 +216,21 @@ class WhenTable {
         amount: e.value,
         date: e.key.midnight,
       ),
+    // Runs before weekdays, because a run is more specific than a weekday and the
+    // file should read the way the precedence does.
+    for (final r in ranges)
+      WhenRow(
+        kind: WhenKind.range,
+        amount: r.amount,
+        from: r.from,
+        to: r.to,
+      ),
     for (final e in weekdays.entries)
       WhenRow(kind: WhenKind.weekday, amount: e.value, weekday: e.key),
     for (final e in kinds.entries)
       WhenRow(kind: WhenKind.dayType, amount: e.value, dayType: e.key),
     for (final r in keep.rows)
-      if (r.add) r,
+      if (r.add || r.kind == WhenKind.any) r,
   ]);
 
   /// What this item asks for on [day], given [dayTypes] in force.

@@ -13,11 +13,10 @@ replayed vectors), `dart analyze --fatal-infos` is clean, and every ruling in th
 in code. Two things are *not* done, and neither is a code problem: the **catalog data** the unit maps
 need, and **adoption by the app** — F1 and F2, the honest ceiling on this branch.
 
-The findings that are left are all one of those two: `F2`'s **Yerushalmi** half (the Bavli maps now
-exist, `assets/catalog/perakim.json`), the `F15` remainder in the editor, and whatever the app has yet
-to adopt. Everything else — `F3`–`F14`, `F16`–`F24` — is
-closed, and four of those (`F21`–`F24`) are closed *because* the conformance vectors were written:
-the artefact found the defects that the runner alone had never asked about.
+The findings that are left are all one of those two: the **`F15` remainder** in the editor and
+whatever the app has yet to adopt. Everything else — `F2` (both Talmuds), `F3`–`F14`,
+`F16`–`F26` — is closed, and four of those (`F21`–`F24`) are closed *because* the conformance vectors
+were written: the artefact found the defects that the runner alone had never asked about.
 
 ## Audit against the plan — R1…R25
 
@@ -599,6 +598,42 @@ sefer authored with 69, and the test says so where the number is.
 What this does *not* do is re-interpret marks: no unit index changed meaning, because a count only
 grows or shrinks the **end** of a sefer. A profile that had marks past a corrected count — Shabbos 93
 to 141, which no edition has — would now hold marks outside the sefer, and there are no such profiles.
+
+### F26 — The advanced editor dropped the plan's own base row on save (Low, **fixed**)
+
+`WhenTable.ofParts` is the inverse of the editors' view: three maps in, one table out. It carried
+across `add` rows — a correction the editor cannot draw — and dropped every other row it does not
+show. `WhenKind.any` is one of those. A plan states its base rate as `unitsPerDay` in this app, so no
+screen writes an `any` row; but the **model** says the base rate *is* a row (`R3`), a file written
+against the model may state it that way, and saving an unrelated change would then have silently
+dropped the plan back to `unitsPerDay`.
+
+The rule is now the general one and the comment says so: **a row the editor does not show is carried
+across, not deleted.** Only rows the editor *does* show are rebuilt from what it holds.
+
+### F15's remainder — a run of days is authorable (Medium, **partly closed**)
+
+`F15` in the model audit is the observation that the engine can express more than the editor can
+ask for. Three of the five `WhenKind`s were authorable; `range` was not, though `R3` opens with it
+("just this week, while I'm away, do 1") and the row type had been in the model from step 3. The
+advanced editor now has a *run of days* section:
+
+* `WhenTable.byRange` (a **list**, not a map — runs overlap on purpose and the later row wins) and
+  `ofParts(ranges: …)`, which writes them between dates and weekdays so the file reads in precedence
+  order.
+* Three prompts in a row (first day, last day, amount) rather than one sheet: two days and an amount
+  do not fit on 240×324, and `promptForDate` is already the app's one way to name a day.
+* **An inverted pair is refused, not swapped** — a snackbar, and no amount prompt at all. A user who
+  picked the 20th and then the 6th meant something; rewriting it to 6th–20th would invent a stretch
+  of days he never asked for. Same instinct as a refused zero-length window (`R20`).
+* Tapping a run edits its **amount**, not its ends: every other section works that way, and changing
+  the ends is remove-and-add, which cannot silently widen a run the user narrowed.
+
+Four widget checks (shown, saved back unchanged, added through the UI and landing in the file,
+refused when inverted, removed again) and three table checks.
+
+What is still unauthorable is `R25`'s **boundary** amount — "finish the perek" — because the app has
+no perakim in hand yet: `assets/catalog/perakim.json` is read by the CLI, not by `lib/`.
 
 ## Verification
 
