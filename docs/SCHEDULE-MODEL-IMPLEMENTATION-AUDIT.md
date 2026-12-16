@@ -141,6 +141,26 @@ user already typed. Written down here so the next session starts from a map rath
    `rate.dart`, `review.dart`, `ledger.dart`. *Check:* `ask_reaches_solvers_test`, and the day sheet's
    nineteen.
 
+   **The first reader has crossed (`1f58305`).** `PlanAsks.amountFor` — the one door every display
+   reader already used for "how much does this plan ask today" — now converts the plan, the log and
+   the catalog to the package's types and returns `askFor`'s answer. The app's `PlanAsk` still
+   serves the day sheet, which reads the *rows* rather than the number.
+
+   What the crossing found, all of it from suites rather than from reading:
+
+   * **A target on a category answered `0`.** "Finish Kol HaTorah Kula by 2027" is a rate with no
+     page to put it on; a scope built from a node with no units is *empty*, which the package reads
+     as finished. `PlanToModel.hasScope` now refuses that up front — an invisible sefer, a sefer
+     with no units, or no sefer named — and such a plan keeps the app's own table.
+   * **The package's mark log is a pass over the log, and it is lazy.** `log_pass_screen_test` went
+     from three passes to four on the grid (which asks an amount) and stayed at three on the
+     journal and the undo list (which do not), and `log_pass_count_test` went from `0` to `1` for
+     ten target rows. Both numbers are now written with the reason: one pass per emission, shared
+     by every reader, never one per reader.
+   * **`PlanAsks` takes the model log and the sefer index as required arguments.** A test that
+     built it without them would have exercised a fallback and passed while testing the wrong
+     path.
+
 **Sequencing rule**: a step is only "adopted" when nothing in `lib/` computes the same thing beside it.
 The parity test is the gate for the first three; from step 4 on the gate is the suite, because there is
 nothing left on the other side to compare with.

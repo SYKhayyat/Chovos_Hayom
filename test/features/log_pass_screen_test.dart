@@ -112,6 +112,11 @@ void main() {
         fresh.passes,
         3,
         reason:
+            // **Three, and the model package's mark log is not one of them here.** Nothing on
+            // this screen asks an amount, and the package's log is a `Provider` that is only
+            // built when a reader wants it — so the pass is not paid for a screen that does not
+            // read it. That laziness is the property worth holding: a fourth here would be a
+            // walk nobody asked for.
             'the fold, the day index, and the backup axis — one each. The '
             'third is the one the report leaves open: distinct units recorded '
             'since an instant, keyed on loggedAt, which neither index can '
@@ -138,10 +143,11 @@ void main() {
 
       expect(
         fresh.passes,
-        3,
+        4,
         reason:
             'the grid asks one question — membership — and on its own it '
-            'costs one pass. The other two are the dashboard underneath: a '
+            'costs one pass, plus the model package\'s mark log built once per '
+            'emission. The other two are the dashboard underneath: a '
             'pushed route does not stop the screen it covered from '
             're-deriving, and should not, because the alternative is arriving '
             'back at a stale tree or flushing a derived ancestor mid-build. '
@@ -161,21 +167,28 @@ void main() {
   /// `autoDispose`, so each outlives the screen that created it — and with
   /// nothing listening it is marked dirty and left alone rather than recomputed.
   group('one screen at a time', () {
-    for (final screen in <({String name, Widget widget, String axis})>[
+    for (final screen
+        in <({String name, Widget widget, String axis, bool asksAmount})>[
       (
         name: 'the Notes Journal',
         widget: const NotesJournalScreen(),
         axis: 'every event carrying a haara, newest first',
+        asksAmount: false,
       ),
       (
         name: 'the bulk-undo list',
         widget: const BulkHistoryScreen(),
         axis: 'the log grouped by batch id',
+        asksAmount: false,
       ),
       (
         name: 'a unit grid',
         widget: const UnitGridScreen(nodeId: 'shas.moed.shabbos'),
         axis: 'membership per unit, and nothing else',
+        // The grid shows the sefer's target, so it asks the model package for an amount —
+        // and the package reads marks, which is one more pass, built once and shared. The
+        // other two screens ask no amount, so they pay only for their own axis.
+        asksAmount: true,
       ),
     ]) {
       testWidgets('${screen.name} costs one pass up, none away', (
@@ -205,10 +218,11 @@ void main() {
         await pump(tester);
         expect(
           whileUp.passes,
-          1,
+          screen.asksAmount ? 2 : 1,
           reason:
               '${screen.axis} — one walk per change, which is the price '
-              'of the axis and is paid while it is being looked at',
+              'of the axis and is paid while it is being looked at'
+              '${screen.asksAmount ? ", plus the model package's mark log, built the once for the amount this screen asks" : ""}',
         );
 
         setOpen(() => open = false);

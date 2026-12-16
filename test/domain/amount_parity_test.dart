@@ -174,7 +174,7 @@ void main() {
 
   test('a weekday row beats the rate', () {
     final plan = appPlan(
-      when: WhenTable(const [
+      when: const WhenTable([
         WhenRow(kind: WhenKind.weekday, amount: 2, weekday: DateTime.friday),
       ]),
     );
@@ -198,7 +198,7 @@ void main() {
 
   test('an added row is added to the base', () {
     final plan = appPlan(
-      when: WhenTable(const [
+      when: const WhenTable([
         WhenRow(kind: WhenKind.weekday, amount: 1, weekday: DateTime.sunday, add: true),
       ]),
     );
@@ -208,7 +208,7 @@ void main() {
 
   test('a kind of day is supplied, not guessed (R15)', () {
     final plan = appPlan(
-      when: WhenTable(const [
+      when: const WhenTable([
         WhenRow(kind: WhenKind.dayType, amount: 2, dayType: 'bein-hazmanim'),
       ]),
     );
@@ -314,11 +314,11 @@ void main() {
     // particular, which the app answers from its own table without reading the log. A rate
     // with no page to put it on is a shape the editor no longer creates (`S19`), so this is
     // old files only, and converting it would invent a sefer it never named.
-    final plan = LearningPlan(
+    const plan = LearningPlan(
       id: planId,
       name: 'days only',
       unitsPerDay: 4,
-      assignments: const [PlanAssignment(id: 'a', rule: DailyRule())],
+      assignments: [PlanAssignment(id: 'a', rule: DailyRule())],
     );
     expect(appAmount(plan, today), 4, reason: 'the stated rate');
     expect(
