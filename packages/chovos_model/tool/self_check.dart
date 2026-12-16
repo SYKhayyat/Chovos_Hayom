@@ -1152,6 +1152,40 @@ void main() {
   );
   eq('but not a daf learned, when the text is what is required', strict.doneUnits, 0);
 
+  section('a pace, and the day it lands on');
+  // Two directions of one walk. A plan that rests on Shabbos cannot be paced by calendar days: the
+  // day a rate lands on must count only days it asks for something, or the answer is quietly short.
+  final paceStart = Day.parse('2026-01-01');
+  int askOnWeekdays(Day d) => d.weekday == 7 ? 0 : 10; // rests on Shabbos
+  final pace = paceFor(
+    remaining: 100,
+    from: paceStart,
+    finish: paceStart.addDays(13),
+    asksOn: askOnWeekdays,
+  );
+  eq('a hundred over twelve open days is nine a day', pace!.perDay, 9);
+  eq('and the open days are counted, not the calendar ones', pace.openDays, 12);
+  final landed = finishFrom(
+    remaining: 100,
+    from: paceStart,
+    perDay: 9,
+    asksOn: askOnWeekdays,
+  );
+  eq(
+    'the same rate lands on twelve open days later',
+    landed!.openDays,
+    12,
+  );
+  eq('and skips the rest day on the way', landed.finish.weekday, 3);
+  check(
+    'nothing left to pace is null, not zero a day',
+    () => paceFor(remaining: 0, from: paceStart, finish: paceStart.addDays(4), asksOn: (_) => 5) == null,
+  );
+  check(
+    'a window with no open day has no answer',
+    () => paceFor(remaining: 10, from: paceStart, finish: paceStart.addDays(2), asksOn: (_) => 0) == null,
+  );
+
   section('what a plan is owed');
   // **The whole debt since the plan began, and the day you are looking at counts.** Three days at
   // two a day is six asked; two done is four owed. Not a rate, not a window: the number the reflow

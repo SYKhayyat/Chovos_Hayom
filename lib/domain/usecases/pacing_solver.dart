@@ -1,3 +1,5 @@
+import 'package:chovos_model/chovos_model.dart' as model;
+
 import '../../core/day.dart';
 
 /// The two questions a plan editor asks about pacing, answered from the plan's
@@ -32,7 +34,10 @@ class PacingSolver {
   /// pathological input (a plan that asks nothing on any day of the week, a
   /// finish date in the next century) returns null instead of looping. A silent
   /// infinite loop in a UI thread is the failure this bound exists to prevent.
-  static const horizon = 730;
+  ///
+  /// **The package's number, not a second copy of it**: the walk itself lives in `pace.dart` now,
+  /// and two horizons would be two answers to "how far ahead is too far".
+  static const horizon = model.paceHorizon;
 
   /// The amount per open day that reaches [remaining] by the end of [finish],
   /// counting forward from [from].
@@ -50,50 +55,40 @@ class PacingSolver {
     required Day finish,
     required int Function(Day day) asksOn,
   }) {
-    if (remaining <= 0) return null;
-    if (finish < from) return null;
-    var open = 0;
-    for (var day = from; day <= finish; day = day + 1) {
-      if (asksOn(day) > 0) open++;
-    }
-    if (open == 0) return null;
-    final perDay = (remaining + open - 1) ~/ open;
-    return PacingFit(perDay: perDay, openDays: open, finish: finish);
+    // **Answered by the model package** (`pace.dart`), which is where the projection and the
+    // reflow read the same walk — one forward step over the days the plan asks for something on.
+    final fit = model.paceFor(
+      remaining: remaining,
+      from: model.Day(from.ordinal),
+      finish: model.Day(finish.ordinal),
+      asksOn: (d) => asksOn(Day(d.ordinal)),
+    );
+    if (fit == null) return null;
+    return PacingFit(
+      perDay: fit.perDay,
+      openDays: fit.openDays,
+      finish: Day(fit.finish.ordinal),
+    );
   }
 
-  /// The day [remaining] units run out at [perDay], counting forward from
-  /// [from] and skipping days the plan asks nothing on.
-  ///
-  /// Progress on a day is the plan's own amount and never more than what is left:
-  /// a plan asking 20 a day with 5 units to go finishes that day, not two days
-  /// later, because the last day's ask shrinks to what is actually owed. That is
-  /// the same reading the ledger uses, which is what keeps "finishes on Tuesday"
-  /// and the day sheet's own numbers from disagreeing.
-  ///
-  /// Returns null when the plan would not finish inside [horizon] — which usually
-  /// means it asks nothing at all, and is worth saying rather than showing a date
-  /// in 2061.
   static PacingFit? finishFor({
     required int remaining,
     required Day from,
     required int perDay,
     required int Function(Day day) asksOn,
   }) {
-    if (remaining <= 0) return null;
-    if (perDay <= 0) return null;
-    var left = remaining;
-    var open = 0;
-    for (var i = 0; i <= horizon; i++) {
-      final day = from + i;
-      if (asksOn(day) <= 0) continue;
-      open++;
-      final today = perDay < left ? perDay : left;
-      left -= today;
-      if (left <= 0) {
-        return PacingFit(perDay: perDay, openDays: open, finish: day);
-      }
-    }
-    return null;
+    final fit = model.finishFrom(
+      remaining: remaining,
+      from: model.Day(from.ordinal),
+      perDay: perDay,
+      asksOn: (d) => asksOn(Day(d.ordinal)),
+    );
+    if (fit == null) return null;
+    return PacingFit(
+      perDay: fit.perDay,
+      openDays: fit.openDays,
+      finish: Day(fit.finish.ordinal),
+    );
   }
 
   /// The amount per open day that reaches [remaining] by [finish], given a plan

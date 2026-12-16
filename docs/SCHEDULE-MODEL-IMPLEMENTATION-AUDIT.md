@@ -209,8 +209,15 @@ user already typed. Written down here so the next session starts from a map rath
    package with its expectations unchanged; the two tests that handed the shortfall a hand-made
    `AskAmount` are boundary plans through the production door now, and `_flat` is deleted.
 
+   **Pacing walked to the package too.** `PacingSolver.forFinish` and `finishFor` are `paceFor` and
+   `finishFrom` — one forward walk over the days the plan asks for something on, in each direction.
+   `PacingSolver.horizon` is now the package's `paceHorizon` rather than a second copy of the same
+   number, because two horizons are two answers to "how far ahead is too far".
+
    What is left of the app's own arithmetic is `DayAmount.of`, which answers "a rate with
-   no page to put it on" (a plan with no scope, or one whose category has no units).
+   no page to put it on" (a plan with no scope, or one whose category has no units), and
+   `PlanTargets`' per-step rate, which needs an **item-scoped** standing the package does not have —
+   a package feature before it can cross, not a port.
 
 **Sequencing rule**: a step is only "adopted" when nothing in `lib/` computes the same thing beside it.
 The parity test is the gate for the first three; from step 4 on the gate is the suite, because there is

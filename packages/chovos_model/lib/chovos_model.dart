@@ -12,6 +12,7 @@ export 'src/health.dart';
 export 'src/kind.dart';
 export 'src/ledger.dart';
 export 'src/log.dart';
+export 'src/pace.dart';
 export 'src/plan.dart';
 export 'src/preview.dart';
 export 'src/rate.dart';
