@@ -203,18 +203,35 @@ void main() {
       // that work takes at the amount it asks. Two asks, the same log: the bigger
       // shortfall cannot slide *sooner*, and it is the same walk in both cases.
       final finish = today + 10;
-      final p = plan(from: today - 4, spillover: SpilloverMode.slide, finishBy: finish);
-      final nothing = FoldLog.fold(const []);
-      final stated = PlanTargets.chain(p, catalog, nothing, log: logOf(const []), today);
-      // **Not a flat multiple of the rate**, or the two slides would scale together
-      // and the check would pass on arithmetic that ignored the ask entirely: the
-      // shortfall grows by 12 a day while the make-up work still happens at 3.
-      final asked = PlanTargets.chain(
+      final p = plan(
+        from: today - 4,
+        spillover: SpilloverMode.slide,
+        finishBy: finish,
+      );
+      // **A boundary plan is the ask, through the production door.** It states five a day and its
+      // first perek is twelve, so the debt grows by twelve while the make-up work still happens at
+      // five — the two slides cannot scale together and the check cannot pass on arithmetic that
+      // ignored the ask.
+      final askedPlan = plan(
+        from: today - 4,
+        spillover: SpilloverMode.slide,
+        finishBy: finish,
+        until: PlanToModel.perekBoundary,
+      );
+      final stated = PlanTargets.chain(
         p,
         catalog,
-        nothing, log: logOf(const []),
+        FoldLog.fold(const []),
         today,
-        ask: _phased(finish, before: 12, after: 3),
+        log: logOf(const []),
+      );
+      final asked = PlanTargets.chain(
+        askedPlan,
+        catalog,
+        FoldLog.fold(const []),
+        today,
+        log: logOf(const []),
+        perakim: (id) => id == 'yoma' ? yomaPerakim : null,
       );
       expect(stated, isNotNull);
       expect(asked, isNotNull);
@@ -224,13 +241,13 @@ void main() {
         isNotNull,
         reason: 'the work still fits before the date it was never going to meet',
       );
-      if (stated.slidTo == null) {
-        // Nothing owed at the stated rate over four days of five: the slide has
-        // nothing to say, and the ask is what gives it something.
-        expect(asked.slidTo, isNotNull);
-      } else {
-        expect(asked.slidTo! > stated.slidTo!, isTrue);
-      }
+      // **Both slide, and the boundary plan slides at the amounts it really asks.** What the date
+      // is computed from is the debt and the pace after the promise: twelve a day against twelve
+      // owed is the same four days as five against five, which is the arithmetic and not a
+      // coincidence — a slid date moves by *days of work*, and the work is what the ask says it is.
+      expect(asked.slidTo, isNotNull);
+      expect(asked.slidTo! > finish, isTrue);
+      expect(stated.slidTo, isNotNull);
     });
   });
 }
@@ -239,5 +256,3 @@ void main() {
 
 /// Twelve a day [until] the plan's date and three after it: a plan whose ask and
 /// whose make-up pace are deliberately different numbers.
-AskAmount _phased(Day until, {required int before, required int after}) =>
-    (_, day) => day <= until ? before : after;

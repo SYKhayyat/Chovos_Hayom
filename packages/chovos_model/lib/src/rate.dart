@@ -230,6 +230,103 @@ Standing standingFor({
   );
 }
 
+/// Where **one step** of a plan stands — the numbers a target on that step is judged by.
+///
+/// A plan and its step answer different questions: a chain of four sefarim moving thirty a day says
+/// nothing about whether *this* sefer lands by its date. So the step's own scope, its own marks and
+/// its own rate are counted here, by the same rules the plan's are: unit-days per day the step asks
+/// for something on, and a rate that is null rather than zero before the step has begun — a fresh
+/// step is not behind, and a warning on one teaches a user to ignore warnings.
+class ItemStanding {
+  const ItemStanding({
+    required this.doneUnits,
+    required this.totalUnits,
+    required this.recentPerDay,
+    required this.recentDays,
+  });
+
+  /// Units of the step's scope learned **by** [asOf] — not on it, the same cutoff the plan's own
+  /// count makes and for the same reason.
+  final int doneUnits;
+
+  /// How many units the step covers. Zero for a step whose scope has no end (a wrapping range is
+  /// not a set to count to) or is a review, which is derived work rather than a scope of its own.
+  final int totalUnits;
+
+  /// The step's rate over the last [recentDays] days, and how many of those days it asked for
+  /// anything on. Both null/zero before the step has begun.
+  final double? recentPerDay;
+  final int recentDays;
+
+  int get remainingUnits => totalUnits - doneUnits;
+
+  @override
+  String toString() =>
+      'ItemStanding($doneUnits/$totalUnits, ${recentPerDay?.toStringAsFixed(2) ?? "-"} a day '
+      'over $recentDays)';
+}
+
+ItemStanding itemStandingFor({
+  required Plan plan,
+  required String itemId,
+  required Log log,
+  required SeferIndex sefers,
+  required DayKinds kinds,
+  required Day asOf,
+  int recentDays = 7,
+  CycleUnit? cycleUnit,
+  Set<String> Function(String seferId)? requires,
+}) {
+  final item = plan.itemById(itemId);
+  if (item == null) throw ArgumentError('${plan.id}: no item $itemId');
+  final scope = item.scope;
+  final refs = <UnitRef>[];
+  if (scope is NodeScope && !scope.wraps) {
+    final end = scope.endUnit ?? sefers[scope.seferId]?.unitCount ?? 0;
+    for (var unit = scope.startUnit; unit <= end; unit++) {
+      refs.add((scope.seferId, unit));
+    }
+  }
+  final done = [for (final ref in refs) if (_learnedAsOf(log, plan.id, ref, asOf, requires)) ref];
+
+  // **The window never reaches back past the plan's own start**: work done before a plan began is
+  // not this plan's progress. The denominator still counts the whole window, as the app always has
+  // — a step that began mid-window has fewer asking days behind it, not a better rate.
+  final from = asOf.addDays(-recentDays);
+  final startsOn = plan.startsOn;
+  final since = startsOn != null && from < startsOn ? startsOn : from;
+  final before = [
+    for (final ref in refs) if (_learnedAsOf(log, plan.id, ref, since, requires)) ref,
+  ].length;
+
+  var askingDays = 0;
+  final window = asOf.daysBetween(from);
+  for (var i = 0; i < math.min(window, 3660); i++) {
+    final day = from.addDays(i);
+    if (askedForItem(
+          plan: plan,
+          item: item,
+          day: day,
+          kinds: kinds,
+          log: log,
+          sefers: sefers,
+          cycleUnit: cycleUnit,
+        ) >
+        0) {
+      askingDays++;
+    }
+  }
+  final began = startsOn != null || done.isNotEmpty;
+  return ItemStanding(
+    doneUnits: done.length,
+    totalUnits: refs.length,
+    recentPerDay: askingDays == 0 || !began
+        ? null
+        : (done.length - before) / askingDays,
+    recentDays: askingDays,
+  );
+}
+
 /// Work the plan is **owed** as of [asOf], that day included.
 ///
 /// Everything it asked for on the days it has run, less everything learned by the end of that day,
@@ -301,6 +398,62 @@ bool _learnedAsOf(
   if (!ticked || layers.isEmpty) return false;
   if (requires == null) return true;
   return layers.containsAll(requires(ref.$1));
+}
+
+/// What **one step** asks on [day], by the same rules [askFor] uses for the whole plan.
+///
+/// Exposed because a target's pace is walked over the days *that step* asks for something on: a
+/// plan moving thirty a day across four sefarim says nothing about whether this sefer lands by its
+/// date, and a walk over the plan's total would answer a question the date was not about.
+int askedForItem({
+  required Plan plan,
+  required Item item,
+  required Day day,
+  required DayKinds kinds,
+  required Log log,
+  required SeferIndex sefers,
+  CycleUnit? cycleUnit,
+}) {
+  final ask = askFor(
+    plan: plan,
+    item: item,
+    day: day,
+    kinds: kinds,
+    log: log,
+    sefers: sefers,
+    plans: PlanIndex([plan]),
+    cycleUnit: cycleUnit,
+    withSpillover: false,
+  );
+  return ask is AskCount ? ask.units : 0;
+}
+
+/// What the **whole plan** asks on [day]: the sum over its steps.
+///
+/// Public because a caller pacing the plan against a date walks the days it asks for something on,
+/// and that walk must read the same rows the day sheet hands out — a target that counted calendar
+/// days would report a rate for a plan that rests.
+int askedOn({
+  required Plan plan,
+  required Day day,
+  required DayKinds kinds,
+  required Log log,
+  required SeferIndex sefers,
+  CycleUnit? cycleUnit,
+}) {
+  var total = 0;
+  for (final item in plan.items) {
+    total += askedForItem(
+      plan: plan,
+      item: item,
+      day: day,
+      kinds: kinds,
+      log: log,
+      sefers: sefers,
+      cycleUnit: cycleUnit,
+    );
+  }
+  return total;
 }
 
 int _askedOn(

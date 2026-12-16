@@ -1152,6 +1152,109 @@ void main() {
   );
   eq('but not a daf learned, when the text is what is required', strict.doneUnits, 0);
 
+  section('where one step stands');
+  // **A plan and its step answer different questions.** The plan moves ten a day across two
+  // sefarim; whether *this* sefer lands by its date is a question about this sefer's scope, its own
+  // marks and the days it asks for something on.
+  final twoStep = Plan(
+    id: 'ps',
+    name: 'two steps',
+    startsOn: jan21.addDays(-3),
+    items: [
+      Item(
+        id: 's1',
+        scope: const NodeScope(seferId: 'bavaBasraShas', startUnit: 1, endUnit: 10),
+      ),
+      Item(
+        id: 's2',
+        scope: const NodeScope(seferId: 'sukkah', startUnit: 1, endUnit: 10),
+      ),
+    ],
+    rows: [
+      Row(
+        id: 'r1',
+        itemId: 's1',
+        when: const AnyDay(),
+        op: RowOp.set,
+        from: const Day(0),
+        amount: const CountAmount(2),
+      ),
+      Row(
+        id: 'r2',
+        itemId: 's2',
+        when: const AnyDay(),
+        op: RowOp.set,
+        from: const Day(0),
+        amount: const CountAmount(3),
+      ),
+    ],
+  );
+  final stepLog = Log([
+    for (var unit = 1; unit <= 3; unit++)
+      Mark(
+        id: 'st$unit',
+        seq: unit,
+        seferId: 'bavaBasraShas',
+        unit: unit,
+        day: jan21.addDays(-2),
+        kind: MarkKind.done,
+        planId: 'ps',
+      ),
+  ]);
+  final step1 = itemStandingFor(
+    plan: twoStep,
+    itemId: 's1',
+    log: stepLog,
+    sefers: SeferIndex([bavaBasra(), sukkah()]),
+    kinds: kinds(),
+    asOf: jan21,
+  );
+  eq('the step counts its own scope, not the plan\'s', step1.doneUnits, 3);
+  eq('and its own size', step1.totalUnits, 10);
+  check(
+    'its rate is over the days it asks for something on — three of them, one done a day',
+    () => (step1.recentPerDay ?? 0) - 1 < 1e-9,
+  );
+  final step2 = itemStandingFor(
+    plan: twoStep,
+    itemId: 's2',
+    log: stepLog,
+    sefers: SeferIndex([bavaBasra(), sukkah()]),
+    kinds: kinds(),
+    asOf: jan21,
+  );
+  eq('the second step has none of it', step2.doneUnits, 0);
+  check('and no rate before it has begun', () => step2.recentPerDay == null);
+
+  section('what one step asks on a day');
+  final day = jan21;
+  eq(
+    'the step answers for its own rows',
+    askedForItem(
+      plan: twoStep,
+      item: twoStep.itemById('s1')!,
+      day: day,
+      kinds: kinds(),
+      log: stepLog,
+      sefers: SeferIndex([bavaBasra(), sukkah()]),
+    ),
+    2,
+  );
+  // **An item does not ask until the one before it is finished** — the package's own chain rule,
+  // so the second step is waiting rather than asking its three.
+  eq(
+    'and a later step waits its turn',
+    askedForItem(
+      plan: twoStep,
+      item: twoStep.itemById('s2')!,
+      day: day,
+      kinds: kinds(),
+      log: stepLog,
+      sefers: SeferIndex([bavaBasra(), sukkah()]),
+    ),
+    0,
+  );
+
   section('a pace, and the day it lands on');
   // Two directions of one walk. A plan that rests on Shabbos cannot be paced by calendar days: the
   // day a rate lands on must count only days it asks for something, or the answer is quietly short.

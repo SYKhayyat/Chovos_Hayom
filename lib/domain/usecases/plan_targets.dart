@@ -2,14 +2,17 @@ import 'package:chovos_model/chovos_model.dart' as model;
 
 import '../../core/day.dart';
 import '../entities/catalog.dart';
+import '../entities/layer.dart';
+import '../entities/perek_map.dart';
 import 'day_amount.dart';
 import 'fold_log.dart';
 import 'layer_roles.dart';
 import 'learning_plan.dart';
 import 'pacing_solver.dart';
 import 'plan_position.dart';
-import 'plan_rate.dart';
 import 'plan_run.dart';
+import 'plan_rate.dart';
+import 'plan_to_model.dart';
 import 'recompute.dart';
 import 'recurrence.dart';
 import 'spillover.dart';
@@ -162,10 +165,11 @@ class PlanTargets {
     Catalog catalog,
     LogFold fold,
     Day asOf, {
+    required model.Log log,
     LayerRoles? layers,
-    DayTypesOf dayTypes = noDayTypes,
+    model.DayKinds kinds = const model.DayKinds(),
     int recentDays = PlanRate.recentWindow,
-    AskAmount? ask,
+    PerekMap? Function(String nodeId)? perakim,
   }) {
     if (plan.items.isEmpty) return null;
     final position = PlanProgress.positionOn(
@@ -181,10 +185,11 @@ class PlanTargets {
       fold,
       asOf,
       position.itemIndex,
+      log: log,
       layers: layers,
-      dayTypes: dayTypes,
+      kinds: kinds,
       recentDays: recentDays,
-      ask: ask,
+      perakim: perakim,
     );
   }
 
@@ -200,79 +205,91 @@ class PlanTargets {
     LogFold fold,
     Day asOf,
     int index, {
+    required model.Log log,
     LayerRoles? layers,
-    DayTypesOf dayTypes = noDayTypes,
+    model.DayKinds kinds = const model.DayKinds(),
     int recentDays = PlanRate.recentWindow,
-    AskAmount? ask,
+    PerekMap? Function(String nodeId)? perakim,
   }) {
     if (index < 0 || index >= plan.items.length) return null;
     final item = plan.items[index];
     final finishBy = item.finishBy;
     if (finishBy == null) return null;
 
-    final range = PlanRange.resolve(plan, catalog, index);
-    final total = range?.length ?? 0;
-    final done = PlanRunProgress.doneInRange(
-      plan,
-      catalog,
-      fold,
-      asOf,
-      index,
-      layers: layers,
+    final converted = PlanToModel.of(plan, catalog, perakim: perakim);
+    final sefers = SeferIndexOf.of(catalog, perakim: perakim);
+    final modelItem = converted.itemById(item.id) ?? converted.items[index];
+    // **The step's own ask, on the step's own days** (`R3`, `R25`): the step's rows speak first and
+    // the plan's amount is the fallback, which is exactly what `askFor` answers for one item.
+    int asksOn(Day day) => model.askedForItem(
+      plan: converted,
+      item: modelItem,
+      day: model.Day(day.ordinal),
+      kinds: kinds,
+      log: log,
+      sefers: sefers,
     );
-    // **The plan's own ask, boundary included when the caller has the log** (`R25`),
-    // and the step's rows still speak first (`R3`). Composed here rather than through
-    // `DayAmount.forItem` because that one's fallback is the plan's *stated rate*:
-    // handing it a boundary amount instead would re-apply the plan's own `add` rows a
-    // second time. This is the same order `R3` gives, with one better base.
-    int planDay(Day day) =>
-        ask?.call(plan, day) ??
-        DayAmount.of(plan, _info(day), dayTypes: dayTypes(day));
-    // A review step asks nothing (`R21`); its amount is the set the log says is due.
-    int asksOn(Day day) => item.isReview
-        ? 0
-        : item.when.rows.isEmpty
-        ? planDay(day)
-        : item.when.amountFor(day, dayTypes(day), fallback: planDay(day));
-    // **The rate of this step, not of the plan.** A plan moving 30 a day across
-    // four sefarim says nothing about whether *this* sefer lands by its date; the
-    // step's own marks over the same window do, and they are read the same way
-    // `PlanRate` reads the plan's.
-    final from = asOf - recentDays;
-    final activeDays = _activeDays(asOf, from, asksOn);
-    // The window never reaches back past the plan's own start — work done before
-    // a plan began is not this plan's progress, and the plan's start is a day, not
-    // a nullable one, so the comparison is the guard.
-    final start = plan.startDay;
-    final since = start != null && from < start ? start : from;
-    final before = PlanRunProgress.doneInRange(
-      plan,
-      catalog,
-      fold,
-      since,
-      index,
-      layers: layers,
+    // **Answered by the model package**: the step's scope, its own marks and its rate over the
+    // days it asks for something on. A plan moving thirty a day says nothing about whether *this*
+    // sefer lands by its date.
+    final standing = model.itemStandingFor(
+      plan: converted,
+      itemId: modelItem.id,
+      log: log,
+      sefers: sefers,
+      kinds: kinds,
+      asOf: model.Day(asOf.ordinal),
+      recentDays: recentDays,
+      requires: (seferId) => layers?.requiredFor(seferId) ?? const {mainLayerId},
     );
-    // **A step that has not begun has no rate**, and reporting `0.0` for it would
-    // make every fresh plan "behind" — wrong, and the fastest way to teach a user
-    // to ignore the warning. "Begun" means the plan has a start day or the step
-    // has progress: the same reading `PlanRate` makes for the plan as a whole, so
-    // a step and its chain cannot disagree about whether work has started. A step
-    // that *has* begun and then stopped is a different case, and there the zero is
-    // real.
-    final began = start != null || done > 0;
-    final stepRate = activeDays == 0 || !began
-        ? null
-        : (done - before) / activeDays;
+    // **A review step has no rate, and that is the app's rule, not a missing number** (`R21`): its
+    // amount is the set the log says is due, so "how fast is it moving" is not a question about a
+    // pace but about the work it is reviewing. The package would happily count review days; the
+    // target on a review step reports the date and nothing else.
+    final isReview = item.isReview;
+    // **A scope the package cannot express keeps the app's arithmetic, and says so.** A plan may
+    // name a *category* — the calculator's "all of Shas" goal — and the package's scope names one
+    // sefer; expanding a category into one item per leaf would change what a step is. So for that
+    // one shape the counts come from the app's own range arithmetic, which is the same number the
+    // calculator showed, and the asking days come from the plan's stated table. Every other shape
+    // is the package's.
+    if (standing.totalUnits == 0 && PlanRange.resolve(plan, catalog, index) != null) {
+      final total = PlanRange.resolve(plan, catalog, index)!.length;
+      final done = PlanRunProgress.doneInRange(
+        plan,
+        catalog,
+        fold,
+        asOf,
+        index,
+        layers: layers,
+      );
+      // The stated table, with the kinds of day the caller supplied: the same reading
+      // `PlanAsks` falls back to for a plan the package cannot scope.
+      int planDay(Day day) => DayAmount.of(
+        plan,
+        DayInfo(day: day, weekday: day.weekday, dayOfMonth: day.midnight.day),
+        dayTypes: kinds.of(model.Day(day.ordinal)),
+      );
+      return _target(
+        asOf: asOf,
+        asksOn: planDay,
+        what: item.label ?? item.nodeId,
+        itemIndex: index,
+        finishBy: finishBy,
+        remaining: total - done,
+        recentPerDay: null,
+        recentCount: 0,
+      );
+    }
     return _target(
       asOf: asOf,
-      asksOn: asksOn,
+      asksOn: isReview ? (_) => 0 : asksOn,
       what: item.label ?? item.nodeId,
       itemIndex: index,
       finishBy: finishBy,
-      remaining: total - done,
-      recentPerDay: stepRate,
-      recentCount: activeDays,
+      remaining: standing.remainingUnits,
+      recentPerDay: isReview ? null : standing.recentPerDay,
+      recentCount: isReview ? 0 : standing.recentDays,
     );
   }
 
@@ -289,10 +306,9 @@ class PlanTargets {
     Day asOf, {
     required model.Log log,
     LayerRoles? layers,
-    DayTypesOf dayTypes = noDayTypes,
     int recentDays = PlanRate.recentWindow,
-    AskAmount? ask,
     model.DayKinds kinds = const model.DayKinds(),
+    PerekMap? Function(String nodeId)? perakim,
   }) {
     final finishBy = plan.pacing.finishDay;
     if (finishBy == null) return null;
@@ -304,6 +320,7 @@ class PlanTargets {
       layers: layers,
       kinds: kinds,
       recentDays: recentDays,
+      perakim: perakim,
     );
     final total = standing.total;
     if (total == null) return null; // endless: no finish to be on time for
@@ -312,9 +329,17 @@ class PlanTargets {
     // the amount the day's ledger hands out and the amount `Recompute`'s owed
     // figure is counted in. Reading the items' sum here would divide one kind of
     // unit by another, and the two differ by a factor of two on a two-sefer chain.
-    int asksOn(Day day) =>
-        ask?.call(plan, day) ??
-        DayAmount.of(plan, _info(day), dayTypes: dayTypes(day));
+    final converted = PlanToModel.of(plan, catalog, perakim: perakim);
+    final sefers = SeferIndexOf.of(catalog, perakim: perakim);
+    // **The chain's ask is the sum over its steps** — `askedOn`, the same sum the day sheet hands
+    // out, so a target and a ledger cannot disagree about a day the plan rests.
+    int asksOn(Day day) => model.askedOn(
+      plan: converted,
+      day: model.Day(day.ordinal),
+      kinds: kinds,
+      log: log,
+      sefers: sefers,
+    );
     // **The debt is the app's own answer, not a second subtraction.** This is the
     // same number the plan screen calls "still owed", and it is measured up to
     // *today inclusive* — the day you are looking at is the one whose work you
@@ -432,18 +457,4 @@ class PlanTargets {
       slidTo: slidTo,
     );
   }
-
-  /// How many days in `from..asOf` the target asks for anything — the
-  /// denominator both rates and the required figure are counted over. Days that
-  /// ask for nothing are not days you failed to work on.
-  static int _activeDays(Day asOf, Day from, int Function(Day day) asksOn) {
-    var days = 0;
-    for (var day = from; day < asOf; day = day + 1) {
-      if (asksOn(day) > 0) days++;
-    }
-    return days;
-  }
-
-  static DayInfo _info(Day day) =>
-      DayInfo(day: day, weekday: day.weekday, dayOfMonth: day.midnight.day);
 }

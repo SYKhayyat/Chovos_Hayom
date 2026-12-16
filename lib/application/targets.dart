@@ -10,6 +10,7 @@ import '../domain/usecases/learning_plan.dart';
 import '../domain/usecases/plan_targets.dart';
 import '../domain/usecases/target_setting.dart';
 import 'asks.dart';
+import 'perakim.dart';
 import 'day_kinds.dart';
 import 'plans.dart';
 import 'providers.dart';
@@ -46,26 +47,23 @@ final planTargetsProvider =
       }
       final asOf = Day.of(ref.watch(clockProvider)());
       final layers = ref.watch(layerRolesProvider);
-      final kindsState = ref.watch(dayKindsProvider);
-      final kinds = kindsState.onDay;
       // The package's rate needs the kinds as **ranges**: it looks each day of the window up
       // itself, so handing it today's set would make every past day a copy of today.
-      final modelKinds = model.DayKinds(kindsState.assignments);
+      final modelKinds = model.DayKinds(
+        ref.watch(dayKindsProvider).assignments,
+      );
       final log = ref.watch(modelLogProvider);
-      // **The ask, so a boundary plan's verdict is about the amounts it really asks**
-      // (`R25`). Without it a plan that owes "the rest of the perek" is judged against
-      // its stated rate, and a learner doing exactly what the plan said is told he is
-      // behind.
-      final ask = ref.watch(planAsksProvider).amountFor;
+      final perakim = ref.watch(perekMapsProvider).asData?.value;
       return (
         step: PlanTargets.current(
           plan,
           catalog,
           fold,
           asOf,
+          log: log,
           layers: layers,
-          dayTypes: kinds,
-          ask: ask,
+          kinds: modelKinds,
+          perakim: (id) => perakim?[id],
         ),
         chain: PlanTargets.chain(
           plan,
@@ -74,9 +72,8 @@ final planTargetsProvider =
           asOf,
           log: log,
           layers: layers,
-          dayTypes: kinds,
           kinds: modelKinds,
-          ask: ask,
+          perakim: (id) => perakim?[id],
         ),
       );
     });
@@ -122,11 +119,9 @@ final nodeTargetProvider = Provider.autoDispose.family<NodeTarget?, String>((
   if (catalog == null || fold == null || node == null) return null;
   final asOf = Day.of(ref.watch(clockProvider)());
   final layers = ref.watch(layerRolesProvider);
-  final kindsState = ref.watch(dayKindsProvider);
-  final kinds = kindsState.onDay;
-  final modelKinds = model.DayKinds(kindsState.assignments);
+  final modelKinds = model.DayKinds(ref.watch(dayKindsProvider).assignments);
   final log = ref.watch(modelLogProvider);
-  final ask = ref.watch(planAsksProvider).amountFor;
+  final perakim = ref.watch(perekMapsProvider).asData?.value;
 
   for (final plan in plans) {
     for (var i = 0; i < plan.items.length; i++) {
@@ -139,9 +134,10 @@ final nodeTargetProvider = Provider.autoDispose.family<NodeTarget?, String>((
         fold,
         asOf,
         i,
+        log: log,
         layers: layers,
-        dayTypes: kinds,
-        ask: ask,
+        kinds: modelKinds,
+        perakim: (id) => perakim?[id],
       );
       if (check != null) return (plan: plan, itemIndex: i, check: check);
     }
@@ -156,9 +152,8 @@ final nodeTargetProvider = Provider.autoDispose.family<NodeTarget?, String>((
       asOf,
       log: log,
       layers: layers,
-      dayTypes: kinds,
       kinds: modelKinds,
-      ask: ask,
+      perakim: (id) => perakim?[id],
     );
     if (check != null) return (plan: plan, itemIndex: null, check: check);
   }

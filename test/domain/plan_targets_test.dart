@@ -8,6 +8,8 @@ import 'package:chovos_hayom/domain/entities/learning_event.dart';
 import 'package:chovos_hayom/domain/usecases/fold_log.dart';
 import 'package:chovos_hayom/domain/usecases/item_when.dart';
 import 'package:chovos_hayom/domain/usecases/learning_plan.dart';
+import 'package:chovos_hayom/domain/usecases/layer_roles.dart';
+import 'package:chovos_hayom/domain/usecases/plan_rate.dart';
 import 'package:chovos_hayom/domain/usecases/plan_targets.dart';
 import 'package:chovos_hayom/domain/usecases/plan_to_model.dart';
 import 'package:chovos_hayom/domain/usecases/recurrence.dart';
@@ -100,15 +102,75 @@ List<LearningEvent> yomaThrough(int lastUnit, Day day) => [
 /// The package's view of the same events the app's fold was built from.
 model.Log logOf(List<LearningEvent> events) => LogToModel.of(events, catalog);
 
+/// The three target questions, with the shape the tests already use.
+///
+/// The solvers read the **log** now rather than the fold, so each wrapper builds both from the one
+/// event list a test already has: the fold still answers "who is in hand", the log answers the
+/// numbers. One place, so the two can never be built from different events by accident.
+TargetCheck? currentTarget(
+  LearningPlan plan,
+  Catalog catalog,
+  List<LearningEvent> events,
+  Day asOf, {
+  LayerRoles? layers,
+  model.DayKinds kinds = const model.DayKinds(),
+  int recentDays = PlanRate.recentWindow,
+}) => PlanTargets.current(
+  plan,
+  catalog,
+  FoldLog.fold(events),
+  asOf,
+  log: logOf(events),
+  layers: layers,
+  kinds: kinds,
+  recentDays: recentDays,
+);
+
+TargetCheck? itemTarget(
+  LearningPlan plan,
+  Catalog catalog,
+  List<LearningEvent> events,
+  Day asOf,
+  int index, {
+  LayerRoles? layers,
+  model.DayKinds kinds = const model.DayKinds(),
+}) => PlanTargets.forItem(
+  plan,
+  catalog,
+  FoldLog.fold(events),
+  asOf,
+  index,
+  log: logOf(events),
+  layers: layers,
+  kinds: kinds,
+);
+
+TargetCheck? chainTarget(
+  LearningPlan plan,
+  Catalog catalog,
+  List<LearningEvent> events,
+  Day asOf, {
+  LayerRoles? layers,
+  model.DayKinds kinds = const model.DayKinds(),
+}) => PlanTargets.chain(
+  plan,
+  catalog,
+  FoldLog.fold(events),
+  asOf,
+  log: logOf(events),
+  layers: layers,
+  kinds: kinds,
+);
+
 void main() {
   setUp(() => _seq = 0);
 
   group('the step in hand speaks for itself', () {
     test('a step with a date is checked while that step is current', () {
-      final target = PlanTargets.current(
+      final target = currentTarget(
         plan(yomaBy: today + 20, start: today - 5),
         catalog,
-        FoldLog.fold(yomaThrough(4, today - 4)),
+        yomaThrough(4, today - 4),
         today,
       )!;
       expect(target.what, 'yoma');
@@ -124,14 +186,14 @@ void main() {
       // rate is counted over the days the step asked for something — seven of them
       // — so it is 3/7, not 3/3: a rate per day it *did* work would flatter a plan
       // that worked three days out of seven.
-      final target = PlanTargets.current(
+      final target = currentTarget(
         plan(yomaBy: today + 20, start: today - 5),
         catalog,
-        FoldLog.fold([
+        [
           done('yoma', 2, today - 3),
           done('yoma', 3, today - 2),
           done('yoma', 4, today - 1),
-        ]),
+        ],
         today,
       )!;
       expect(target.recentPerDay, closeTo(3 / 7, 1e-9));
@@ -144,10 +206,10 @@ void main() {
       final marks = [
         for (var d = 1; d <= 7; d++) done('yoma', 1 + d, today - d),
       ];
-      final onPace = PlanTargets.current(
+      final onPace = currentTarget(
         plan(yomaBy: today + 6, start: today - 15),
         catalog,
-        FoldLog.fold(marks),
+        marks,
         today,
       )!;
       expect(onPace.remaining, 3);
@@ -157,10 +219,10 @@ void main() {
       expect(onPace.isOnPace, isTrue);
 
       // The same work, one day to finish in: two a day needed, one being done.
-      final behind = PlanTargets.current(
+      final behind = currentTarget(
         plan(yomaBy: today + 1, start: today - 15),
         catalog,
-        FoldLog.fold(marks),
+        marks,
         today,
       )!;
       expect(behind.needsPerDay, 2, reason: 'three over today and tomorrow');
@@ -177,10 +239,10 @@ void main() {
       // No start day and no marks: there is no rate, so there is nothing to be
       // behind. A plan that *has* started and done nothing is behind, and the
       // next test says so.
-      final target = PlanTargets.current(
+      final target = currentTarget(
         plan(yomaBy: today + 3, noStart: true),
         catalog,
-        FoldLog.fold(const []),
+        const [],
         today,
       )!;
       expect(target.remaining, 10);
@@ -198,10 +260,10 @@ void main() {
     });
 
     test('a plan that started and did nothing is behind', () {
-      final target = PlanTargets.current(
+      final target = currentTarget(
         plan(yomaBy: today + 3, start: today - 5),
         catalog,
-        FoldLog.fold(const []),
+        const [],
         today,
       )!;
       expect(target.recentPerDay, 0.0);
@@ -216,10 +278,10 @@ void main() {
       // Yoma finished, so the position has moved on — and Sukkah has no date, so
       // there is nothing to check, which is the honest answer rather than the
       // previous step's target lingering.
-      final target = PlanTargets.current(
+      final target = currentTarget(
         plan(yomaBy: today + 20, start: today - 20),
         catalog,
-        FoldLog.fold(yomaThrough(11, today - 2)),
+        yomaThrough(11, today - 2),
         today,
       );
       expect(target, isNull);
@@ -227,10 +289,10 @@ void main() {
 
     test('a step with no date of its own asks nothing of this check', () {
       expect(
-        PlanTargets.current(
+        currentTarget(
           plan(yomaBy: null, start: today - 5),
           catalog,
-          FoldLog.fold(const []),
+          const [],
           today,
         ),
         isNull,
@@ -238,10 +300,10 @@ void main() {
     });
 
     test('a finished step is complete rather than behind', () {
-      final target = PlanTargets.current(
+      final target = currentTarget(
         plan(yomaBy: today - 2, flows: false, start: today - 20),
         catalog,
-        FoldLog.fold(yomaThrough(11, today - 5)),
+        yomaThrough(11, today - 5),
         today,
       )!;
       expect(target.isComplete, isTrue);
@@ -252,10 +314,10 @@ void main() {
 
   group('the chain has its own target', () {
     test('a finish-by plan is checked against everything it covers', () {
-      final target = PlanTargets.chain(
+      final target = chainTarget(
         plan(chainBy: today + 19, start: today - 5),
         catalog,
-        FoldLog.fold(yomaThrough(4, today - 4)), log: logOf(yomaThrough(4, today - 4)),
+        yomaThrough(4, today - 4),
         today,
       )!;
       expect(target.what, isNull, reason: 'the chain, not one step');
@@ -266,10 +328,10 @@ void main() {
 
     test('an amount-per-day plan has no date to be late for', () {
       expect(
-        PlanTargets.chain(
+        chainTarget(
           plan(chainBy: null, start: today - 5),
           catalog,
-          FoldLog.fold(const []), log: logOf(const []),
+          const [],
           today,
         ),
         isNull,
@@ -288,7 +350,7 @@ void main() {
         assignments: const [PlanAssignment(id: 'a', rule: DailyRule())],
       );
       expect(
-        PlanTargets.chain(endless, catalog, FoldLog.fold(const []), log: logOf(const []), today),
+        chainTarget(endless, catalog, const [], today),
         isNull,
       );
     });
@@ -300,9 +362,9 @@ void main() {
       final foldEvents = [
         for (var d = 1; d <= 7; d++) done('yoma', 1 + d, today - d),
       ];
-      final fold = FoldLog.fold(foldEvents);
-      final step = PlanTargets.current(p, catalog, fold, today)!;
-      final chain = PlanTargets.chain(p, catalog, fold, log: logOf(foldEvents), today)!;
+      final fold = foldEvents;
+      final step = currentTarget(p, catalog, fold, today)!;
+      final chain = chainTarget(p, catalog, fold, today)!;
       expect(step.remaining, 3);
       expect(step.needsPerDay, 1, reason: 'three left over six days');
       expect(chain.remaining, 13, reason: 'twenty units, seven done');
@@ -347,17 +409,17 @@ void main() {
       done('yoma', 4, today - 1),
       done('yoma', 5, today - 1),
     ];
-    final debt = FoldLog.fold(debtEvents);
+    final debt = debtEvents;
 
     test('a plan that owes work ends later than it promised', () {
-      final chain = PlanTargets.chain(
+      final chain = chainTarget(
         plan(
           chainBy: today + 10,
           start: today - 4,
           spillover: SpilloverMode.slide,
         ),
         catalog,
-        debt, log: logOf(debtEvents),
+        debt,
         today,
       )!;
       expect(chain.finishBy, today + 10);
@@ -371,10 +433,10 @@ void main() {
 
     test('and the other two modes end where they promised', () {
       for (final mode in [SpilloverMode.catchUp, SpilloverMode.ignore]) {
-        final chain = PlanTargets.chain(
+        final chain = chainTarget(
           plan(chainBy: today + 10, start: today - 4, spillover: mode),
           catalog,
-          debt, log: logOf(debtEvents),
+          debt,
           today,
         )!;
         expect(
@@ -386,7 +448,7 @@ void main() {
     });
 
     test('a plan that owes nothing has nothing to move', () {
-      final chain = PlanTargets.chain(
+      final chain = chainTarget(
         plan(
           chainBy: today + 10,
           start: today - 1,
@@ -395,18 +457,12 @@ void main() {
         catalog,
         // Four units against the four the plan asked for since it began
         // yesterday: nothing owed, so nothing to move.
-        FoldLog.fold([
+        [
           done('yoma', 2, today - 1),
           done('yoma', 3, today - 1),
           done('yoma', 4, today),
           done('yoma', 5, today),
-        ]),
-        log: logOf([
-          done('yoma', 2, today - 1),
-          done('yoma', 3, today - 1),
-          done('yoma', 4, today),
-          done('yoma', 5, today),
-        ]),
+        ],
         today,
       )!;
       expect(chain.slidTo, isNull);
@@ -416,7 +472,7 @@ void main() {
       // Four owed at two a day is two days of make-up work. With Shabbos rested
       // those two days are Friday and Sunday, so the end moves to Sunday — a
       // calendar would have said Saturday, which is a day this plan never works.
-      final chain = PlanTargets.chain(
+      final chain = chainTarget(
         plan(
           chainBy: today + 2,
           start: today - 1,
@@ -424,7 +480,7 @@ void main() {
           when: WhenTable.ofParts(weekdays: {DateTime.saturday: 0}),
         ),
         catalog,
-        FoldLog.fold(const []), log: logOf(const []),
+        const [],
         today,
       )!;
       expect(chain.slidTo, today + 5);
@@ -436,7 +492,7 @@ void main() {
     });
 
     test('a step never moves the plan\'s own end', () {
-      final step = PlanTargets.current(
+      final step = currentTarget(
         plan(
           yomaBy: today + 20,
           start: today - 4,

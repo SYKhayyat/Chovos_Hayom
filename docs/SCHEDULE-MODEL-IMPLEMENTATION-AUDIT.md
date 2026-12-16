@@ -214,10 +214,30 @@ user already typed. Written down here so the next session starts from a map rath
    `PacingSolver.horizon` is now the package's `paceHorizon` rather than a second copy of the same
    number, because two horizons are two answers to "how far ahead is too far".
 
+   **The step's own standing crossed too.** `PlanTargets.current`/`forItem` asked where *one step*
+   stands: its scope, its own marks, and its rate over the days *it* asks for something on. The plan
+   and the step answer different questions — a chain of four sefarim moving thirty a day says nothing
+   about whether *this* sefer lands by its date — so the package grew `itemStandingFor` (an
+   `ItemStanding`: done, size, recent rate, asking days) and `askedForItem`, the per-item twin of
+   `_askedOn`. Thus `day_amount.dart` and `plan_run.dart` left `plan_targets.dart` altogether: the
+   scope, the as-of count and the asking days are all the package's now.
+
+   **Two shapes the crossing had to write down, both found by suites:**
+
+   * **A plan with no rule asks its stated amount every day.** `DayAmount.of` falls back to
+     `unitsPerDay` on any day — a plan's rule decides which days a *step* speaks on, not whether the
+     plan asks at all — so the conversion now emits one `AnyDay` row for a plan with no assignments.
+     Converting it to no rows made a plan with a target read as asking nothing, which is the one
+     answer a rate may not give.
+   * **A category scope keeps the app's arithmetic, out loud.** A plan may name a *category* (the
+     calculator's "all of Shas"); the package's scope names one sefer, and expanding a category into
+     one item per leaf would change what a step is. So for that one shape `PlanTargets` counts with
+     the app's `PlanRange`/`PlanRunProgress` and the stated table, in a branch whose comment says
+     why. Every other shape is the package's.
+
    What is left of the app's own arithmetic is `DayAmount.of`, which answers "a rate with
-   no page to put it on" (a plan with no scope, or one whose category has no units), and
-   `PlanTargets`' per-step rate, which needs an **item-scoped** standing the package does not have —
-   a package feature before it can cross, not a port.
+   no page to put it on" (a plan with no scope, a category, or one whose units the catalog cannot
+   see).
 
 **Sequencing rule**: a step is only "adopted" when nothing in `lib/` computes the same thing beside it.
 The parity test is the gate for the first three; from step 4 on the gate is the suite, because there is

@@ -47,7 +47,15 @@ class PlanToModel {
         ? <PlanItem?>[null]
         : plan.items.map<PlanItem?>((item) => item).toList();
     final rule = plan.assignments.isEmpty ? null : plan.assignments.first.rule;
-    final firings = rule == null ? const <model.When>[] : firingsOf(rule);
+    // **A plan with no rule asks its stated amount every day, and that is the app's own reading.**
+    // `DayAmount.of` falls back to `unitsPerDay` for *any* day — the rule decides which days a
+    // *step* speaks on, not whether the plan asks at all — so a file written before the editor
+    // asked for a sefer (and any plan whose rows were never given a calendar) must convert to an
+    // `AnyDay` row rather than to no rows. Converting it to nothing made a plan with a target read
+    // as asking nothing, which is the one answer a rate may not give.
+    final firings = rule == null
+        ? const <model.When>[model.AnyDay()]
+        : firingsOf(rule);
 
     final rows = <model.Row>[];
     var n = 0;
