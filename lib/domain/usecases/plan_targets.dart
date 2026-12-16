@@ -1,3 +1,5 @@
+import 'package:chovos_model/chovos_model.dart' as model;
+
 import '../../core/day.dart';
 import '../entities/catalog.dart';
 import 'day_amount.dart';
@@ -285,22 +287,23 @@ class PlanTargets {
     Catalog catalog,
     LogFold fold,
     Day asOf, {
+    required model.Log log,
     LayerRoles? layers,
     DayTypesOf dayTypes = noDayTypes,
     int recentDays = PlanRate.recentWindow,
     AskAmount? ask,
+    model.DayKinds kinds = const model.DayKinds(),
   }) {
     final finishBy = plan.pacing.finishDay;
     if (finishBy == null) return null;
     final standing = PlanRate.of(
       plan,
       catalog,
-      fold,
+      log,
       asOf,
       layers: layers,
-      dayTypes: dayTypes,
+      kinds: kinds,
       recentDays: recentDays,
-      ask: ask,
     );
     final total = standing.total;
     if (total == null) return null; // endless: no finish to be on time for

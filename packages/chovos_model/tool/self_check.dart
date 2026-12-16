@@ -585,6 +585,57 @@ void main() {
     12,
   );
 
+  // **The day's ask is a fact about that morning** (`R9`, `R26`). Read with the day's own marks
+  // already applied, the same day answers a smaller number as the learner works — a plan that
+  // asked 12 at breakfast would ask 9 at lunch, and the row the user is looking at would shrink
+  // under the finger that is ticking it.
+  final partDone = Log([
+    for (var unit = 1; unit <= 4; unit++)
+      Mark(
+        id: 'b$unit',
+        seq: unit,
+        seferId: 'bavaBasraShas',
+        unit: unit,
+        day: jan21,
+        kind: MarkKind.done,
+        planId: 'p4',
+      ),
+  ]);
+  final breakfast = askFor(
+    plan: withBoundary,
+    item: withBoundary.itemById('a')!,
+    day: jan21,
+    kinds: kinds(),
+    log: Log.empty,
+    sefers: SeferIndex([bavaBasra()]),
+    plans: PlanIndex([withBoundary]),
+  );
+  final lunch = askFor(
+    plan: withBoundary,
+    item: withBoundary.itemById('a')!,
+    day: jan21,
+    kinds: kinds(),
+    log: partDone,
+    sefers: SeferIndex([bavaBasra()]),
+    plans: PlanIndex([withBoundary]),
+  );
+  eq('four dapim done today do not shrink today', askUnits(lunch), askUnits(breakfast));
+  eq(
+    'and tomorrow moves on by what the day actually left',
+    askUnits(
+      askFor(
+        plan: withBoundary,
+        item: withBoundary.itemById('a')!,
+        day: jan21.addDays(1),
+        kinds: kinds(),
+        log: partDone,
+        sefers: SeferIndex([bavaBasra()]),
+        plans: PlanIndex([withBoundary]),
+      ),
+    ),
+    8,
+  );
+
   section('review (R5, R20, R21)');
   final reviewItem = plan.itemById('i3')!;
   final due24 = askFor(
@@ -971,6 +1022,145 @@ void main() {
   eq('total is the chain, reviews add none', standing.totalUnits, 106);
   eq('done units', standing.doneUnits, 6);
   check('a rate is reported', () => standing.ratePerDay != null);
+  eq('and no recent window unless one is asked for', standing.recentDays, 0);
+  check('a window not asked for is null, not zero', () => standing.recentPerDay == null);
+
+  // **Both rates, or neither is the answer.** A whole-window average hides a plan that started well
+  // and stopped; a seven-day window is noise on a plan three days old. The caller shows each with
+  // the span it covers, so the package reports both and the span of each.
+  final recent = standingFor(
+    plan: plan,
+    log: twice,
+    sefers: SeferIndex([bavaBasra(), sukkah()]),
+    kinds: kinds(),
+    asOf: jan21,
+    recentDays: 7,
+  );
+  check('the recent window reports a rate', () => recent.recentPerDay != null);
+  check(
+    'and its own span, never the window size',
+    () => recent.recentDays > 0 && recent.recentDays <= 7,
+  );
+  check(
+    'a seven-day window over a longer plan is not the whole-window rate by accident',
+    () =>
+        recent.recentPerDay != recent.ratePerDay ||
+        recent.recentDays == recent.activeDays,
+  );
+  // **What counts as learned is supplied, not assumed.** The log can say which layers of a unit
+  // are learned; whether that is enough is the app's rule (a configured set of mefarshim, or the
+  // main layer by default), so it arrives as an argument — the same shape as the calendar `askFor`
+  // is not allowed to know (`R15`).
+  final rashiOnly = Log([
+    Mark(
+      id: 'l1',
+      seq: 1,
+      seferId: 'bavaBasraShas',
+      unit: 87,
+      day: jan04,
+      kind: MarkKind.done,
+      planId: 'zman',
+      layers: const ['rashi'],
+    ),
+  ]);
+  // **Counted up to the day before the one asked about.** A plan that finishes today must not
+  // report itself finished today, and a unit ticked today is work not yet counted in a rate —
+  // the same cutoff the catch-up shortfall deliberately does not make.
+  final tickedToday = Log([
+    Mark(
+      id: 's1',
+      seq: 1,
+      seferId: 'bavaBasraShas',
+      unit: 87,
+      day: jan21,
+      kind: MarkKind.done,
+      planId: 'zman',
+    ),
+  ]);
+  eq(
+    'a tick on the day asked about is not counted yet',
+    standingFor(
+      plan: plan,
+      log: tickedToday,
+      sefers: SeferIndex([bavaBasra(), sukkah()]),
+      kinds: kinds(),
+      asOf: jan21,
+    ).doneUnits,
+    0,
+  );
+  eq(
+    'and it counts the day after',
+    standingFor(
+      plan: plan,
+      log: tickedToday,
+      sefers: SeferIndex([bavaBasra(), sukkah()]),
+      kinds: kinds(),
+      asOf: jan21.addDays(1),
+    ).doneUnits,
+    1,
+  );
+
+  // **A correction withdraws the work, not only the day it named.** Five dapim ticked and one
+  // un-ticked later is four dapim of work; a rate measured on five would sit beside a count of
+  // four on the same screen.
+  final corrected = Log([
+    for (var unit = 87; unit <= 91; unit++)
+      Mark(
+        id: 'c$unit',
+        seq: unit,
+        seferId: 'bavaBasraShas',
+        unit: unit,
+        day: jan21.addDays(-18),
+        kind: MarkKind.done,
+        planId: 'zman',
+      ),
+    Mark(
+      id: 'cu',
+      seq: 200,
+      seferId: 'bavaBasraShas',
+      unit: 89,
+      day: jan04,
+      kind: MarkKind.undone,
+      planId: 'zman',
+    ),
+  ]);
+  final afterUndo = standingFor(
+    plan: plan,
+    log: corrected,
+    sefers: SeferIndex([bavaBasra(), sukkah()]),
+    kinds: kinds(),
+    asOf: jan21,
+  );
+  eq('an un-tick later leaves four done', afterUndo.doneUnits, 4);
+  eq('and four days of work, not five', afterUndo.unitDays, 4);
+
+  final loose = standingFor(
+    plan: plan,
+    log: rashiOnly,
+    sefers: SeferIndex([bavaBasra(), sukkah()]),
+    kinds: kinds(),
+    asOf: jan21,
+  );
+  eq('a mefaresh alone is learned as far as the log is concerned', loose.doneUnits, 1);
+  final strict = standingFor(
+    plan: plan,
+    log: rashiOnly,
+    sefers: SeferIndex([bavaBasra(), sukkah()]),
+    kinds: kinds(),
+    asOf: jan21,
+    requires: (_) => const {'text'},
+  );
+  eq('but not a daf learned, when the text is what is required', strict.doneUnits, 0);
+
+  final young = standingFor(
+    plan: plan,
+    log: twice,
+    sefers: SeferIndex([bavaBasra(), sukkah()]),
+    kinds: kinds(),
+    asOf: jan04,
+    recentDays: 7,
+  );
+  eq('a window wider than the plan is the plan wide', young.recentDays, young.activeDays);
 
   section('preview (R12)');
   final pv = preview(

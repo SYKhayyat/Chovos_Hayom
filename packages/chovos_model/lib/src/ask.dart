@@ -215,7 +215,15 @@ int? _unitsFor(
       return units;
     case BoundaryAmount(:final boundary):
       final sefer = sefers.require(scope.seferId);
-      final from = positionFor(plan: plan, scope: scope, log: log, asOf: day);
+      // **The position before the day, not on it.** What a day asked is a fact about that morning:
+      // reading it with the day's own marks already applied makes today's ask shrink as the learner
+      // works, so the same day would answer 11 at breakfast and 9 at lunch (`R9`, `R26`).
+      final from = positionFor(
+        plan: plan,
+        scope: scope,
+        log: log,
+        asOf: day.addDays(-1),
+      );
       return sefer.boundaryRemaining(boundary, from);
   }
 }

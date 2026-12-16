@@ -26,6 +26,9 @@ class Standing {
     this.target,
     this.projectedFinish,
     this.requiredPerDay,
+    this.recentPerDay,
+    this.recentDays = 0,
+    this.since,
   });
 
   final int doneUnits;
@@ -40,6 +43,25 @@ class Standing {
   /// What it would take per asking day to hit [target] — the number the plan screen offers to adopt
   /// as a base row. Null when there is no target or no end to the scope.
   final double? requiredPerDay;
+
+  /// The same rate over the last [recentDays] days, and **not instead of [ratePerDay]**.
+  ///
+  /// A whole-window average hides a plan that started well and stopped; a seven-day window is noisy
+  /// on a plan three days old. Reporting one of them picks a side of that trade, so both are here
+  /// and the caller shows each with the span it covers. Null unless `standingFor` was given a window
+  /// — an unasked question is not the answer zero.
+  final double? recentPerDay;
+
+  /// The first day the window runs from — the plan's own start day, or the first day it was worked
+  /// on when it never said one. Null when nothing has begun, which is the same state as a window
+  /// with no days in it and is reported rather than replaced by "today".
+  final Day? since;
+
+  /// How many days [recentPerDay] actually spans. **Its own denominator, not the window size**: a
+  /// young plan has a seven-day window three days wide, and dividing by seven would read as falling
+  /// behind for the crime of being new. The span counts only days the plan asked for something on,
+  /// for the reason [activeDays] does.
+  final int recentDays;
 
   /// A plan with no end reports a bare count and never a fraction (`#41`).
   double? get fraction =>
@@ -66,7 +88,9 @@ Standing standingFor({
   required DayKinds kinds,
   required Day asOf,
   Day? since,
+  int? recentDays,
   CycleUnit? cycleUnit,
+  Set<String> Function(String seferId)? requires,
 }) {
   final scope = _covered(plan, sefers);
   final scopeSet = scope == null ? null : {...scope};
@@ -80,28 +104,54 @@ Standing standingFor({
   final lastWord = <(UnitRef, Day), MarkKind>{};
   for (final m in log.forPlan(plan.id)) {
     if (m.day >= asOf) continue;
-    if (since != null && m.day < since) continue;
     final key = (m.seferId, m.unit);
     if (scopeSet != null && !scopeSet.contains(key)) continue;
     // Marks are sorted by `seq`, so the last write for a pair is the last word on that day.
     lastWord[(key, m.day)] = m.kind;
   }
-  final unitDays = <(UnitRef, Day)>{
-    for (final e in lastWord.entries)
-      if (e.value != MarkKind.undone) e.key,
+  // **A unit that is not learned by the day asked about has no days to its name.** Ticking five
+  // and later un-ticking one is a correction, not five days of work with a debt on one of them:
+  // the number on the screen has to agree with the count beside it (`doneUnits`), or a plan shows
+  // "4 done" and a rate measured on 5.
+  final learnedAsOf = <UnitRef>{
+    for (final ref in scopeSet ?? _refsFromMarks(plan, log))
+      if (_learnedAsOf(log, plan.id, ref, asOf, requires)) ref,
   };
 
-  // Done units: distinct units currently learned for the plan.
-  final done = <UnitRef>{};
-  for (final ref in scopeSet ?? _refsFromMarks(plan, log)) {
-    if (log.isDoneFor(plan.id, ref.$1, ref.$2)) done.add(ref);
-  }
+  int unitDaysSince(Day? from) => {
+    for (final e in lastWord.entries)
+      if (e.value != MarkKind.undone &&
+          learnedAsOf.contains(e.key.$1) &&
+          (from == null || e.key.$2 >= from))
+        e.key,
+  }.length;
 
-  final from = since ?? _firstDay(plan, log, asOf) ?? asOf;
+  final unitDays = unitDaysSince(since);
+
+  // Done units: distinct units currently learned for the plan.
+  //
+  // **What counts as learned is supplied, not assumed** — the same rule `askFor` follows for a
+  // calendar it is not allowed to know (`R15`). Left out, this is the log's own reading ("some
+  // layer of the unit is learned"), which is a fact about the data. Given a sefer's required
+  // layers — the app's configured mefarshim, or the main layer by default — a daf with only a
+  // mefaresh ticked is not a daf learned, and a rate that counted it would report a plan as
+  // further along than the page behind it.
+  final done = <UnitRef>{
+    for (final ref in scopeSet ?? _refsFromMarks(plan, log))
+      if (_learnedAsOf(log, plan.id, ref, asOf, requires)) ref,
+  };
+
+  // **A denominator with a beginning, and a ceiling on it.** `since` is the caller's window; the
+  // plan's own start day is next, and only a plan that never said one is measured from its first
+  // mark. A start day after the day asked about is not a slow plan — nothing has begun — so the
+  // window is empty and every rate is null rather than zero.
+  final stated = since ?? plan.startsOn;
+  final from = stated ?? _firstDay(plan, log, asOf) ?? asOf;
+  final notBegun = stated != null && stated >= asOf;
   var activeDays = 0;
   var askedTotal = 0;
   final window = asOf.daysBetween(from);
-  final cap = math.min(window, 3660);
+  final cap = notBegun ? 0 : math.min(window, 3660);
   for (var i = 0; i < cap; i++) {
     final day = from.addDays(i);
     final asked = _askedOn(plan, day, kinds, log, sefers, cycleUnit);
@@ -111,7 +161,27 @@ Standing standingFor({
     }
   }
 
-  final rate = activeDays == 0 ? null : unitDays.length / activeDays;
+  final rate = activeDays == 0 ? null : unitDays / activeDays;
+
+  // The recent window, if one was asked for. Two denominators, both counted the same way: days the
+  // plan asked for something on, so a Shabbos-only plan is not read as a seventh of itself.
+  double? recent;
+  var recentSpan = 0;
+  if (recentDays != null) {
+    final window0 = asOf.addDays(-recentDays);
+    final from0 = window0 < from ? from : window0;
+    if (!notBegun && from0 < asOf) {
+      var asking = 0;
+      final span = asOf.daysBetween(from0);
+      for (var i = 0; i < math.min(span, 3660); i++) {
+        if (_askedOn(plan, from0.addDays(i), kinds, log, sefers, cycleUnit) > 0) {
+          asking++;
+        }
+      }
+      recentSpan = asking;
+      if (asking > 0) recent = unitDaysSince(from0) / asking;
+    }
+  }
   final askedPerDay = activeDays == 0 ? null : askedTotal / activeDays;
   final total = scope?.length;
   Day? projected;
@@ -148,13 +218,50 @@ Standing standingFor({
     doneUnits: done.length,
     totalUnits: total,
     activeDays: activeDays,
-    unitDays: unitDays.length,
+    unitDays: unitDays,
     askedPerDay: askedPerDay,
     ratePerDay: rate,
     target: target,
     projectedFinish: projected,
     requiredPerDay: required,
+    recentPerDay: recent,
+    recentDays: recentSpan,
+    since: activeDays == 0 ? null : from,
   );
+}
+
+/// Whether [ref] is learned for [planId] **by the end of the day before [asOf]**.
+///
+/// Two questions, both of which the app asks and this must answer the same way:
+/// * does the plan hold a `done` mark on it (`R2`: a tick belongs to the plan that asked for it), and
+/// * are the layers that count as learned all there — the caller's set when it supplied one, and
+///   every layer learned when it did not.
+///
+/// **Cut off at [asOf], not read from now.** "Done by the day asked about" stops a plan reporting
+/// itself finished on the day it finishes, which is the same rule the catch-up shortfall makes for
+/// the same day.
+bool _learnedAsOf(
+  Log log,
+  String planId,
+  UnitRef ref,
+  Day asOf,
+  Set<String> Function(String seferId)? requires,
+) {
+  final layers = <String>{};
+  var ticked = false;
+  for (final m in log.forUnit(ref.$1, ref.$2)) {
+    if (m.day >= asOf) continue;
+    if (m.kind == MarkKind.undone) {
+      layers.removeAll(m.layers);
+      if (m.planId == planId) ticked = false;
+    } else if (m.isLearning) {
+      layers.addAll(m.layers);
+      if (m.planId == planId && m.kind == MarkKind.done) ticked = true;
+    }
+  }
+  if (!ticked || layers.isEmpty) return false;
+  if (requires == null) return true;
+  return layers.containsAll(requires(ref.$1));
 }
 
 int _askedOn(

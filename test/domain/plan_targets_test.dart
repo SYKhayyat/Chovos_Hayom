@@ -1,3 +1,5 @@
+import 'package:chovos_model/chovos_model.dart' as model;
+
 import 'package:chovos_hayom/core/day.dart';
 import 'package:chovos_hayom/domain/entities/catalog.dart';
 import 'package:chovos_hayom/domain/entities/catalog_node.dart';
@@ -7,6 +9,7 @@ import 'package:chovos_hayom/domain/usecases/fold_log.dart';
 import 'package:chovos_hayom/domain/usecases/item_when.dart';
 import 'package:chovos_hayom/domain/usecases/learning_plan.dart';
 import 'package:chovos_hayom/domain/usecases/plan_targets.dart';
+import 'package:chovos_hayom/domain/usecases/plan_to_model.dart';
 import 'package:chovos_hayom/domain/usecases/recurrence.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -93,6 +96,9 @@ LearningPlan plan({
 List<LearningEvent> yomaThrough(int lastUnit, Day day) => [
   for (var u = 2; u <= lastUnit; u++) done('yoma', u, day),
 ];
+
+/// The package's view of the same events the app's fold was built from.
+model.Log logOf(List<LearningEvent> events) => LogToModel.of(events, catalog);
 
 void main() {
   setUp(() => _seq = 0);
@@ -249,7 +255,7 @@ void main() {
       final target = PlanTargets.chain(
         plan(chainBy: today + 19, start: today - 5),
         catalog,
-        FoldLog.fold(yomaThrough(4, today - 4)),
+        FoldLog.fold(yomaThrough(4, today - 4)), log: logOf(yomaThrough(4, today - 4)),
         today,
       )!;
       expect(target.what, isNull, reason: 'the chain, not one step');
@@ -263,7 +269,7 @@ void main() {
         PlanTargets.chain(
           plan(chainBy: null, start: today - 5),
           catalog,
-          FoldLog.fold(const []),
+          FoldLog.fold(const []), log: logOf(const []),
           today,
         ),
         isNull,
@@ -282,7 +288,7 @@ void main() {
         assignments: const [PlanAssignment(id: 'a', rule: DailyRule())],
       );
       expect(
-        PlanTargets.chain(endless, catalog, FoldLog.fold(const []), today),
+        PlanTargets.chain(endless, catalog, FoldLog.fold(const []), log: logOf(const []), today),
         isNull,
       );
     });
@@ -291,11 +297,12 @@ void main() {
       // The step is comfortably on time; the chain is not. This is the case `R22`
       // exists for, and the reason a screen shows two comparisons.
       final p = plan(yomaBy: today + 5, chainBy: today + 2, start: today - 15);
-      final fold = FoldLog.fold([
+      final foldEvents = [
         for (var d = 1; d <= 7; d++) done('yoma', 1 + d, today - d),
-      ]);
+      ];
+      final fold = FoldLog.fold(foldEvents);
       final step = PlanTargets.current(p, catalog, fold, today)!;
-      final chain = PlanTargets.chain(p, catalog, fold, today)!;
+      final chain = PlanTargets.chain(p, catalog, fold, log: logOf(foldEvents), today)!;
       expect(step.remaining, 3);
       expect(step.needsPerDay, 1, reason: 'three left over six days');
       expect(chain.remaining, 13, reason: 'twenty units, seven done');
@@ -334,12 +341,13 @@ void main() {
     /// Four of Yoma's units marked, so the plan is six short of what it has
     /// asked for since it began five days ago — and it owes that whether or not
     /// anybody looks at the screen.
-    final debt = FoldLog.fold([
+    final debtEvents = [
       done('yoma', 2, today - 3),
       done('yoma', 3, today - 2),
       done('yoma', 4, today - 1),
       done('yoma', 5, today - 1),
-    ]);
+    ];
+    final debt = FoldLog.fold(debtEvents);
 
     test('a plan that owes work ends later than it promised', () {
       final chain = PlanTargets.chain(
@@ -349,7 +357,7 @@ void main() {
           spillover: SpilloverMode.slide,
         ),
         catalog,
-        debt,
+        debt, log: logOf(debtEvents),
         today,
       )!;
       expect(chain.finishBy, today + 10);
@@ -366,7 +374,7 @@ void main() {
         final chain = PlanTargets.chain(
           plan(chainBy: today + 10, start: today - 4, spillover: mode),
           catalog,
-          debt,
+          debt, log: logOf(debtEvents),
           today,
         )!;
         expect(
@@ -393,6 +401,12 @@ void main() {
           done('yoma', 4, today),
           done('yoma', 5, today),
         ]),
+        log: logOf([
+          done('yoma', 2, today - 1),
+          done('yoma', 3, today - 1),
+          done('yoma', 4, today),
+          done('yoma', 5, today),
+        ]),
         today,
       )!;
       expect(chain.slidTo, isNull);
@@ -410,7 +424,7 @@ void main() {
           when: WhenTable.ofParts(weekdays: {DateTime.saturday: 0}),
         ),
         catalog,
-        FoldLog.fold(const []),
+        FoldLog.fold(const []), log: logOf(const []),
         today,
       )!;
       expect(chain.slidTo, today + 5);

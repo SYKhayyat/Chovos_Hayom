@@ -1,3 +1,4 @@
+import 'package:chovos_model/chovos_model.dart' as model;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../core/day.dart';
@@ -45,7 +46,12 @@ final planTargetsProvider =
       }
       final asOf = Day.of(ref.watch(clockProvider)());
       final layers = ref.watch(layerRolesProvider);
-      final kinds = ref.watch(dayKindsProvider).onDay;
+      final kindsState = ref.watch(dayKindsProvider);
+      final kinds = kindsState.onDay;
+      // The package's rate needs the kinds as **ranges**: it looks each day of the window up
+      // itself, so handing it today's set would make every past day a copy of today.
+      final modelKinds = model.DayKinds(kindsState.assignments);
+      final log = ref.watch(modelLogProvider);
       // **The ask, so a boundary plan's verdict is about the amounts it really asks**
       // (`R25`). Without it a plan that owes "the rest of the perek" is judged against
       // its stated rate, and a learner doing exactly what the plan said is told he is
@@ -66,8 +72,10 @@ final planTargetsProvider =
           catalog,
           fold,
           asOf,
+          log: log,
           layers: layers,
           dayTypes: kinds,
+          kinds: modelKinds,
           ask: ask,
         ),
       );
@@ -114,7 +122,10 @@ final nodeTargetProvider = Provider.autoDispose.family<NodeTarget?, String>((
   if (catalog == null || fold == null || node == null) return null;
   final asOf = Day.of(ref.watch(clockProvider)());
   final layers = ref.watch(layerRolesProvider);
-  final kinds = ref.watch(dayKindsProvider).onDay;
+  final kindsState = ref.watch(dayKindsProvider);
+  final kinds = kindsState.onDay;
+  final modelKinds = model.DayKinds(kindsState.assignments);
+  final log = ref.watch(modelLogProvider);
   final ask = ref.watch(planAsksProvider).amountFor;
 
   for (final plan in plans) {
@@ -143,8 +154,10 @@ final nodeTargetProvider = Provider.autoDispose.family<NodeTarget?, String>((
       catalog,
       fold,
       asOf,
+      log: log,
       layers: layers,
       dayTypes: kinds,
+      kinds: modelKinds,
       ask: ask,
     );
     if (check != null) return (plan: plan, itemIndex: null, check: check);

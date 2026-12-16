@@ -177,6 +177,30 @@ user already typed. Written down here so the next session starts from a map rath
    `day_ledger_test` (the add-back for a review ticked today) and `plan_ask_test` 48/48 all stayed
    green with no expectation changed.
 
+   **The rate crossed after it, and the crossing was earned twice over.** `PlanRate.of` is now a
+   translation of `standingFor`'s answer: `plan_rate_test`'s whole body (60 cases with
+   `plan_targets_test` and `ask_reaches_solvers_test`) runs through the package with **one**
+   expectation rewritten — the one that handed the standing a hand-made `AskAmount`, now a real
+   boundary plan through the production door.
+
+   The package had to grow two things first, and both are bugs it would have shipped:
+
+   * **A denominator with a beginning.** The window started at the first mark, so a plan begun three
+     weeks ago and worked on once read as a brilliant streak — the precise opposite of the question
+     the plan screen is opened to answer. `Plan.startsOn` now carries the start day; a start in the
+     future is a plan that has not begun, not a slow one.
+   * **A recent window** (`recentPerDay` / `recentDays`), because the screen shows both rates and the
+     span each covers. A young plan has a seven-day window three days wide, so the span travels with
+     the rate instead of being assumed from the window size.
+   * **"Done as of" the day asked about, not as of now** — a plan must not report itself finished on
+     the day it finishes — and **a correction withdraws the work**: five dapim ticked and one
+     un-ticked later is four dapim of work, so the rate agrees with the count beside it.
+   * **What counts as learned is supplied, not assumed** (`requires`), the same shape as the calendar
+     `askFor` is not allowed to know (`R15`): a daf with only a mefaresh ticked is not a daf learned.
+   * **A boundary's ask was shrinking during the day.** `askFor` read the position *on* the day, so
+     the same day answered 12 at breakfast and 9 at lunch. It now reads the position before the day
+     (`R9`, `R26`), and two `self_check` checks pin it.
+
    What is left of the app's own arithmetic is `DayAmount.of`, which answers "a rate with
    no page to put it on" (a plan with no scope, or one whose category has no units).
 

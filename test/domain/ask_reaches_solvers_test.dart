@@ -1,12 +1,16 @@
+import 'package:chovos_model/chovos_model.dart' as model;
+
 import 'package:chovos_hayom/core/day.dart';
 import 'package:chovos_hayom/domain/entities/catalog.dart';
 import 'package:chovos_hayom/domain/entities/catalog_node.dart';
 import 'package:chovos_hayom/domain/entities/enums.dart';
 import 'package:chovos_hayom/domain/entities/learning_event.dart';
+import 'package:chovos_hayom/domain/entities/perek_map.dart';
 import 'package:chovos_hayom/domain/usecases/day_amount.dart';
 import 'package:chovos_hayom/domain/usecases/fold_log.dart';
 import 'package:chovos_hayom/domain/usecases/learning_plan.dart';
 import 'package:chovos_hayom/domain/usecases/plan_rate.dart';
+import 'package:chovos_hayom/domain/usecases/plan_to_model.dart';
 import 'package:chovos_hayom/domain/usecases/plan_targets.dart';
 import 'package:chovos_hayom/domain/usecases/recompute.dart';
 import 'package:chovos_hayom/domain/usecases/recurrence.dart';
@@ -60,8 +64,16 @@ final catalog = Catalog(const [
   ),
 ]);
 
+/// Yoma's perakim, twelve dapim to the first — so "finish the perek" asks 12 and the
+/// plan's stated rate says 5, and the two cannot be confused.
+final yomaPerakim = PerekMap(
+  node: catalog.byId('yoma')!,
+  starts: const [2, 14, 26, 38, 50],
+);
+
 LearningPlan plan({
   int unitsPerDay = 5,
+  String? until,
   Day? from,
   SpilloverMode? spillover,
   Day? finishBy,
@@ -71,12 +83,16 @@ LearningPlan plan({
   unitsPerDay: unitsPerDay,
   items: const [PlanItem(id: 'i1', nodeId: 'yoma')],
   startDay: from,
+  until: until,
   spillover: spillover ?? SpilloverMode.ignore,
   assignments: const [PlanAssignment(id: 'a', rule: DailyRule())],
   pacing: finishBy == null
       ? AmountPerDay(unitsPerDay)
       : FinishBy(finishBy),
 );
+
+/// The package's view of the same events the app's fold was built from.
+model.Log logOf(List<LearningEvent> events) => LogToModel.of(events, catalog);
 
 void main() {
   setUp(() => _seq = 0);
@@ -85,26 +101,33 @@ void main() {
     test('without an ask it is the plan´s stated rate', () {
       final standing = PlanRate.of(
         plan(from: today - 4),
-        catalog,
-        FoldLog.fold(const []),
+        catalog,logOf(const []),
         today,
       );
       expect(standing.activeDays, 4);
       expect(standing.askedPerDay, 5);
     });
 
-    test('with one it is the ask, which is the whole point', () {
+    test('a boundary plan is measured at the perek, not at its rate', () {
       // Twelve a day instead of five: a plan that owes the rest of a perek asks a
       // different number than the rate it also carries, and "asked: 5 a day" beside
       // eleven dapim of rows is the disagreement `PlanAsks` removed from the screens.
+      //
+      // **Through the production door, not a hand-made ask.** The standing reads the
+      // plan's own rows now (`R25`), so the proof is a real boundary: the first perek
+      // is twelve dapim, the plan states five, and the average must be twelve.
       final standing = PlanRate.of(
-        plan(from: today - 4),
+        plan(from: today - 4, until: PlanToModel.perekBoundary),
         catalog,
-        FoldLog.fold(const []),
+        logOf(const []),
         today,
-        ask: _flat(12),
+        perakim: (id) => id == 'yoma' ? yomaPerakim : null,
       );
-      expect(standing.activeDays, 4, reason: 'the ask changes the amount, not the days');
+      expect(
+        standing.activeDays,
+        4,
+        reason: 'the ask changes the amount, not the days',
+      );
       expect(standing.askedPerDay, 12);
     });
   });
@@ -180,14 +203,14 @@ void main() {
       final finish = today + 10;
       final p = plan(from: today - 4, spillover: SpilloverMode.slide, finishBy: finish);
       final nothing = FoldLog.fold(const []);
-      final stated = PlanTargets.chain(p, catalog, nothing, today);
+      final stated = PlanTargets.chain(p, catalog, nothing, log: logOf(const []), today);
       // **Not a flat multiple of the rate**, or the two slides would scale together
       // and the check would pass on arithmetic that ignored the ask entirely: the
       // shortfall grows by 12 a day while the make-up work still happens at 3.
       final asked = PlanTargets.chain(
         p,
         catalog,
-        nothing,
+        nothing, log: logOf(const []),
         today,
         ask: _phased(finish, before: 12, after: 3),
       );

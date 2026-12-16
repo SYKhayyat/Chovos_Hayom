@@ -1,12 +1,14 @@
+import 'package:chovos_model/chovos_model.dart' as model;
+
 import 'package:chovos_hayom/core/day.dart';
 import 'package:chovos_hayom/domain/entities/catalog.dart';
 import 'package:chovos_hayom/domain/entities/catalog_node.dart';
 import 'package:chovos_hayom/domain/entities/enums.dart';
 import 'package:chovos_hayom/domain/entities/learning_event.dart';
-import 'package:chovos_hayom/domain/usecases/fold_log.dart';
 import 'package:chovos_hayom/domain/usecases/item_when.dart';
 import 'package:chovos_hayom/domain/usecases/learning_plan.dart';
 import 'package:chovos_hayom/domain/usecases/plan_rate.dart';
+import 'package:chovos_hayom/domain/usecases/plan_to_model.dart';
 import 'package:chovos_hayom/domain/usecases/plan_run.dart';
 import 'package:chovos_hayom/domain/usecases/recurrence.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -111,6 +113,13 @@ LearningPlan plan({
   assignments: [PlanAssignment(id: 'a', rule: rule ?? const DailyRule())],
 );
 
+/// The package's view of the same events the app's questions are asked about.
+///
+/// `PlanRate` is the package's answer now (`standing_parity_test` proves the two agree), so a
+/// test that used to hand it a `LogFold` hands it the log the fold was built from — one emission
+/// in production, the same events here.
+model.Log logOf(List<LearningEvent> events) => LogToModel.of(events, catalog);
+
 void main() {
   setUp(() => _seq = 0);
 
@@ -118,8 +127,7 @@ void main() {
     test('a wrapping plan has no total, so no fraction can be shown', () {
       final standing = PlanRate.of(
         plan(startUnit: 2, endUnit: 25, wraps: true, from: today - 4),
-        catalog,
-        FoldLog.fold([done('yoma', 2, today - 3)]),
+        catalog,logOf([done('yoma', 2, today - 3)]),
         today,
       );
       expect(standing.isFinite, isFalse);
@@ -136,8 +144,7 @@ void main() {
       // The two together are the endless case #41 named: no endUnit *and* a wrap.
       final standing = PlanRate.of(
         plan(wraps: true, from: today - 4),
-        catalog,
-        FoldLog.fold([done('yoma', 2, today - 3)]),
+        catalog,logOf([done('yoma', 2, today - 3)]),
         today,
       );
       expect(standing.total, isNull);
@@ -146,8 +153,7 @@ void main() {
     test('a finite plan can be a fraction', () {
       final standing = PlanRate.of(
         plan(startUnit: 2, endUnit: 25, from: today - 4),
-        catalog,
-        FoldLog.fold([for (var u = 2; u <= 6; u++) done('yoma', u, today - 3)]),
+        catalog,logOf([for (var u = 2; u <= 6; u++) done('yoma', u, today - 3)]),
         today,
       );
       expect(standing.total, 24);
@@ -159,8 +165,7 @@ void main() {
     test('a finished finite plan says so', () {
       final standing = PlanRate.of(
         plan(startUnit: 2, endUnit: 5, from: today - 4),
-        catalog,
-        FoldLog.fold([for (var u = 2; u <= 5; u++) done('yoma', u, today - 3)]),
+        catalog,logOf([for (var u = 2; u <= 5; u++) done('yoma', u, today - 3)]),
         today,
       );
       expect(standing.total, 4);
@@ -182,8 +187,7 @@ void main() {
       );
       final standing = PlanRate.of(
         bare,
-        catalog,
-        FoldLog.fold([done('yoma', 2, today - 3)]),
+        catalog,logOf([done('yoma', 2, today - 3)]),
         today,
       );
       expect(standing.isEmpty, isTrue);
@@ -209,8 +213,7 @@ void main() {
       );
       final standing = PlanRate.of(
         targeted,
-        catalog,
-        FoldLog.fold([done('yoma', 2, today - 3), done('yoma', 3, today - 2)]),
+        catalog,logOf([done('yoma', 2, today - 3), done('yoma', 3, today - 2)]),
         today,
       );
       expect(standing.isEmpty, isFalse);
@@ -232,7 +235,7 @@ void main() {
         ],
       );
       expect(
-        PlanRate.of(gone, catalog, FoldLog.fold([]), today).isEmpty,
+        PlanRate.of(gone, catalog,logOf([]), today).isEmpty,
         isTrue,
       );
     });
@@ -286,8 +289,7 @@ void main() {
       );
       final standing = PlanRate.of(
         shabbosPlan,
-        catalog,
-        FoldLog.fold([for (var u = 2; u <= 11; u++) done('yoma', u, shabbos)]),
+        catalog,logOf([for (var u = 2; u <= 11; u++) done('yoma', u, shabbos)]),
         today,
       );
 
@@ -313,8 +315,7 @@ void main() {
       // window), and three units were done on one of them.
       final standing = PlanRate.of(
         plan(unitsPerDay: 7, startUnit: 2, endUnit: 25, from: today - 3),
-        catalog,
-        FoldLog.fold([for (var u = 2; u <= 4; u++) done('yoma', u, today - 3)]),
+        catalog,logOf([for (var u = 2; u <= 4; u++) done('yoma', u, today - 3)]),
         today,
       );
       expect(standing.activeDays, 3);
@@ -330,8 +331,7 @@ void main() {
     test('a plan doing more than it asks is not behind', () {
       final standing = PlanRate.of(
         plan(unitsPerDay: 2, startUnit: 2, endUnit: 25, from: today - 3),
-        catalog,
-        FoldLog.fold([for (var u = 2; u <= 9; u++) done('yoma', u, today - 3)]),
+        catalog,logOf([for (var u = 2; u <= 9; u++) done('yoma', u, today - 3)]),
         today,
       );
       expect(
@@ -360,8 +360,7 @@ void main() {
       );
       final standing = PlanRate.of(
         resting,
-        catalog,
-        FoldLog.fold([for (var u = 2; u <= 6; u++) done('yoma', u, today - 3)]),
+        catalog,logOf([for (var u = 2; u <= 6; u++) done('yoma', u, today - 3)]),
         today,
       );
       expect(
@@ -385,8 +384,7 @@ void main() {
           from: today - 3,
           rule: const WeekdayRule(weekdays: {DateTime.monday}),
         ),
-        catalog,
-        FoldLog.fold([done('yoma', 2, today - 3)]),
+        catalog,logOf([done('yoma', 2, today - 3)]),
         today,
       );
       // 2026-03-10 is a Tuesday, so the Monday in that window is 09-03.
@@ -408,7 +406,7 @@ void main() {
         items: const [PlanItem(id: 'i1', nodeId: 'yoma')],
         assignments: const [PlanAssignment(id: 'a', rule: DailyRule())],
       );
-      final standing = PlanRate.of(varied, catalog, FoldLog.fold([]), today);
+      final standing = PlanRate.of(varied, catalog,logOf([]), today);
       // 04-03 .. 09-03 is six days, and the Friday among them (06-03) asks 3.
       expect(standing.activeDays, 6);
       expect(standing.askedPerDay, closeTo((7 * 5 + 3) / 6, 0.001));
@@ -422,8 +420,7 @@ void main() {
       // the plans that need it most.
       final standing = PlanRate.of(
         plan(startUnit: 2, endUnit: 25, wraps: true, from: today - 3),
-        catalog,
-        FoldLog.fold([
+        catalog,logOf([
           for (var u = 2; u <= 6; u++) done('yoma', u, today - 3),
           for (var u = 2; u <= 4; u++) done('yoma', u, today - 2),
         ]),
@@ -445,15 +442,15 @@ void main() {
     });
 
     test('three ticks of one unit in a day is one day of work', () {
-      final thrice = FoldLog.fold([
+      final thrice = [
         done('yoma', 2, today - 3),
         done('yoma', 2, today - 3),
         done('yoma', 2, today - 3),
-      ]);
+      ];
       final standing = PlanRate.of(
         plan(unitsPerDay: 1, startUnit: 2, endUnit: 25, from: today - 3),
         catalog,
-        thrice,
+        logOf(thrice),
         today,
       );
       expect(
@@ -472,8 +469,7 @@ void main() {
       // has nothing on it to have been done.
       final standing = PlanRate.of(
         plan(unitsPerDay: 5, startUnit: 2, endUnit: 25, from: today - 3),
-        catalog,
-        FoldLog.fold([
+        catalog,logOf([
           for (var u = 2; u <= 6; u++) done('yoma', u, today - 3),
           undone('yoma', 4, today - 2),
         ]),
@@ -492,8 +488,7 @@ void main() {
     test('starts at the plan\'s own start date when it has one', () {
       final standing = PlanRate.of(
         plan(unitsPerDay: 5, startUnit: 2, endUnit: 25, from: today - 9),
-        catalog,
-        FoldLog.fold([done('yoma', 2, today - 3)]),
+        catalog,logOf([done('yoma', 2, today - 3)]),
         today,
       );
       expect(standing.since, today - 9);
@@ -509,8 +504,7 @@ void main() {
       // day is not a rate — so the first day with work in it is the window.
       final standing = PlanRate.of(
         plan(unitsPerDay: 5, startUnit: 2, endUnit: 25),
-        catalog,
-        FoldLog.fold([done('yoma', 2, today - 2), done('yoma', 3, today - 1)]),
+        catalog,logOf([done('yoma', 2, today - 2), done('yoma', 3, today - 1)]),
         today,
       );
       expect(standing.since, today - 2);
@@ -521,8 +515,7 @@ void main() {
     test('a plan with no start and no work has no window', () {
       final standing = PlanRate.of(
         plan(unitsPerDay: 5, startUnit: 2, endUnit: 25),
-        catalog,
-        FoldLog.fold([]),
+        catalog,logOf([]),
         today,
       );
       expect(
@@ -545,8 +538,7 @@ void main() {
     test('a plan whose start date has not arrived has no window', () {
       final standing = PlanRate.of(
         plan(unitsPerDay: 5, startUnit: 2, endUnit: 25, from: today + 5),
-        catalog,
-        FoldLog.fold([done('yoma', 2, today - 1)]),
+        catalog,logOf([done('yoma', 2, today - 1)]),
         today,
       );
       expect(
@@ -569,8 +561,7 @@ void main() {
       // counted; both reasons are written where they are applied.
       final standing = PlanRate.of(
         plan(unitsPerDay: 5, startUnit: 2, endUnit: 25, from: today - 2),
-        catalog,
-        FoldLog.fold([
+        catalog,logOf([
           for (var u = 2; u <= 6; u++) done('yoma', u, today - 2),
           for (var u = 7; u <= 11; u++) done('yoma', u, today),
         ]),
@@ -592,8 +583,7 @@ void main() {
     test('the recent figure covers a week, and less on a young plan', () {
       final old = PlanRate.of(
         plan(unitsPerDay: 5, startUnit: 2, endUnit: 25, from: today - 30),
-        catalog,
-        FoldLog.fold([for (var u = 2; u <= 6; u++) done('yoma', u, today - 1)]),
+        catalog,logOf([for (var u = 2; u <= 6; u++) done('yoma', u, today - 1)]),
         today,
       );
       expect(old.recentDays, PlanRate.recentWindow);
@@ -605,8 +595,7 @@ void main() {
 
       final young = PlanRate.of(
         plan(unitsPerDay: 5, startUnit: 2, endUnit: 25, from: today - 2),
-        catalog,
-        FoldLog.fold([for (var u = 2; u <= 6; u++) done('yoma', u, today - 1)]),
+        catalog,logOf([for (var u = 2; u <= 6; u++) done('yoma', u, today - 1)]),
         today,
       );
       expect(
@@ -628,8 +617,7 @@ void main() {
       // do that if the good days are old.
       final standing = PlanRate.of(
         plan(unitsPerDay: 5, startUnit: 2, endUnit: 25, from: today - 30),
-        catalog,
-        FoldLog.fold([
+        catalog,logOf([
           for (var u = 2; u <= 6; u++) done('yoma', u, today - 21),
         ]),
         today,
@@ -653,15 +641,13 @@ void main() {
     test('and compares all of its fields', () {
       final standing = PlanRate.of(
         plan(unitsPerDay: 5, startUnit: 2, endUnit: 25, from: today - 3),
-        catalog,
-        FoldLog.fold([done('yoma', 2, today - 3)]),
+        catalog,logOf([done('yoma', 2, today - 3)]),
         today,
       );
       expect(
         PlanRate.of(
           plan(unitsPerDay: 5, startUnit: 2, endUnit: 25, from: today - 3),
-          catalog,
-          FoldLog.fold([done('yoma', 2, today - 3)]),
+          catalog,logOf([done('yoma', 2, today - 3)]),
           today,
         ),
         standing,
@@ -671,8 +657,7 @@ void main() {
 
       final more = PlanRate.of(
         plan(unitsPerDay: 5, startUnit: 2, endUnit: 25, from: today - 3),
-        catalog,
-        FoldLog.fold([done('yoma', 2, today - 3), done('yoma', 3, today - 2)]),
+        catalog,logOf([done('yoma', 2, today - 3), done('yoma', 3, today - 2)]),
         today,
       );
       expect(more, isNot(standing));
@@ -685,8 +670,7 @@ void main() {
       // rebuild, which is exactly the cost `LogFold` declines to pay.
       PlanStanding standing() => PlanRate.of(
         plan(unitsPerDay: 5, startUnit: 2, endUnit: 25, from: today - 3),
-        catalog,
-        FoldLog.fold([done('yoma', 2, today - 3)]),
+        catalog,logOf([done('yoma', 2, today - 3)]),
         today,
       );
       expect(standing().hashCode, standing().hashCode);
@@ -695,8 +679,7 @@ void main() {
         standing(),
         PlanRate.of(
           plan(unitsPerDay: 5, startUnit: 2, endUnit: 25, from: today - 3),
-          catalog,
-          FoldLog.fold([
+          catalog,logOf([
             done('yoma', 2, today - 3),
             done('yoma', 3, today - 2),
           ]),
@@ -711,8 +694,7 @@ void main() {
       // sends whoever reads the log looking in the wrong place.
       final finite = PlanRate.of(
         plan(unitsPerDay: 5, startUnit: 2, endUnit: 5, from: today - 3),
-        catalog,
-        FoldLog.fold([done('yoma', 2, today - 3)]),
+        catalog,logOf([done('yoma', 2, today - 3)]),
         today,
       );
       expect(finite.toString(), contains('1 of 4'));
@@ -720,8 +702,7 @@ void main() {
 
       final endless = PlanRate.of(
         plan(startUnit: 2, endUnit: 25, wraps: true, from: today - 3),
-        catalog,
-        FoldLog.fold([done('yoma', 2, today - 3)]),
+        catalog,logOf([done('yoma', 2, today - 3)]),
         today,
       );
       expect(

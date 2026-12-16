@@ -447,6 +447,7 @@ class Plan {
     required this.rows,
     this.pacing,
     this.spillover = Spillover.ignore,
+    this.startsOn,
   }) {
     _validate();
   }
@@ -457,6 +458,14 @@ class Plan {
   final List<Row> rows;
   final Pacing? pacing;
   final Spillover spillover;
+
+  /// The day the user said the plan begins, when they said one.
+  ///
+  /// **A rate needs a denominator with a beginning.** Without it the window starts at the first
+  /// mark, so a plan begun three weeks ago and worked on once reads as a brilliant streak instead
+  /// of a plan that has stopped — the one question the plan screen is opened to answer. A start day
+  /// in the future is not a slow plan either: nothing has begun, so there is no window at all.
+  final Day? startsOn;
 
   void _validate() {
     final itemIds = <String>{};
@@ -569,6 +578,7 @@ class Plan {
         'rows': [for (final r in rows) r.toJson()],
         if (pacing != null) 'pacing': _pacingToJson(pacing!),
         'spillover': spillover.name,
+        if (startsOn != null) 'startsOn': startsOn.toString(),
       };
 
   factory Plan.fromJson(Map<String, Object?> json) => Plan(
@@ -588,6 +598,9 @@ class Plan {
         spillover: Spillover.values.firstWhere(
           (s) => s.name == (json['spillover'] ?? Spillover.ignore.name),
         ),
+        startsOn: json['startsOn'] == null
+            ? null
+            : Day.parse(json['startsOn'] as String),
       );
 }
 

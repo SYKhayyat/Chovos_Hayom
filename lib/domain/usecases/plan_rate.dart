@@ -1,12 +1,13 @@
+import 'package:chovos_model/chovos_model.dart' as model;
+
 import '../../core/day.dart';
-import '../../core/planner_dates.dart';
 import '../entities/catalog.dart';
 import '../entities/layer.dart';
-import 'day_amount.dart';
-import 'fold_log.dart';
+import '../entities/perek_map.dart';
 import 'layer_roles.dart';
 import 'learning_plan.dart';
 import 'plan_run.dart';
+import 'plan_to_model.dart';
 
 /// Where one plan stands and how fast it is moving.
 ///
@@ -187,37 +188,39 @@ class PlanRate {
 
   /// Where [plan] stands as of [asOf], and how fast it is moving.
   ///
-  /// [asOf] is the day being asked about and is **excluded from the window**,
-  /// so the average runs over whole days rather than over one that is still
-  /// happening. This is the opposite of what [Recompute.shortfallAsOf] does with
-  /// the same day, and deliberately so: a shortfall is asked for on the day it
-  /// happens and wants that day's work counted, whereas a *rate* averaged over a
-  /// partly-finished day is depressed by work not yet done rather than by work
-  /// not done — a plan read as 3 a day because this morning has not happened
-  /// yet is a number nobody can act on.
+  /// **Answered by the model package** (adoption step 5). The arithmetic that
+  /// used to live here — the window, the unit-day count, the two rates, the
+  /// denominator of days the plan actually asked for — is `standingFor`'s, and
+  /// `standing_parity_test` holds the two to the same number on the same day
+  /// across eight shapes before this file stopped computing.
   ///
-  /// The window starts at the plan's own [LearningPlan.startDay] when it has
-  /// one. When it has none — which means "today" — there is no start to measure
-  /// from, and the first day the plan has any work in it is used instead, because
-  /// a rate averaged over one unfinished day is not a rate.
+  /// What is still the app's:
+  ///
+  /// * **[PlanStanding.coversNothing]**, which the package cannot say. A plan
+  ///   that names no sefer has no scope at all, and the conversion refuses it; the
+  ///   flag is kept because the screens still have to tell "you have no page to
+  ///   put a rate on" from "there is no end to count to".
+  /// * **Which layers count as learned** ([layers]), supplied rather than
+  ///   assumed — the same shape as the calendar the package is not allowed to
+  ///   know (`R15`). A daf with only a mefaresh ticked is not a daf learned, and
+  ///   a rate that counted it would report a plan further along than the page
+  ///   behind it.
+  ///
+  /// [asOf] is the day being asked about and is **excluded from the window**, so
+  /// the average runs over whole days rather than over one that is still
+  /// happening. A shortfall is the opposite and deliberately so: it is asked for
+  /// on the day it happens and wants that day's work counted.
   static PlanStanding of(
     LearningPlan plan,
     Catalog catalog,
-    LogFold fold,
+    model.Log log,
     Day asOf, {
     LayerRoles? layers,
+    model.SeferIndex? sefers,
+    model.DayKinds kinds = const model.DayKinds(),
     int recentDays = recentWindow,
-    DayTypesOf dayTypes = noDayTypes,
-    AskAmount? ask,
+    PerekMap? Function(String nodeId)? perakim,
   }) {
-    final done = PlanRunProgress.doneUnits(
-      plan,
-      catalog,
-      fold,
-      asOf,
-      layers: layers,
-    );
-    final total = PlanRunProgress.totalUnits(plan, catalog);
     // **Nothing to measure, and said so rather than reported as zero.**
     // `totalUnits` is null for three different reasons — wraps, no end, and
     // names-nothing — and only the ranges can tell them apart. Reading the first
@@ -227,189 +230,27 @@ class PlanRate {
       return const PlanStanding.empty();
     }
 
-    final since = _since(plan, catalog, fold, asOf, layers);
-    if (since == null) {
-      // **The plan covers something and has had none of it worked on** — a
-      // different state from covering nothing, and told differently. Returning
-      // the empty standing here would tell a user who set a plan up yesterday
-      // to go and add a sefer they already added. The counts are real and are
-      // kept; only the rates are missing, because there is no window to average.
-      return PlanStanding(
-        done: done,
-        total: total,
-        activeDays: 0,
-        askedPerDay: null,
-        averagePerDay: null,
-        recentPerDay: null,
-        recentDays: 0,
-        since: null,
-      );
-    }
-
-    final recentFrom = asOf - recentDays;
-    final recentSince = recentFrom < since ? since : recentFrom;
-
-    final asked = _askedOver(plan, since, asOf, dayTypes, ask);
-    final recent = _askedOver(plan, recentSince, asOf, dayTypes, ask);
+    final converted = PlanToModel.of(plan, catalog, perakim: perakim);
+    final standing = model.standingFor(
+      plan: converted,
+      log: log,
+      sefers: sefers ?? SeferIndexOf.of(catalog, perakim: perakim),
+      kinds: kinds,
+      asOf: PlanToModel.dayOf(asOf.midnight),
+      recentDays: recentDays,
+      requires: (seferId) =>
+          layers?.requiredFor(seferId) ?? const {mainLayerId},
+    );
 
     return PlanStanding(
-      done: done,
-      total: total,
-      activeDays: asked.days,
-      askedPerDay: _rate(asked.units, asked.days),
-      averagePerDay: _rate(
-        _unitDays(plan, catalog, fold, since, asOf, layers),
-        asked.days,
-      ),
-      recentPerDay: _rate(
-        _unitDays(plan, catalog, fold, recentSince, asOf, layers),
-        recent.days,
-      ),
-      recentDays: recent.days,
-      since: since,
+      done: standing.doneUnits,
+      total: standing.totalUnits,
+      activeDays: standing.activeDays,
+      askedPerDay: standing.askedPerDay,
+      averagePerDay: standing.ratePerDay,
+      recentPerDay: standing.recentPerDay,
+      recentDays: standing.recentDays,
+      since: standing.since == null ? null : Day(standing.since!.ordinal),
     );
   }
-
-  /// The first day of the window, or null when there is none to speak of.
-  ///
-  /// A [LearningPlan.startDay] in the future means the plan has not started, so
-  /// there is nothing to average: a plan asking to begin next month is not
-  /// running slowly, it is not running.
-  static Day? _since(
-    LearningPlan plan,
-    Catalog catalog,
-    LogFold fold,
-    Day asOf,
-    LayerRoles? layers,
-  ) {
-    final start = plan.startDay;
-    if (start != null) return start < asOf ? start : null;
-    return _firstDone(plan, catalog, fold, asOf, layers);
-  }
-
-  /// The first day before [asOf] on which any unit of [plan] was done.
-  ///
-  /// Null when nothing was, which is a plan with no work in its log yet — and
-  /// not something to substitute a today-shaped zero for.
-  static Day? _firstDone(
-    LearningPlan plan,
-    Catalog catalog,
-    LogFold fold,
-    Day asOf,
-    LayerRoles? layers,
-  ) {
-    Day? earliest;
-    for (final (node, unit) in _walk(plan, catalog)) {
-      final days = fold.doneCountByNode[node]?[unit];
-      if (days == null) continue;
-      for (final day in days.keys) {
-        if (day >= asOf) continue;
-        if (earliest == null || day < earliest) earliest = day;
-      }
-    }
-    return earliest;
-  }
-
-  /// How many unit-days the plan covers in `from..until`.
-  ///
-  /// **A unit counts once per day it was done, however many times it was ticked
-  /// that day.** Three ticks of one daf is one daf's work, and a rate that
-  /// counted them three times would let a duplicate tap make a plan look as
-  /// though it were flying. Re-learning on a *later* day does count again, and
-  /// has to: an endless plan's whole progress is re-learning, so "first time
-  /// only" would decay the rate to zero on precisely the plans that most need it.
-  ///
-  /// **Only while the unit still counts as learned.** A unit the user has
-  /// un-ticked has nothing on it to have been done, the same rule
-  /// [PlanRunProgress.doneUnits] counts by — so the rate and the standing cannot
-  /// disagree about which units are done.
-  static int _unitDays(
-    LearningPlan plan,
-    Catalog catalog,
-    LogFold fold,
-    Day from,
-    Day until,
-    LayerRoles? layers,
-  ) {
-    var count = 0;
-    for (final (node, unit) in _walk(plan, catalog)) {
-      if (!_isDoneNow(fold, node, unit, layers)) continue;
-      final days = fold.doneCountByNode[node]?[unit];
-      if (days == null) continue;
-      for (final day in days.keys) {
-        if (day >= from && day < until) count++;
-      }
-    }
-    return count;
-  }
-
-  /// The days in `from..until` the plan asked for something on, and what it asked
-  /// for in total.
-  ///
-  /// Both halves from one walk, because a denominator counted separately from a
-  /// numerator is a rate that can be divided by a different number than it was
-  /// measured against.
-  static ({int days, int units}) _askedOver(
-    LearningPlan plan,
-    Day from,
-    Day until, [
-    DayTypesOf dayTypes = noDayTypes,
-    AskAmount? ask,
-  ]) {
-    var days = 0;
-    var units = 0;
-    for (var d = from; d < until; d += 1) {
-      final info = dayInfoFor(d);
-      // **A day that does not fire is not a day off.** The plan had nothing to
-      // do there, which is a different statement from being on that day and
-      // asking for nothing — and only the second is a day that could have been
-      // fallen behind on.
-      if (PlannerSchedule.assignmentsOn(plan, info).isEmpty) continue;
-      // **The ask, when the caller has one, is the whole answer for that day**
-      // (`R25`). A boundary plan's past days each asked whatever the rest of the
-      // perek was *then*, which the log can still answer because the position is
-      // read from before each day; falling back to the stated rate here would make
-      // a learner who did exactly what the plan asked read as far behind it.
-      final amount =
-          ask?.call(plan, d) ?? DayAmount.of(plan, info, dayTypes: dayTypes(d));
-      if (amount <= 0) continue;
-      days++;
-      units += amount;
-    }
-    return (days: days, units: units);
-  }
-
-  /// Units per active day, or null when there were no active days.
-  ///
-  /// Null rather than zero for the empty window, because "you have done nothing
-  /// per day" and "there were no days to do anything on" are different claims
-  /// and the screen says the second one.
-  static double? _rate(int units, int days) => days <= 0 ? null : units / days;
-
-  /// Every unit of [plan] — its sequence's ranges, or its assignment targets'
-  /// when it has no sequence, per [PlanRange.rangesOf].
-  static Iterable<(String, int)> _walk(
-    LearningPlan plan,
-    Catalog catalog,
-  ) sync* {
-    for (final range in PlanRange.rangesOf(plan, catalog)) {
-      if (range == null) continue;
-      for (final (node, unit) in range.walk(catalog)) {
-        yield (node.id, unit);
-      }
-    }
-  }
-
-  static bool _isDoneNow(
-    LogFold fold,
-    String nodeId,
-    int unit,
-    LayerRoles? layers,
-  ) => _requiredFor(
-    layers,
-    nodeId,
-  ).every(fold.completedLayers(nodeId, unit).contains);
-
-  static Set<String> _requiredFor(LayerRoles? layers, String nodeId) =>
-      layers?.requiredFor(nodeId) ?? {mainLayerId};
 }

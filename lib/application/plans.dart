@@ -1,5 +1,6 @@
 import 'dart:convert';
 
+import 'package:chovos_model/chovos_model.dart' as model;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../core/day.dart';
@@ -15,6 +16,7 @@ import '../domain/usecases/plan_rate.dart';
 import '../domain/usecases/review_due.dart';
 import 'providers.dart';
 import 'asks.dart';
+import 'perakim.dart';
 import 'day_kinds.dart';
 import 'stats.dart';
 
@@ -204,18 +206,18 @@ final planStandingProvider = Provider.autoDispose.family<PlanStanding?, String>(
     final fold = ref.watch(foldProvider).asData?.value;
     final plan = ref.watch(planByIdProvider(id));
     if (catalog == null || fold == null || plan == null) return null;
+    final kinds = ref.watch(dayKindsProvider);
     return PlanRate.of(
       plan,
       catalog,
-      fold,
+      ref.watch(modelLogProvider),
       Day.of(ref.watch(clockProvider)()),
       layers: ref.watch(layerRolesProvider),
-      dayTypes: ref.watch(dayKindsProvider).onDay,
-      // **The ask, so "asked per day" is the amounts the plan really asks** (`R25`).
-      // A boundary plan's past days each asked the rest of the perek as it stood
-      // then, and the log can still say so; measuring them at the stated rate would
-      // report a plan kept up perfectly as one that is falling behind.
-      ask: ref.watch(planAsksProvider).amountFor,
+      // **The kinds of day as ranges, not as today's set.** A rate is measured over
+      // weeks, so the days in between have to answer with their own kinds — the
+      // package is asked per day and reads the table itself.
+      kinds: model.DayKinds(kinds.assignments),
+      perakim: (id) => ref.watch(perekMapsProvider).asData?.value[id],
     );
   },
 );

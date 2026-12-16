@@ -135,6 +135,10 @@ class PlanToModel {
       ],
       rows: rows,
       spillover: _spilloverOf(plan),
+      // **The denominator's beginning.** A plan measured from its first mark reads a stalled plan
+      // begun three weeks ago as a brilliant streak, which is the opposite of the question the plan
+      // screen asks.
+      startsOn: plan.startDay == null ? null : dayOf(plan.startDay!.midnight),
     );
   }
 
