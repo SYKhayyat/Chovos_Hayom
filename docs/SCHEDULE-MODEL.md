@@ -723,8 +723,15 @@ Each step ships alone and is verifiable on its own; nothing depends on a step af
    plan's id (the day sheet already has it); the grid and the tree stay `null`. Then the day sheet
    gains the "recorded, not counted for this plan" state, and `LogFold` gains a by-plan index so the
    rate reads marks instead of coverage. Plus the creation choice in `R2a` ("start from daf 41").
-3. **One tick widget** — Today, day sheet, grid and cycles adopt it. **Done, with one deliberate
-   exception.** `features/common/unit_tick.dart` holds `tickUnit`, the one statement (unit, day, on
+3. **One tick widget** — Today, day sheet, grid and cycles adopt it. **Done, verified, with one
+   deliberate exception.** The evidence is a grep of every write in `lib/`: `LoggingService` is the
+   only caller of the repository's append, and the only statements that reach it outside `tickUnit`
+   are the ones named below as deliberate — the commentary ticks in `unit_layers_sheet` (one
+   optional meforish at a time, `layers:`), the two *record with details* sheets in
+   `log_unit_sheet` (duration and haara, a different statement from a tick), `unit_details_sheet`'s
+   un-mark after closing itself, and the backup's import. **A review row in the day sheet is the same
+   `tickUnit` statement** — `done` on the reviewed plan's behalf (`R20`) — which is what "a review row
+   is ticked with that same statement" was asking for. `features/common/unit_tick.dart` holds `tickUnit`, the one statement (unit, day, on
    whose behalf, which pass), and the day sheet, the Today list and the cycles screen all call it —
    a cycle's mark carrying **no plan id**, because a cycle is not a plan and a claim about the
    learner must not count towards one (`R2`).
@@ -845,7 +852,10 @@ Each step ships alone and is verifiable on its own; nothing depends on a step af
    * **"Clear settings" no longer claims to remove goals** (it would have been a warning under the
      wrong name), and a restore-everything no longer counts them separately: a plan travels in the
      settings map, which that mode already replaces wholesale.
-9. Re-baseline the coverage floors and add the conformance vectors.
+9. Re-baseline the coverage floors and add the conformance vectors. **Done, and the adoption it
+   guarded is closed** — see `docs/SCHEDULE-MODEL-IMPLEMENTATION-AUDIT.md`'s "Step 9" section for
+   what adoption could and could not finish, and why the answer to the last part is a boundary rather
+   than a migration.
 10. **The CLI** — a thin shell over the package (`§6`): `today`, `mark`, `day --why`, `plan preview`,
     `due`, `next --minutes`, `kind mark`, `check`. Last because it needs the preview and the document
     format to be settled; and it is the only step that can be built without touching the app.
