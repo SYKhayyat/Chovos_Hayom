@@ -35,7 +35,7 @@
     {
       "id": 3,
       "title": "step 9: lib/ adopts the model package's own types",
-      "note": "Steps: 1 (Day), 2 (step-in-hand answers; a plan names a sefer) done. Package extended for step 3 (OnDayOfMonth, OnHebrewDay, Item.label). Step 3's conversion proved in test/domain/plan_conversion*.dart (11/11) — daily/weekday/month-day/Hebrew-day rules, an override, a boundary, a chain (flowsToNextItem on = the package's own chain rule; off = later steps get no rows), a review step (ReviewScope, null-amount rows), boolean trees refused. Step 4's interpretation half proved in test/domain/log_conversion.dart + log_parity_test.dart (9/9). Package bugs found and fixed: a finished scope kept asking (a7cd8a4); isDone ignored layers, lastLearnedDay dated withdrawn work, passes counted reviews, reviewDue kept un-learned units due (95cd0b0). Left: lib/ actually calls the package — start with one solver (DayAmount) behind a shadow comparison, then delete the app's arithmetic.",
+      "note": "Steps 1-4 done. Step 5 has crossed three times: (a) PlanAsks.amountFor answers from the package; (b) the day sheet's ledger takes an AskAmount, and PlanAsk/DayAmount.forItem/forPlan left lib/ — PlanAsk is now the test-side REFERENCE that plan_ask_test (48) and amount_parity_test hold the package to; (c) ReviewDue.of is the package's reviewDue translated back (printed units + dates), and its LogFold parameter is gone because nothing read it. lib/'s own arithmetic left: DayAmount.of (a rate with no scope). Gates: full suite 1641/0, analyze 17 infos, package self_check 158/0, conformance 18/0, cli 62/0. Next: PlanRate/PlanStanding cannot cross until the package reports a RECENT-window rate (the app's recentPerDay/recentDays, 7 days) — that is a package feature first, then a parity test, then the flip. Also open: PlanCopy->Plan.duplicate, Spillover, PlanTargets.",
       "state": "todo",
       "branch": "schedule-model",
       "location": {
@@ -45,7 +45,7 @@
         "kind": "manual"
       },
       "created": "2026-12-15T02:03:49.848041472Z",
-      "updated": "2026-12-15T21:42:33.274441097Z"
+      "updated": "2026-12-16T00:43:12.611701365Z"
     },
     {
       "id": 4,
