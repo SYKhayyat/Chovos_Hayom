@@ -35,7 +35,7 @@
     {
       "id": 3,
       "title": "step 9: lib/ adopts the model package's own types",
-      "note": "Steps 1-4 done. Step 5 has crossed three times: (a) PlanAsks.amountFor answers from the package; (b) the day sheet's ledger takes an AskAmount, and PlanAsk/DayAmount.forItem/forPlan left lib/ — PlanAsk is now the test-side REFERENCE that plan_ask_test (48) and amount_parity_test hold the package to; (c) ReviewDue.of is the package's reviewDue translated back (printed units + dates), and its LogFold parameter is gone because nothing read it. lib/'s own arithmetic left: DayAmount.of (a rate with no scope). Gates: full suite 1641/0, analyze 17 infos, package self_check 158/0, conformance 18/0, cli 62/0. Next: PlanRate/PlanStanding cannot cross until the package reports a RECENT-window rate (the app's recentPerDay/recentDays, 7 days) — that is a package feature first, then a parity test, then the flip. Also open: PlanCopy->Plan.duplicate, Spillover, PlanTargets.",
+      "note": "Steps 1-4 done; step 5 has crossed FIVE times: (a) PlanAsks.amountFor; (b) the ledger takes an AskAmount and PlanAsk/DayAmount.forItem/forPlan left lib/ (PlanAsk is the test-side reference); (c) ReviewDue.of = reviewDue translated back, fold param gone; (d) PlanRate.of = standingFor (package grew Plan.startsOn, recentPerDay/recentDays, requires, as-of done, a correction withdrawing work, and a boundary ask that no longer shrinks during the day); (e) Recompute.shortfallAsOf = owedBy (the plan-level debt, distinct from shortfallBefore's 30-day per-day add). Gates now: full suite 1649/0, package self_check 176/0, conformance 18/0, cli 62/0, analyze 17 infos. Remaining in lib/: DayAmount.of (a rate with no scope), PlanTargets (_slidTo + needsPerDay), Spillover.walk (one caller: the calculator draft), PlanCopy->Plan.duplicate. Then step 6 (one write statement for a tick) and step 9 (lib/ adopts the package's types outright).",
       "state": "todo",
       "branch": "schedule-model",
       "location": {
@@ -45,7 +45,7 @@
         "kind": "manual"
       },
       "created": "2026-12-15T02:03:49.848041472Z",
-      "updated": "2026-12-16T00:43:12.611701365Z"
+      "updated": "2026-12-16T01:54:29.868068761Z"
     },
     {
       "id": 4,
