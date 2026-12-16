@@ -167,7 +167,17 @@ user already typed. Written down here so the next session starts from a map rath
    `DayAmount.forPlan` are **no longer in `lib/`**: the first moved to
    `test/domain/plan_ask_reference.dart` — not as dead code but as the **specification**
    `plan_ask_test` (48 cases) and `amount_parity_test` are written against — and the other two went
-   with it. What is left of the app's own arithmetic is `DayAmount.of`, which answers "a rate with
+   with it.
+
+   **The review due set crossed too (`ee71998`).** `ReviewDue.of` is `reviewDue`'s answer translated
+   back into the app's words — a *printed* unit number and the date the age counts from — because a
+   review row has to say "which daf" and "how long", and the package speaks indices and days. The
+   `LogFold` left its signature: nothing in it read the fold any more, and a parameter that does
+   nothing is a quiet lie about where the answer comes from. `review_due_test`, `plan_review_test`,
+   `day_ledger_test` (the add-back for a review ticked today) and `plan_ask_test` 48/48 all stayed
+   green with no expectation changed.
+
+   What is left of the app's own arithmetic is `DayAmount.of`, which answers "a rate with
    no page to put it on" (a plan with no scope, or one whose category has no units).
 
 **Sequencing rule**: a step is only "adopted" when nothing in `lib/` computes the same thing beside it.
