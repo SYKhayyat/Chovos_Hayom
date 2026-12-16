@@ -1152,6 +1152,78 @@ void main() {
   );
   eq('but not a daf learned, when the text is what is required', strict.doneUnits, 0);
 
+  section('what a plan is owed');
+  // **The whole debt since the plan began, and the day you are looking at counts.** Three days at
+  // two a day is six asked; two done is four owed. Not a rate, not a window: the number the reflow
+  // sheet spreads and the plan screen prints.
+  final owedPlan = Plan(
+    id: 'ow',
+    name: 'owed',
+    startsOn: jan21.addDays(-2),
+    items: [Item(id: 'o1', scope: NodeScope(seferId: 'bavaBasraShas'))],
+    rows: [
+      Row(
+        id: 'or1',
+        itemId: 'o1',
+        when: const AnyDay(),
+        op: RowOp.set,
+        from: const Day(0),
+        amount: const CountAmount(2),
+      ),
+    ],
+  );
+  final twoDone = Log([
+    for (var unit = 1; unit <= 2; unit++)
+      Mark(
+        id: 'o$unit',
+        seq: unit,
+        seferId: 'bavaBasraShas',
+        unit: unit,
+        day: jan21.addDays(-2),
+        kind: MarkKind.done,
+        planId: 'ow',
+      ),
+  ]);
+  int owedOn(Log log, Day asOf) => owedBy(
+    plan: owedPlan,
+    log: log,
+    sefers: SeferIndex([bavaBasra()]),
+    kinds: kinds(),
+    asOf: asOf,
+  );
+  // Three days at two a day is six asked, and the start day itself counts — a plan begun on
+  // Sunday has asked for Sunday's work by Sunday evening.
+  eq('six asked, two done, four owed', owedOn(twoDone, jan21), 4);
+  eq(
+    'a day before the plan began is not asked for',
+    owedOn(twoDone, jan21.addDays(-3)),
+    0,
+  );
+  eq(
+    'the debt grows while the work does not',
+    owedOn(twoDone, jan21.addDays(1)),
+    6,
+  );
+  eq(
+    'and never goes below nothing owed',
+    owedOn(
+      Log([
+        for (var unit = 1; unit <= 6; unit++)
+          Mark(
+            id: 'k$unit',
+            seq: unit,
+            seferId: 'bavaBasraShas',
+            unit: unit,
+            day: jan21.addDays(-2),
+            kind: MarkKind.done,
+            planId: 'ow',
+          ),
+      ]),
+      jan21,
+    ),
+    0,
+  );
+
   final young = standingFor(
     plan: plan,
     log: twice,

@@ -201,6 +201,14 @@ user already typed. Written down here so the next session starts from a map rath
      the same day answered 12 at breakfast and 9 at lunch. It now reads the position before the day
      (`R9`, `R26`), and two `self_check` checks pin it.
 
+   **"Still owed" crossed with it.** `Recompute.shortfallAsOf` is `owedBy`'s answer: everything the
+   plan asked for on the days it has run, less everything learned by the end of that day. It is a
+   *different question* from the package's `shortfallBefore` — the per-day catch-up add, bounded to
+   thirty days on purpose — and the two are now stated as such in both places, because reading one
+   as the other gives a debt that resets itself every month. `recompute_test`'s body runs through the
+   package with its expectations unchanged; the two tests that handed the shortfall a hand-made
+   `AskAmount` are boundary plans through the production door now, and `_flat` is deleted.
+
    What is left of the app's own arithmetic is `DayAmount.of`, which answers "a rate with
    no page to put it on" (a plan with no scope, or one whose category has no units).
 

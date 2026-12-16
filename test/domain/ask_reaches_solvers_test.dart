@@ -138,7 +138,7 @@ void main() {
         Recompute.shortfallAsOf(
           plan(from: today - 4),
           catalog,
-          FoldLog.fold(const []),
+          logOf(const []),
           today,
         ),
         25,
@@ -148,13 +148,15 @@ void main() {
     test('and the ask is what it is measured in', () {
       // **This is the number the plan screen calls "still owed"**, so a boundary
       // plan reporting 25 while it asked 60 would put a reflow three days short.
+      // Through the production door: the plan states five, its first perek is
+      // twelve, and the debt is measured at the perek.
       expect(
         Recompute.shortfallAsOf(
-          plan(from: today - 4),
+          plan(from: today - 4, until: PlanToModel.perekBoundary),
           catalog,
-          FoldLog.fold(const []),
+          logOf(const []),
           today,
-          ask: _flat(12),
+          perakim: (id) => id == 'yoma' ? yomaPerakim : null,
         ),
         60,
       );
@@ -171,11 +173,11 @@ void main() {
       expect(work, hasLength(60));
       expect(
         Recompute.shortfallAsOf(
-          plan(from: today - 4),
+          plan(from: today - 4, until: PlanToModel.perekBoundary),
           catalog,
-          FoldLog.fold(work),
+          logOf(work),
           today,
-          ask: _flat(12),
+          perakim: (id) => id == 'yoma' ? yomaPerakim : null,
         ),
         0,
       );
@@ -186,7 +188,7 @@ void main() {
         Recompute.shortfallAsOf(
           plan(from: today - 4),
           catalog,
-          FoldLog.fold(work),
+          logOf(work),
           today,
         ),
         0,
@@ -234,7 +236,6 @@ void main() {
 }
 
 /// The same amount on every day, whatever the plan's own table says.
-AskAmount _flat(int amount) => (_, _) => amount;
 
 /// Twelve a day [until] the plan's date and three after it: a plan whose ask and
 /// whose make-up pace are deliberately different numbers.

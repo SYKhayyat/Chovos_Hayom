@@ -1,10 +1,12 @@
+import 'package:chovos_model/chovos_model.dart' as model;
+
 import '../../core/day.dart';
 import '../../core/planner_dates.dart';
 import '../entities/catalog.dart';
+import '../entities/perek_map.dart';
 import 'day_amount.dart';
-import 'fold_log.dart';
 import 'learning_plan.dart';
-import 'plan_run.dart';
+import 'plan_to_model.dart';
 
 /// How far the shortfall is spread.
 ///
@@ -98,19 +100,22 @@ class Recompute {
   static ReflowResult keepAsIs(
     LearningPlan plan,
     Catalog catalog,
-    LogFold fold,
+    model.Log log,
     Day from, {
     DayTypesOf dayTypes = noDayTypes,
-    AskAmount? ask,
+    model.DayKinds kinds = const model.DayKinds(),
+    model.SeferIndex? sefers,
+    PerekMap? Function(String nodeId)? perakim,
   }) => ReflowResult(
     plan: plan,
     shortfall: shortfallAsOf(
       plan,
       catalog,
-      fold,
+      log,
       from,
-      dayTypes: dayTypes,
-      ask: ask,
+      kinds: kinds,
+      sefers: sefers,
+      perakim: perakim,
     ),
     spreadOver: 0,
     newFinishDay: plan.pacing.finishDay,
@@ -130,19 +135,22 @@ class Recompute {
   static ReflowResult spread(
     LearningPlan plan,
     Catalog catalog,
-    LogFold fold,
+    model.Log log,
     Day from, {
     required ReflowSpread spread,
     DayTypesOf dayTypes = noDayTypes,
-    AskAmount? ask,
+    model.DayKinds kinds = const model.DayKinds(),
+    model.SeferIndex? sefers,
+    PerekMap? Function(String nodeId)? perakim,
   }) {
     final owed = shortfallAsOf(
       plan,
       catalog,
-      fold,
+      log,
       from,
-      dayTypes: dayTypes,
-      ask: ask,
+      kinds: kinds,
+      sefers: sefers,
+      perakim: perakim,
     );
     if (owed <= 0) {
       // Nothing owed, nothing written. Not a spread of 0 across some days —
@@ -223,50 +231,26 @@ class Recompute {
   static int shortfallAsOf(
     LearningPlan plan,
     Catalog catalog,
-    LogFold fold,
+    model.Log log,
     Day asOf, {
     Day? from,
-    DayTypesOf dayTypes = noDayTypes,
-    AskAmount? ask,
+    model.DayKinds kinds = const model.DayKinds(),
+    model.SeferIndex? sefers,
+    PerekMap? Function(String nodeId)? perakim,
   }) {
-    final done = PlanRunProgress.doneUnits(plan, catalog, fold, asOf + 1);
-    final asked = _askedBy(
-      plan,
-      asOf,
-      from ?? plan.startDay ?? asOf,
-      dayTypes,
-      ask,
+    // **Answered by the model package** (adoption step 5). "Still owed" is one question with one
+    // answer: everything the plan asked for on the days it has run, less everything learned by the
+    // end of that day, floored at zero. The plan-level debt lives here; the per-day catch-up add is
+    // `shortfallBefore` in the package, a different number with a different bound.
+    final sefers0 = sefers ?? SeferIndexOf.of(catalog, perakim: perakim);
+    return model.owedBy(
+      plan: PlanToModel.of(plan, catalog, perakim: perakim),
+      log: log,
+      sefers: sefers0,
+      kinds: kinds,
+      asOf: PlanToModel.dayOf(asOf.midnight),
+      from: from == null ? null : PlanToModel.dayOf(from.midnight),
     );
-    final owed = asked - done;
-    return owed < 0 ? 0 : owed;
-  }
-
-  /// What the plan has asked for over `from..asOf`, inclusive.
-  ///
-  /// **From the plan's own start, not from a fixed floor.** The plan knows when
-  /// it began — [LearningPlan.startDay], or the first day the log records — and
-  /// walking back from "now" instead would ask about every day since the epoch,
-  /// which is both wrong and slow: the first version of this summed 36,500 days
-  /// to answer "how far behind am I" and reported a shortfall of 182,505.
-  static int _askedBy(
-    LearningPlan plan,
-    Day asOf,
-    Day from,
-    DayTypesOf dayTypes, [
-    AskAmount? ask,
-  ]) {
-    var total = 0;
-    for (var d = from; d <= asOf; d += 1) {
-      // **A boundary plan asked something different on every one of these days**
-      // (`R25`), and the log can still say what: the position is read from before
-      // each day. Without it the shortfall is measured against a rate the plan never
-      // asked, and a learner who finished the perek exactly as told is told he owes
-      // four more.
-      total +=
-          ask?.call(plan, d) ??
-          DayAmount.of(plan, dayInfoFor(d), dayTypes: dayTypes(d));
-    }
-    return total;
   }
 
   /// The active days the shortfall is spread over, in order.

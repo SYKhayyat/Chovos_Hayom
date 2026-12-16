@@ -1,3 +1,5 @@
+import 'package:chovos_model/chovos_model.dart' as model;
+
 import 'package:chovos_hayom/core/day.dart';
 import 'package:chovos_hayom/core/planner_dates.dart';
 import 'package:chovos_hayom/domain/entities/catalog.dart';
@@ -5,9 +7,9 @@ import 'package:chovos_hayom/domain/entities/catalog_node.dart';
 import 'package:chovos_hayom/domain/entities/enums.dart';
 import 'package:chovos_hayom/domain/entities/learning_event.dart';
 import 'package:chovos_hayom/domain/usecases/day_amount.dart';
-import 'package:chovos_hayom/domain/usecases/fold_log.dart';
 import 'package:chovos_hayom/domain/usecases/item_when.dart';
 import 'package:chovos_hayom/domain/usecases/learning_plan.dart';
+import 'package:chovos_hayom/domain/usecases/plan_to_model.dart';
 import 'package:chovos_hayom/domain/usecases/recompute.dart';
 import 'package:chovos_hayom/domain/usecases/recurrence.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -111,6 +113,9 @@ List<Day> activeDays(LearningPlan p, int count) {
   return out;
 }
 
+/// The package's view of the same events the app's fold was built from.
+model.Log logOf(List<LearningEvent> events) => LogToModel.of(events, catalog);
+
 void main() {
   setUp(() => _seq = 0);
 
@@ -120,7 +125,7 @@ void main() {
       final result = Recompute.keepAsIs(
         before,
         catalog,
-        FoldLog.fold([]),
+        logOf([]),
         start,
       );
       expect(result.plan, before, reason: 'mode 1 is a no-op, and says so');
@@ -130,7 +135,7 @@ void main() {
     test('and reports the shortfall it stood still for', () {
       // A day asked for 5 with 1 done owes 4. Knowing that is the point of
       // looking — even when the answer is "leave it".
-      final fold = FoldLog.fold([done('n', 2, startDate)]);
+      final fold = logOf([done('n', 2, startDate)]);
       final result = Recompute.keepAsIs(plan(), catalog, fold, start);
       expect(result.shortfall, 4);
     });
@@ -139,7 +144,7 @@ void main() {
   group('spreading evenly', () {
     test('a 4-unit shortfall over 4 days adds 1 to each', () {
       // 5 asked, 1 done, so 4 owed over 4 days: one each, evenly.
-      final fold = FoldLog.fold([done('n', 2, startDate)]);
+      final fold = logOf([done('n', 2, startDate)]);
       final days = activeDays(plan(), 4);
       final result = Recompute.spread(
         plan(),
@@ -162,7 +167,7 @@ void main() {
       // 5 asked, 2 done, so 3 owed over 2 days: 2 and 1, not 1 and 1 with one
       // unit discarded. Rounding that drops the remainder is how a reflow
       // quietly loses work.
-      final fold = FoldLog.fold([
+      final fold = logOf([
         done('n', 2, startDate),
         done('n', 3, startDate),
       ]);
@@ -190,7 +195,7 @@ void main() {
       final result = Recompute.spread(
         plan(startDay: start, unitsPerDay: 0),
         catalog,
-        FoldLog.fold([]),
+        logOf([]),
         start,
         spread: const ReflowSpread.days(3),
       );
@@ -210,7 +215,7 @@ void main() {
       final result = Recompute.spread(
         plan(),
         catalog,
-        FoldLog.fold([done('n', 2, startDate)]),
+        logOf([done('n', 2, startDate)]),
         start,
         spread: const ReflowSpread.days(4),
       );
@@ -223,7 +228,7 @@ void main() {
       final result = Recompute.spread(
         plan(),
         catalog,
-        FoldLog.fold([done('n', 2, startDate)]),
+        logOf([done('n', 2, startDate)]),
         start,
         spread: ReflowSpread.all,
       );
@@ -235,7 +240,7 @@ void main() {
       final result = Recompute.spread(
         p,
         catalog,
-        FoldLog.fold([done('n', 2, startDate)]),
+        logOf([done('n', 2, startDate)]),
         start,
         spread: ReflowSpread.untilEnd,
       );
@@ -253,7 +258,7 @@ void main() {
       final result = Recompute.spread(
         plan(),
         catalog,
-        FoldLog.fold([done('n', 2, startDate)]),
+        logOf([done('n', 2, startDate)]),
         start,
         spread: ReflowSpread.untilEnd,
       );
@@ -268,14 +273,14 @@ void main() {
       final result = Recompute.spread(
         plan(),
         catalog,
-        FoldLog.fold([done('n', 2, startDate)]),
+        logOf([done('n', 2, startDate)]),
         start,
         spread: const ReflowSpread.days(3),
       );
       expect(result.plan.items, hasLength(1));
       // The events that came *in* are untouched by being read, which is the only
       // thing a pure function could do to a log.
-      expect(FoldLog.fold([done('n', 2, startDate)]).doneCount('n', 2), 1);
+      expect(logOf([done('n', 2, startDate)]).marks, hasLength(1));
     });
 
     test('it touches no other plan', () {
@@ -285,7 +290,7 @@ void main() {
       final result = Recompute.spread(
         other,
         catalog,
-        FoldLog.fold([done('n', 2, startDate)]),
+        logOf([done('n', 2, startDate)]),
         start,
         spread: const ReflowSpread.days(3),
       );
@@ -301,7 +306,7 @@ void main() {
       final result = Recompute.spread(
         plan(),
         catalog,
-        FoldLog.fold([done('n', 2, startDate)]),
+        logOf([done('n', 2, startDate)]),
         start,
         spread: const ReflowSpread.days(3),
       );
@@ -319,7 +324,7 @@ void main() {
       final result = Recompute.spread(
         plan(),
         catalog,
-        FoldLog.fold([done('n', 2, startDate)]),
+        logOf([done('n', 2, startDate)]),
         start,
         spread: ReflowSpread.all,
       );
@@ -346,7 +351,7 @@ void main() {
       final result = Recompute.spread(
         p,
         catalog,
-        FoldLog.fold([]),
+        logOf([]),
         start,
         spread: ReflowSpread.all,
       );
@@ -364,7 +369,7 @@ void main() {
       final result = Recompute.spread(
         p,
         catalog,
-        FoldLog.fold([done('n', 2, startDate)]),
+        logOf([done('n', 2, startDate)]),
         start,
         spread: const ReflowSpread.days(3),
       );
@@ -382,7 +387,7 @@ void main() {
       final result = Recompute.spread(
         plan(),
         catalog,
-        FoldLog.fold([done('n', 2, startDate)]),
+        logOf([done('n', 2, startDate)]),
         start,
         spread: ReflowSpread.all,
       );
@@ -397,7 +402,7 @@ void main() {
       // override the rest or quietly ignore the unit. Both are wrong; skipping
       // is the one that keeps the shortfall intact.
       final p = plan(weekdays: {DateTime.saturday: 0});
-      final fold = FoldLog.fold([done('n', 2, startDate)]);
+      final fold = logOf([done('n', 2, startDate)]);
       final result = Recompute.spread(
         p,
         catalog,
@@ -419,7 +424,7 @@ void main() {
       // `F11`. The unit was marked done on the first day and taken back the same
       // day, so nothing was learned — and a catch-up that credits the raw tick
       // hands back a smaller debt on the one day the debt is the whole point.
-      final fold = FoldLog.fold([
+      final fold = logOf([
         done('n', 2, startDate),
         done('n', 3, startDate),
         undone('n', 2, startDate),
@@ -429,7 +434,7 @@ void main() {
     });
 
     test('but the ones that stood do', () {
-      final fold = FoldLog.fold([
+      final fold = logOf([
         done('n', 2, startDate),
         done('n', 3, startDate),
       ]);

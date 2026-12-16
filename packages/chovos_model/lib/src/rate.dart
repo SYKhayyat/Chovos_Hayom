@@ -230,6 +230,45 @@ Standing standingFor({
   );
 }
 
+/// Work the plan is **owed** as of [asOf], that day included.
+///
+/// Everything it asked for on the days it has run, less everything learned by the end of that day,
+/// floored at zero — "still owed", the number the plan screen shows and the reflow sheet spreads.
+///
+/// **Not [shortfallBefore]**, which is the same word for a different question: that one is the
+/// catch-up add handed to a *single day's* ask, bounded to the last [spilloverWindow] days on
+/// purpose, because a shortfall is a nudge. This one is the whole debt since the plan began, and a
+/// plan that has been running for a year owes a year's work. Reading one as the other gives a debt
+/// that resets itself every month.
+///
+/// [asOf] is **included**, unlike [standingFor]: the day you are looking at is the day whose work
+/// you most want counted, and a debt is a fact about right now.
+int owedBy({
+  required Plan plan,
+  required Log log,
+  required SeferIndex sefers,
+  required DayKinds kinds,
+  required Day asOf,
+  Day? from,
+  CycleUnit? cycleUnit,
+  Set<String> Function(String seferId)? requires,
+}) {
+  final start = from ?? plan.startsOn ?? asOf;
+  if (start > asOf) return 0;
+  var asked = 0;
+  final span = asOf.daysBetween(start) + 1;
+  for (var i = 0; i < math.min(span, 3660); i++) {
+    asked += _askedOn(plan, start.addDays(i), kinds, log, sefers, cycleUnit);
+  }
+  final covered = _covered(plan, sefers) ?? _refsFromMarks(plan, log);
+  var done = 0;
+  for (final ref in covered) {
+    if (_learnedAsOf(log, plan.id, ref, asOf.addDays(1), requires)) done++;
+  }
+  final owed = asked - done;
+  return owed < 0 ? 0 : owed;
+}
+
 /// Whether [ref] is learned for [planId] **by the end of the day before [asOf]**.
 ///
 /// Two questions, both of which the app asks and this must answer the same way:

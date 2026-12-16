@@ -322,10 +322,9 @@ class PlanTargets {
     final owed = Recompute.shortfallAsOf(
       plan,
       catalog,
-      fold,
+      log,
       asOf,
-      dayTypes: dayTypes,
-      ask: ask,
+      kinds: kinds,
     );
     return _target(
       asOf: asOf,

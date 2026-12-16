@@ -1,13 +1,16 @@
+import 'package:chovos_model/chovos_model.dart' as model;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../application/asks.dart';
+import '../../application/day_kinds.dart';
+import '../../application/perakim.dart';
 import '../../application/plans.dart';
 import '../../application/providers.dart';
 import '../../core/calendar.dart';
 import '../../core/day.dart';
 import '../../domain/entities/catalog.dart';
-import '../../domain/usecases/fold_log.dart';
+import '../../domain/entities/perek_map.dart';
 import '../../domain/usecases/learning_plan.dart';
 import '../../domain/usecases/recompute.dart';
 import '../../l10n/generated/app_localizations.dart';
@@ -42,31 +45,36 @@ abstract final class Reflow {
   ) async {
     final l10n = AppLocalizations.of(context);
     final catalog = ref.read(mergedCatalogProvider).asData?.value;
-    final fold = ref.read(foldProvider).asData?.value;
-    if (catalog == null || fold == null) return;
+    if (catalog == null) return;
 
-    final choice = await ask(context, plan, catalog, fold, from);
+    // **The log, not the fold.** "Still owed" is the package's arithmetic now, so what the sheet
+    // needs is the marks themselves; the kinds of day travel as ranges so a past Friday is asked
+    // as a Friday rather than as today.
+    final log = ref.read(modelLogProvider);
+    final kinds = ref.read(dayKindsProvider);
+    final perakim = ref.read(perekMapsProvider).asData?.value;
+    final modelKinds = model.DayKinds(kinds.assignments);
+
+    final choice = await ask(context, plan, catalog, log, from, modelKinds, perakim);
     if (choice == null || !context.mounted) return;
 
-    // **The ask the sheet counted in, so what is offered is what is owed** (`R25`,
-    // `R3`): a boundary plan's shortfall, or a plan whose step asks its own amount,
-    // is not the plan's stated rate times the days.
-    final askOn = ref.read(planAsksProvider).amountFor;
     final result = switch (choice) {
       ReflowKeep() => Recompute.keepAsIs(
         plan,
         catalog,
-        fold,
+        log,
         from,
-        ask: askOn,
+        kinds: modelKinds,
+        perakim: (id) => perakim?[id],
       ),
       ReflowSpreadChoice(:final spread) => Recompute.spread(
         plan,
         catalog,
-        fold,
+        log,
         from,
         spread: spread,
-        ask: askOn,
+        kinds: modelKinds,
+        perakim: (id) => perakim?[id],
       ),
     };
 
@@ -86,8 +94,10 @@ abstract final class Reflow {
     BuildContext context,
     LearningPlan plan,
     Catalog catalog,
-    LogFold fold,
+    model.Log log,
     Day from,
+    model.DayKinds kinds,
+    Map<String, PerekMap>? perakim,
   ) {
     final l10n = AppLocalizations.of(context);
     final finish = plan.pacing.finishDay;
@@ -95,7 +105,14 @@ abstract final class Reflow {
       context: context,
       builder: (sheet) => ReflowSheet(
         l10n: l10n,
-        shortfall: Recompute.shortfallAsOf(plan, catalog, fold, from),
+        shortfall: Recompute.shortfallAsOf(
+          plan,
+          catalog,
+          log,
+          from,
+          kinds: kinds,
+          perakim: (id) => perakim?[id],
+        ),
         hasEnd: finish != null,
         finishBeforeStart: finish != null && finish < from,
       ),
