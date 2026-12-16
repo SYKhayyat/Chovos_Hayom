@@ -94,7 +94,7 @@
     {
       "id": 7,
       "title": "step 9a: the way back — model.Plan -> LearningPlan, proved equal",
-      "state": "doing",
+      "state": "done",
       "parent": 3,
       "branch": "schedule-model",
       "location": {
@@ -104,7 +104,7 @@
         "kind": "manual"
       },
       "created": "2026-12-16T10:56:38.057922833Z",
-      "updated": "2026-12-16T10:56:38.075755134Z"
+      "updated": "2026-12-16T11:18:17.569314694Z"
     }
   ],
   "last_commit": "6ec1c0b533b2f7f3a21f60dedf2ee74be78a8e28"
