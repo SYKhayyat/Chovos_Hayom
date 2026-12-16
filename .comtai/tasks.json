@@ -1,6 +1,6 @@
 {
   "version": 2,
-  "next_id": 8,
+  "next_id": 9,
   "tasks": [
     {
       "id": 1,
@@ -35,8 +35,8 @@
     {
       "id": 3,
       "title": "step 9: lib/ adopts the model package's own types",
-      "note": "Step 5 COMPLETE: every solver number on a screen is the package's. Crossed: PlanAsks.amountFor; the ledger's AskAmount (PlanAsk -> test-side reference); ReviewDue.of = reviewDue; PlanRate.of = standingFor (package grew Plan.startsOn, recentPerDay/recentDays, requires-which-layers, as-of done, a correction withdrawing work, boundary ask no longer shrinking in-day); Recompute.shortfallAsOf = owedBy; PacingSolver = paceFor/finishFrom; PlanTargets.current/forItem = itemStandingFor + askedForItem, chain = askedOn. lib/ arithmetic left: DayAmount.of only (and a documented category-scope branch in PlanTargets, plus the stored SpilloverMode->behaviour switch in PlanSchedule.amountFor/lagDays). Gates: 1650/0 suite, package self_check 189/0, conformance 18/0, cli 62/0, analyze 17 infos. NEXT: step 6 (one write statement for a tick), step 4's fold half (log_parity_test already proved it), step 9 (lib/ adopts the package's types outright: LearningPlan->Plan, PlanCopy->Plan.duplicate), and the phone run (#2).",
-      "state": "todo",
+      "note": "STEP 9 CLOSED, with the gate named. Done since the last note: step 5b (the day's rows are model.DayLedger.build translated back; package grew passesOn/passesOnFor/passesBeforeFor, per-occurrence doneHere, requires-which-layers, the R9 add-back of today's ticks, and 'a review step own rows decide whether it runs'); and step 9a (model.Plan -> LearningPlan, proved by plan_round_trip_test: 16 shapes, 32 days, identical asks + identical file; the way out had three gaps: plan.overrides were dropped, Plan.pacing never passed, per-item pacing overwrote a step finishBy). And the row table: whenTable.amountFor IS model.rowsAmount now (precedence, later-wins, add composition, 0-is-a-day-off, base), with the app keeping only the table and the parse; the crossing found askFor breaking ties by FIRST row while the ruling and the app say LATER. GATE, decided: LearningPlan -> model.Plan as the STORED type needs the unit space migrated (package counts from 1, the app and its drift log store printed numbers, and indices would re-date every historical tick when a catalog offset is corrected). The boundary conversion is therefore the destination, not a staging post; PlanCopy/PlanItem/PlanRange/PlanProgress stay as storage+translation, which is R1 one-door territory, not duplicated arithmetic.",
+      "state": "done",
       "branch": "schedule-model",
       "location": {
         "file": "lib/domain/usecases/learning_plan.dart"
@@ -45,7 +45,7 @@
         "kind": "manual"
       },
       "created": "2026-12-15T02:03:49.848041472Z",
-      "updated": "2026-12-16T03:02:58.942441668Z"
+      "updated": "2026-12-16T12:05:46.641079884Z"
     },
     {
       "id": 4,
@@ -79,7 +79,8 @@
     {
       "id": 6,
       "title": "step 6: one write statement for a tick",
-      "state": "todo",
+      "note": "Verified, not assumed (closed by cascade from #3; the note is the evidence). R1 in models: one event shape (model.Mark / LearningEvent), one append (Log.append / ProgressRepository.addEvent, reached only through LoggingService). R1 in lib: every tick of a unit for a day goes through features/common/unit_tick.dart tickUnit; the four remaining write sites are deliberate and documented — unit_layers_sheet (one optional commentary at a time, layers:), log_unit_sheet's two record-with-details sheets (duration/haara, a different statement), unit_details_sheet's un-mark after closing itself (defunct context), backup_service's import. A review row in the day sheet is ticked with the same tickUnit statement (done + the reviewed plan id, R20), which is what 'a review row is ticked with that same statement' means. No app code calls addEvent outside the service.",
+      "state": "done",
       "parent": 3,
       "branch": "schedule-model",
       "location": {
@@ -89,7 +90,7 @@
         "kind": "manual"
       },
       "created": "2026-12-16T10:55:57.864374025Z",
-      "updated": "2026-12-16T10:55:57.864374025Z"
+      "updated": "2026-12-16T12:06:19.558825933Z"
     },
     {
       "id": 7,
@@ -105,6 +106,21 @@
       },
       "created": "2026-12-16T10:56:38.057922833Z",
       "updated": "2026-12-16T11:18:17.569314694Z"
+    },
+    {
+      "id": 8,
+      "title": "step 5b: the day ledger's rows are the package's (DayLedger.build), translated back like ReviewDue",
+      "state": "done",
+      "parent": 3,
+      "branch": "schedule-model",
+      "location": {
+        "file": "lib/domain/usecases/day_ledger.dart"
+      },
+      "origin": {
+        "kind": "manual"
+      },
+      "created": "2026-12-16T11:18:36.405742560Z",
+      "updated": "2026-12-16T12:05:46.641079884Z"
     }
   ],
   "last_commit": "6ec1c0b533b2f7f3a21f60dedf2ee74be78a8e28"

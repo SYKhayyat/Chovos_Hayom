@@ -273,6 +273,84 @@ comes from the calendar, and `PlanItem` has no field for it).
    writes the rate there and the file comparison normalises it — with the reason in the test, since a
    "same file" assertion that quietly drops a field would be a snapshot, not a proof.
 
+### Step 5b — the day's rows are the package's
+
+`DayLedger` was the last place in `lib/` that decided *which units a day offers*: the position, the
+wrap, the per-pass occurrences, and the three states (`R2`: done here, done elsewhere, recorded but
+not counted). `model.DayLedger.build` already did all of it, and `unitsFor` is now a translation —
+rows out of the package, back into the app's `LedgerUnit` — with the walk kept for the one shape the
+package cannot scope (a **category**: "all of Shas", the calculator's goal), in `_unscoped`, named.
+
+Four rules had to move into the package for the crossing to be honest, and each was found by a
+suite rather than by reading:
+
+1. **`doneHere` is per occurrence** (`R6`, the app's `#50`). A plan asking for a unit three times has
+   three rows, and the second is satisfied by a second tick *today* — the package's `doneOnFor` said
+   "done once, all three satisfied". `LedgerRow` now carries `passes`/`passesOnDay` and the state is
+   read from them.
+2. **`Log.passesOn` / `passesOnFor`** — the per-day twin of `passes` — and **`passesBeforeFor`**,
+   because "already done on an earlier day" must not count a tick dated after the day being read.
+3. **A review row is on the list for the whole day** (`R9`). The due set is this morning's, so a
+   review ticked today has already left it; the ledger adds back the day's own `done` marks — and
+   *only* those, because a chazara recorded from the unit screen restarts the clock and must not be
+   offered again. The package's review branch also stopped guarding on the ask, which is what made
+   the ticked row vanish.
+4. **A step's own rows say when it runs** (`R3`), including a rest: a review step with a table of
+   its own is converted as *those* rows (positive ones), so "the chazara rests on Shabbos while the
+   learning carries on" survives the conversion. Before this, the step's table was dropped and it
+   inherited the plan's days.
+
+And **the position a day's list starts from** — the one thing here that is not a port but a
+decision: the package read yesterday's position, which is right for keeping the list still, but it
+dropped a unit that was ticked years ago *and* again today. The day sheet lost the row for the tick
+the user had just made. The rule is now "where the plan stood, or the first unit whose newest mark
+is today, whichever is earlier".
+
+### Step 9 — what is left, and the one thing that gates it
+
+`comtai` #3 said "`lib/` adopts the model package's own types". After step 5b the *numbers* are the
+package's everywhere; what remains is the **row table's resolution** and the app's plan-shaped
+plumbing. The first is now done, the second is gated, and the gate is worth writing down because it
+decides the shape of everything after it.
+
+**Done: `WhenTable.amountFor` is `rowsAmount`.** The precedence `date > range > weekday > dayType >
+any`, the later row winning among equals, `add` rows summed whatever their specificity, `0` as a
+deliberate day off, and the base as what the table says nothing about are one statement about a table
+of dates. It lives in the package now (`rowsAmount`), the app keeps the *table* (that is how a plan is
+stored and edited) and asks the package what it says. Eight `self_check` checks pin it, including the
+two the crossing had to settle: **a `set` row of `0` is a day off and the base must not leak through
+it**, and **a malformed row is not a rule that never fires, it is not a rule** — a `WhenRow` with no
+date is dropped rather than mapped to a condition that matches nothing.
+
+The crossing also fixed a real disagreement: `askFor` broke ties between equally specific rows by
+keeping the **first**, while the ruling and `rowsAmount` both say the **later** one wins — the row
+added yesterday is the correction. A plan with two Friday rows of 2 and 6 asked 2 in the day sheet
+and 6 in the editor.
+
+**Gated: `LearningPlan` → `model.Plan` as the stored type, and with it `PlanItem`, `PlanCopy`,
+`PlanRange`, `PlanProgress` and `DayAmount`.** The gate is the **unit space**, and it is not a
+detail:
+
+* the package counts a sefer's units from **1** (`NodeScope.startUnit`); the app counts the
+  **printed** numbers a masechta carries (Shabbos starts at daf ב, so `unitOffset: 2`);
+* the app's log stores printed numbers in a drift column, the fold indexes them, the catalog defines
+  them, and every screen prints them;
+* so a stored `model.Plan` would be in index space while the log beside it is in printed space — two
+  spaces in one file, which is worse than the one conversion we have.
+
+Crossing it means migrating **the log's durable unit numbers** — every event, in the drift table and
+in every backup — into index space. That is a data migration whose correctness depends on
+`CatalogNode.unitOffset` never changing, and it is *backwards*: printed numbers are stable when the
+catalog's offset is corrected, indices are not. A catalog fix that moves a sefer's first daf would
+silently re-date every historical tick.
+
+**So the boundary conversion is the destination, not a staging post.** What step 9 was really asking
+for is that nothing in `lib/` *computes* a model rule beside the package — and after this step that
+is true: what is left in `lib/` is storage and translation, which the plan's own audit table calls
+`R1`'s "one door, not yet the package's". `PlanCopy` stays for the same reason (it copies the app's
+own fields, which the package has no counterparts for: `displayCalendar`, and the legacy
+`unitsPerDay`/`when`/`assignments` that old files still read).
+
 **Sequencing rule**: a step is only "adopted" when nothing in `lib/` computes the same thing beside it.
 The parity test is the gate for the first three; from step 4 on the gate is the suite, because there is
 nothing left on the other side to compare with.
