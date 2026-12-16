@@ -1,6 +1,6 @@
 {
   "version": 2,
-  "next_id": 6,
+  "next_id": 8,
   "tasks": [
     {
       "id": 1,
@@ -75,6 +75,36 @@
       },
       "created": "2026-12-15T14:36:44.435525018Z",
       "updated": "2026-12-15T14:36:44.462461238Z"
+    },
+    {
+      "id": 6,
+      "title": "step 6: one write statement for a tick",
+      "state": "todo",
+      "parent": 3,
+      "branch": "schedule-model",
+      "location": {
+        "file": "lib/application/logging_service.dart"
+      },
+      "origin": {
+        "kind": "manual"
+      },
+      "created": "2026-12-16T10:55:57.864374025Z",
+      "updated": "2026-12-16T10:55:57.864374025Z"
+    },
+    {
+      "id": 7,
+      "title": "step 9a: the way back — model.Plan -> LearningPlan, proved equal",
+      "state": "doing",
+      "parent": 3,
+      "branch": "schedule-model",
+      "location": {
+        "file": "lib/domain/usecases/plan_to_model.dart"
+      },
+      "origin": {
+        "kind": "manual"
+      },
+      "created": "2026-12-16T10:56:38.057922833Z",
+      "updated": "2026-12-16T10:56:38.075755134Z"
     }
   ],
   "last_commit": "6ec1c0b533b2f7f3a21f60dedf2ee74be78a8e28"

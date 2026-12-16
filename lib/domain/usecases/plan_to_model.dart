@@ -127,6 +127,27 @@ class PlanToModel {
           addRow(when, model.CountAmount(plan.unitsPerDay));
         }
       }
+
+      // **A window the plan is moved off is a row that asks for no unit, not a row of `0`.**
+      // `PlanOverride` is a run of days on which an assignment does not fire (`R16`), and it is
+      // written by files from before the day sheet learned to clear a plan with a date row. The
+      // two are different statements and the package already has both: `AskNone` is "not
+      // scheduled", `AskCount(0)` is "scheduled and nothing here" (`R4`). Converting an override
+      // to nothing at all — which is what this did until now — made an old plan keep asking on
+      // days its owner had moved it off.
+      //
+      // Only the assignment this conversion actually reads can be honoured: `firings` comes from
+      // `assignments.first`, so an override naming another one describes a firing that is not in
+      // this plan's rows either way.
+      if (plan.assignments.isNotEmpty) {
+        for (final moved in plan.overrides) {
+          if (moved.assignmentId != plan.assignments.first.id) continue;
+          addRow(
+            model.OnRange(dayOf(moved.from.midnight), dayOf(moved.to.midnight)),
+            null,
+          );
+        }
+      }
     }
 
     return model.Plan(
@@ -138,11 +159,25 @@ class PlanToModel {
             id: steps[i]?.id ?? 'i-days',
             label: steps[i]?.label,
             scope: _scopeOf(steps[i], plan, catalog),
-            pacing: _pacingOf(plan),
+            // **A step's own deadline is the step's, and `null` is "this step does not speak for
+            // itself"** (`R22`) — which is the package's own reading too: `_targetOf` falls back
+            // to the plan's pacing. Copying the plan's pacing onto every step (what this did
+            // until a round trip asked a step with its own date) made `Item.pacing` a second copy
+            // of `Plan.pacing` and lost the difference between a step with no deadline and one
+            // whose deadline happens to be the plan's.
+            pacing: switch (steps[i]?.finishBy) {
+              final day? => model.FinishBy(model.Day(day.ordinal)),
+              null => null,
+            },
           ),
       ],
       rows: rows,
       spillover: _spilloverOf(plan),
+      // **The plan's own target** (`R8`): a check on the chain, never a source of amounts. It was
+      // missing from this conversion until a round trip asked for it back, and a `null` here is
+      // not a harmless omission — it is "this plan has no target", which is a different plan from
+      // one that finishes by a date.
+      pacing: _pacingOf(plan),
       // **The denominator's beginning.** A plan measured from its first mark reads a stalled plan
       // begun three weeks ago as a brilliant streak, which is the opposite of the question the plan
       // screen asks.

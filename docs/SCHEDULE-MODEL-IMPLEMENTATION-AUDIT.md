@@ -239,6 +239,40 @@ user already typed. Written down here so the next session starts from a map rath
    no page to put it on" (a plan with no scope, a category, or one whose units the catalog cannot
    see).
 
+### Step 9a — the way back, and the three bugs it found on the way out
+
+Adoption's last move is the app *holding* a `model.Plan` instead of a `LearningPlan`. That needs the
+pair to be reversible, so `lib/domain/usecases/model_to_plan.dart` is `PlanFromModel.of(model.Plan,
+Catalog) -> LearningPlan` — the exact inverse of `PlanToModel.of`, proved by
+`test/domain/plan_round_trip_test.dart`: sixteen shapes (a rate, a weekday, a date, a range, a kind of
+day, an adjustment row, a day of the month, a Hebrew day, a boundary, an override window, a sub-range,
+an open end, a step deadline, a chain, a later start, a review step) go out and come back and are
+asked on 32 days, and must answer identically.
+
+**The asymmetry is the finding, not a defect.** The package keeps *when* and *how much* in one row;
+the app keeps firing in `assignments` and amount in `when`. So the way back recovers the rate from the
+`any` rows, the table from the holdable conditions, and the firing rule from the conditions the app's
+table cannot hold (a day of the month, a Hebrew day) — which is the one shape where "a rate plus a
+firing rule" is the only home an amount has. A condition the table cannot hold whose amount is *not*
+the rate is refused by name rather than written as the rate, and so is a `CycleScope` (a cycle's unit
+comes from the calendar, and `PlanItem` has no field for it).
+
+**The way out had three real gaps, all found by asking it to come back:**
+
+1. **`plan.overrides` were converted to nothing at all.** A `PlanOverride` is a run of days an
+   assignment does not fire on — which the package already says, as a row that asks for no unit
+   (`AskNone`), and which is *not* a row of `0` (`R4`). An old plan kept asking on days its owner had
+   moved it off. Now one `OnRange` row with a null amount per window, for the assignment the
+   conversion actually reads.
+2. **`Plan.pacing` was never passed**, so every converted plan read as having no target — "no target"
+   being a different plan from "finishes by a date". `Item.pacing` was filled with the *plan's*
+   pacing, which made a step's own `finishBy` (`R22`) invisible in the package and made "this step
+   has no deadline" indistinguishable from "this step shares the plan's". A step now carries its own
+   deadline or nothing, which is the package's own `_targetOf` fallback.
+3. **`unitsPerFiring` cannot come back separately**, because it *is* a row's amount. The round trip
+   writes the rate there and the file comparison normalises it — with the reason in the test, since a
+   "same file" assertion that quietly drops a field would be a snapshot, not a proof.
+
 **Sequencing rule**: a step is only "adopted" when nothing in `lib/` computes the same thing beside it.
 The parity test is the gate for the first three; from step 4 on the gate is the suite, because there is
 nothing left on the other side to compare with.
