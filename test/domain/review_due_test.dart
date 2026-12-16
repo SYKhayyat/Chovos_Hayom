@@ -1,7 +1,9 @@
 import 'package:chovos_hayom/core/day.dart';
+import 'package:chovos_hayom/domain/entities/catalog.dart';
+import 'package:chovos_hayom/domain/entities/catalog_node.dart';
 import 'package:chovos_hayom/domain/entities/enums.dart';
 import 'package:chovos_hayom/domain/entities/learning_event.dart';
-import 'package:chovos_hayom/domain/usecases/fold_log.dart';
+import 'package:chovos_hayom/domain/usecases/plan_to_model.dart';
 import 'package:chovos_hayom/domain/usecases/review_due.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -15,6 +17,19 @@ import 'package:flutter_test/flutter_test.dart';
 /// plausible schedule: a band instead of a minimum silently drops work you
 /// skipped, and a shared clock makes two plans review each other's units.
 final today = Day.of(DateTime.utc(2026, 3, 10));
+
+/// The one sefer these events belong to, numbered from 1 so a unit index *is* its number —
+/// this file is about the due set, not about the printed-number translation.
+final catalog = Catalog(const [
+  CatalogNode(
+    id: 'n',
+    parentId: null,
+    name: 'N',
+    kind: NodeKind.leaf,
+    unitCount: 63,
+    unitOffset: 1,
+  ),
+]);
 DateTime at(int daysAgo) =>
     DateTime.utc(2026, 3, 10).subtract(Duration(days: daysAgo));
 
@@ -75,9 +90,10 @@ List<ReviewUnit> due(
   Day? day,
 }) => ReviewDue.of(
   planId: planId,
-  fold: FoldLog.fold(events),
   day: day ?? today,
   windows: windows,
+  log: LogToModel.of(events, catalog),
+  catalog: catalog,
 );
 
 List<int> unitsOf(List<ReviewUnit> due) => [for (final d in due) d.unitIndex];

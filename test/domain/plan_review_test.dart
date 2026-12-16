@@ -1,11 +1,13 @@
 import 'package:chovos_hayom/core/day.dart';
+import 'package:chovos_hayom/domain/entities/catalog.dart';
+import 'package:chovos_hayom/domain/entities/catalog_node.dart';
 import 'package:chovos_hayom/core/planner_dates.dart';
 import 'package:chovos_hayom/domain/entities/enums.dart';
 import 'package:chovos_hayom/domain/usecases/recurrence.dart';
 import 'package:chovos_hayom/domain/entities/learning_event.dart';
-import 'package:chovos_hayom/domain/usecases/fold_log.dart';
 import 'package:chovos_hayom/domain/usecases/item_when.dart';
 import 'package:chovos_hayom/domain/usecases/learning_plan.dart';
+import 'package:chovos_hayom/domain/usecases/plan_to_model.dart';
 import 'package:chovos_hayom/domain/usecases/review_due.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -22,6 +24,26 @@ import 'package:flutter_test/flutter_test.dart';
 /// below pins which way it falls so nobody has to rediscover it from behaviour:
 /// the same work, asked on more days.
 final today = Day.of(DateTime.utc(2026, 3, 10));
+
+/// The sefers these events belong to, numbered from 1 so an index is a number.
+final catalog = Catalog(const [
+  CatalogNode(
+    id: 'n',
+    parentId: null,
+    name: 'N',
+    kind: NodeKind.leaf,
+    unitCount: 63,
+    unitOffset: 1,
+  ),
+  CatalogNode(
+    id: 'm',
+    parentId: null,
+    name: 'M',
+    kind: NodeKind.leaf,
+    unitCount: 63,
+    unitOffset: 1,
+  ),
+]);
 
 var _seq = 0;
 
@@ -76,9 +98,10 @@ LearningPlan planWith(List<PlanItem> steps) => LearningPlan(
 List<ReviewUnit> dueOf(LearningPlan plan, List<LearningEvent> events) =>
     ReviewDue.forPlan(
       plan: plan,
-      fold: FoldLog.fold(events),
       day: today,
       info: dayInfoFor(today),
+      log: LogToModel.of(events, catalog),
+      catalog: catalog,
     );
 
 void main() {

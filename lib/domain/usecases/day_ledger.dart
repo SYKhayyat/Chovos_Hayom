@@ -1,3 +1,5 @@
+import 'package:chovos_model/chovos_model.dart' as model;
+
 import '../../core/day.dart';
 import '../../core/planner_dates.dart';
 import '../entities/catalog.dart';
@@ -171,6 +173,7 @@ class DayLedger {
     LogFold fold,
     Day day, {
     required AskAmount ask,
+    required model.Log modelLog,
     LayerRoles? layers,
     DayTypesOf dayTypes = noDayTypes,
   }) {
@@ -226,9 +229,10 @@ class DayLedger {
       if (!ReviewDue.asksOn(item, plan, info, types)) continue;
       final due = ReviewDue.of(
         planId: item.reviewOf!,
-        fold: fold,
         day: day,
         windows: item.windows,
+        log: modelLog,
+        catalog: catalog,
       );
       final planId = item.reviewOf!;
       final added = <(String, int)>{};
@@ -332,6 +336,7 @@ class DayLedger {
     LogFold fold,
     Day day, {
     required AskAmount ask,
+    required model.Log modelLog,
     LayerRoles? layers,
     DayTypesOf dayTypes = noDayTypes,
   }) => [
@@ -344,6 +349,7 @@ class DayLedger {
             fold,
             day,
             ask: ask,
+            modelLog: modelLog,
             layers: layers,
             dayTypes: dayTypes,
           );

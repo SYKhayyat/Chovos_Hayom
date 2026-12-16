@@ -4,6 +4,7 @@ import 'package:chovos_hayom/domain/entities/catalog_node.dart';
 import 'package:chovos_hayom/domain/entities/enums.dart';
 import 'package:chovos_hayom/domain/entities/learning_event.dart';
 import 'package:chovos_hayom/core/planner_dates.dart';
+import 'package:chovos_hayom/domain/usecases/plan_to_model.dart';
 import 'plan_ask_reference.dart';
 import 'package:chovos_hayom/domain/usecases/day_ledger.dart';
 import 'package:chovos_hayom/domain/usecases/fold_log.dart';
@@ -93,6 +94,7 @@ List<LedgerUnit> unitsFor(LearningPlan p, LogFold fold) => DayLedger.unitsFor(
     catalog: catalog,
     fold: fold,
   ),
+  modelLog: LogToModel.of(const [], catalog),
 );
 
 void main() {

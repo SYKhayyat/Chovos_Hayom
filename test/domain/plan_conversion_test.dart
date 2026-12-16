@@ -358,9 +358,10 @@ void main() {
     ];
     final due = ReviewDue.of(
       planId: 'p',
-      fold: FoldLog.fold(events),
       day: today,
       windows: const [7],
+      log: LogToModel.of(events, catalog),
+      catalog: catalog,
     );
     expect(due, hasLength(1), reason: 'one unit is old enough');
 

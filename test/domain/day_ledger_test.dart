@@ -3,7 +3,9 @@ import 'package:chovos_hayom/domain/entities/catalog.dart';
 import 'package:chovos_hayom/domain/entities/catalog_node.dart';
 import 'package:chovos_hayom/domain/entities/enums.dart';
 import 'package:chovos_hayom/domain/entities/learning_event.dart';
+import 'package:chovos_model/chovos_model.dart' as model;
 import 'package:chovos_hayom/core/planner_dates.dart';
+import 'package:chovos_hayom/domain/usecases/plan_to_model.dart';
 import 'plan_ask_reference.dart';
 import 'package:chovos_hayom/domain/usecases/day_ledger.dart';
 import 'package:chovos_hayom/domain/usecases/day_amount.dart';
@@ -99,6 +101,7 @@ List<LedgerUnit> unitsFor(
   Day on, {
   LayerRoles? layers,
   DayTypesOf dayTypes = noDayTypes,
+  List<LearningEvent> events = const [],
 }) => DayLedger.unitsFor(
   plan,
   catalog,
@@ -112,9 +115,17 @@ List<LedgerUnit> unitsFor(
     fold: fold,
     dayTypes: dayTypes(d),
   ),
+  modelLog: modelLogOf(events),
   layers: layers,
   dayTypes: dayTypes,
 );
+
+/// The package's view of the same events the fold was built from.
+///
+/// In production both are built from **one emission** of `eventsProvider`; here a caller that
+/// cares about the due set passes the events it folded, and one that does not passes nothing.
+model.Log modelLogOf(List<LearningEvent> events) =>
+    LogToModel.of(events, catalog);
 
 void main() {
   setUp(() => _seq = 0);
@@ -319,6 +330,7 @@ void main() {
           catalog: catalog,
           fold: FoldLog.fold([]),
         ),
+        modelLog: LogToModel.of(const [], catalog),
       );
       expect(ledgers, hasLength(1), reason: 'the day off has nothing to show');
       expect(ledgers.single.plan.id, 'daf-yomi');
@@ -340,8 +352,13 @@ void main() {
       pacing: const AmountPerDay(3),
     );
     final tenDaysAgo = thursday.subtract(const Duration(days: 10));
-    List<LedgerUnit> ledger(List<LearningEvent> events) =>
-        unitsFor(withReview(), catalog, FoldLog.fold(events), day);
+    List<LedgerUnit> ledger(List<LearningEvent> events) => unitsFor(
+      withReview(),
+      catalog,
+      FoldLog.fold(events),
+      day,
+      events: events,
+    );
 
     test('the due set is added after the sefer work, not counted in the rate',
         () {

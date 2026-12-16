@@ -174,14 +174,16 @@ final planReviewDueProvider = Provider.autoDispose.family<ReviewDues, String>((
   id,
 ) {
   final fold = ref.watch(foldProvider).asData?.value;
+  final catalog = ref.watch(mergedCatalogProvider).asData?.value;
   final plan = ref.watch(planByIdProvider(id));
-  if (fold == null || plan == null) return null;
+  if (fold == null || plan == null || catalog == null) return null;
   final today = Day.of(ref.watch(clockProvider)());
   return ReviewDue.forPlan(
     plan: plan,
-    fold: fold,
     day: today,
     info: dayInfoFor(today),
+    log: ref.watch(modelLogProvider),
+    catalog: catalog,
     dayTypes: ref.watch(dayKindsProvider).onDay(today),
   );
 });

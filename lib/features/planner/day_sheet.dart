@@ -312,6 +312,7 @@ class DaySheet extends ConsumerWidget {
       fold,
       day,
       ask: asks.amountFor,
+      modelLog: asks.log,
       layers: ref.watch(layerRolesProvider),
       dayTypes: ref.watch(dayKindsProvider).onDay,
     );

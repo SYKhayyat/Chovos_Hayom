@@ -10,6 +10,7 @@ import 'package:chovos_hayom/domain/usecases/day_ledger.dart';
 import 'package:chovos_hayom/domain/usecases/fold_log.dart';
 import 'package:chovos_hayom/domain/usecases/item_when.dart';
 import 'package:chovos_hayom/domain/usecases/learning_plan.dart';
+import 'package:chovos_hayom/domain/usecases/plan_to_model.dart';
 import 'plan_ask_reference.dart';
 import 'package:chovos_hayom/domain/usecases/recurrence.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -105,6 +106,7 @@ List<LedgerUnit> ledger(
     fold: FoldLog.fold(events),
     perakim: perakim,
   ),
+  modelLog: LogToModel.of(events, catalog),
 );
 
 PlanItem item({

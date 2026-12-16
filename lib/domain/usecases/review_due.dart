@@ -1,6 +1,8 @@
+import 'package:chovos_model/chovos_model.dart' as model;
+
 import '../../core/day.dart';
+import '../entities/catalog.dart';
 import 'day_amount.dart';
-import 'fold_log.dart';
 import 'learning_plan.dart';
 import 'recurrence.dart';
 
@@ -77,31 +79,44 @@ class ReviewDue {
   /// Oldest first because that is the order the work should be done in and the
   /// order a person would say it — and ties break on node then unit so the list
   /// is stable across rebuilds rather than depending on map iteration.
+  /// **Answered by the model package** (adoption step 5). `reviewDue` decides which units are
+  /// old enough; this maps its answer back into the app's own words — a *printed* unit number
+  /// and the date the age counts from — because the two most useful things on a review row are
+  /// "which daf" and "how long it has been", and the package speaks indices and days.
+  ///
+  /// [catalog] is needed for that translation and for nothing else: a sefer the build cannot
+  /// see keeps its number, which is the same honest absence the conversion makes elsewhere.
   static List<ReviewUnit> of({
     required String planId,
-    required LogFold fold,
     required Day day,
     required List<int> windows,
+    required model.Log log,
+    required Catalog catalog,
   }) {
     if (windows.isEmpty) return const [];
-
+    final due = model.reviewDue(
+      ofPlanId: planId,
+      log: log,
+      day: model.Day(day.ordinal),
+      windows: windows,
+    );
     final out = <ReviewUnit>[];
-    fold.touchedByPlan(planId).forEach((nodeId, byUnit) {
-      byUnit.forEach((unit, lastAt) {
-        final age = day.ordinal - Day.of(lastAt).ordinal;
-        // Windows union: `any`, not one entry per window.
-        if (!windows.any((w) => age >= w)) return;
-        out.add(
-          ReviewUnit(
-            nodeId: nodeId,
-            unitIndex: unit,
-            lastAt: lastAt,
-            ageDays: age,
-          ),
-        );
-      });
-    });
-
+    for (final (nodeId, index) in due) {
+      final day0 = log.lastLearningDayFor(planId, nodeId, index);
+      if (day0 == null) continue;
+      final lastAt = Day(day0.ordinal).midnight;
+      out.add(
+        ReviewUnit(
+          nodeId: nodeId,
+          unitIndex: printedUnit(index, nodeId, catalog),
+          lastAt: lastAt,
+          ageDays: day.ordinal - day0.ordinal,
+        ),
+      );
+    }
+    // The package sorts by sefer then index; the review list is ordered by **how overdue** a
+    // unit is, ties broken by sefer and unit — the order the work is done in, and stable
+    // across rebuilds.
     out.sort((a, b) {
       final byAge = b.ageDays.compareTo(a.ageDays);
       if (byAge != 0) return byAge;
@@ -109,6 +124,18 @@ class ReviewDue {
       return byNode != 0 ? byNode : a.unitIndex.compareTo(b.unitIndex);
     });
     return out;
+  }
+
+  /// A package unit index as the number the sefer is printed with.
+  ///
+  /// The inverse of `PlanToModel.unitIndexOf`, and duplicated here rather than imported for one
+  /// arithmetic line: `day_amount.dart` and this file are both domain code with no dependency on
+  /// the conversion, and a shared helper for `index + offset - 1` would be a dependency to keep
+  /// true for no reader's benefit.
+  static int printedUnit(int index, String nodeId, Catalog catalog) {
+    final node = catalog.byId(nodeId);
+    if (node == null || node.unitOffset <= 0) return index;
+    return index + node.unitOffset - 1;
   }
 
   /// Everything **all** of [plan]'s review steps are owed on [day], once.
@@ -123,9 +150,10 @@ class ReviewDue {
   /// not depend on which step asked for it.
   static List<ReviewUnit> forPlan({
     required LearningPlan plan,
-    required LogFold fold,
     required Day day,
     required DayInfo info,
+    required model.Log log,
+    required Catalog catalog,
     Set<String> dayTypes = const {},
   }) {
     final seen = <(String, int)>{};
@@ -135,9 +163,10 @@ class ReviewDue {
       if (!asksOn(item, plan, info, dayTypes)) continue;
       final due = of(
         planId: item.reviewOf!,
-        fold: fold,
         day: day,
         windows: item.windows,
+        log: log,
+        catalog: catalog,
       );
       for (final unit in due) {
         if (!seen.add((unit.nodeId, unit.unitIndex))) continue;
