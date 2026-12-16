@@ -958,6 +958,157 @@ void main() {
     LedgerState.notDone,
   );
 
+  // **Three passes of one unit are three claims, not one** (`R6`, the app's `#50`). A wrapping range
+  // asking for the same unit three times has three rows for it, and the second is satisfied by a
+  // second tick *today* — a unit that is "done" once used to satisfy all three.
+  final thricePlan = Plan(
+    id: 'thrice',
+    name: 'Thrice',
+    items: [
+      Item(
+        id: 't1',
+        // One unit asked for three times: the range is a single unit that wraps, so the day's three
+        // passes are three rows for the same unit rather than three units (`R6`).
+        scope: const NodeScope(
+          seferId: 'bavaBasraShas',
+          startUnit: 93,
+          endUnit: 93,
+          wraps: true,
+        ),
+      ),
+    ],
+    rows: [
+      Row(
+        id: 'tr0',
+        itemId: 't1',
+        when: const AnyDay(),
+        op: RowOp.set,
+        from: const Day(0),
+        amount: const CountAmount(3),
+      ),
+    ],
+  );
+  DayLedger thrice(Log log) => DayLedger.build(
+        plan: thricePlan,
+        day: jan21,
+        kinds: kinds(),
+        log: log,
+        sefers: SeferIndex([bavaBasra()]),
+        plans: PlanIndex([thricePlan]),
+      );
+  final oneTick = logWithSix().append(
+    Mark(
+      id: 't1',
+      seq: 2000,
+      seferId: 'bavaBasraShas',
+      unit: 93,
+      day: jan21,
+      kind: MarkKind.done,
+      planId: 'thrice',
+    ),
+  );
+  final thriceRows = thrice(oneTick).items.first.rows;
+  eq('three rows for one unit', thriceRows.length, 3);
+  eq('the first pass is done', thriceRows[0].state, LedgerState.doneHere);
+  eq('the second is not', thriceRows[1].state, LedgerState.notDone);
+  eq('the rows know how many passes', thriceRows[0].passesOnDay, 1);
+  final twoTicks = oneTick.append(
+    Mark(
+      id: 't2',
+      seq: 2001,
+      seferId: 'bavaBasraShas',
+      unit: 93,
+      day: jan21,
+      kind: MarkKind.done,
+      planId: 'thrice',
+    ),
+  );
+  eq(
+    'a second tick satisfies the second pass',
+    thrice(twoTicks).items.first.rows[1].state,
+    LedgerState.doneHere,
+  );
+  eq(
+    'and leaves the third owed',
+    thrice(twoTicks).items.first.rows[2].state,
+    LedgerState.notDone,
+  );
+
+  // **A review ticked today stays on the list** (`R9`): the due set is what was owed this morning.
+  final selfReview = Plan(
+    id: 'rev',
+    name: 'Review',
+    items: [
+      Item(
+        id: 'r1',
+        scope: const NodeScope(seferId: 'bavaBasraShas', endUnit: 93),
+      ),
+      Item(id: 'r2', scope: const ReviewScope(ofPlanId: 'rev', windows: [7])),
+    ],
+    rows: [
+      Row(
+        id: 'rr0',
+        itemId: 'r1',
+        when: const AnyDay(),
+        op: RowOp.set,
+        from: const Day(0),
+        amount: const CountAmount(1),
+      ),
+      Row(
+        id: 'rr1',
+        itemId: 'r2',
+        when: const AnyDay(),
+        op: RowOp.set,
+        from: const Day(0),
+      ),
+    ],
+  );
+  final learnedLongAgo = Log([
+    Mark(
+      id: 'old',
+      seq: 3000,
+      seferId: 'bavaBasraShas',
+      unit: 93,
+      day: jan21.addDays(-30),
+      kind: MarkKind.done,
+      planId: 'rev',
+    ),
+  ]);
+  DayLedger reviewLedger(Log log) => DayLedger.build(
+        plan: selfReview,
+        day: jan21,
+        kinds: kinds(),
+        log: log,
+        sefers: SeferIndex([bavaBasra()]),
+        plans: PlanIndex([selfReview]),
+      );
+  eq(
+    'a unit a month old is due',
+    reviewLedger(learnedLongAgo).items[1].rows.length,
+    1,
+  );
+  final tickedNow = learnedLongAgo.append(
+    Mark(
+      id: 'today',
+      seq: 3001,
+      seferId: 'bavaBasraShas',
+      unit: 93,
+      day: jan21,
+      kind: MarkKind.done,
+      planId: 'rev',
+    ),
+  );
+  eq(
+    'and a review ticked today is still on the list',
+    reviewLedger(tickedNow).items[1].rows.length,
+    1,
+  );
+  eq(
+    'and it reads as done',
+    reviewLedger(tickedNow).items[1].rows.first.state,
+    LedgerState.doneHere,
+  );
+
   // Undo has to take back the mark it made, in the same fold.
   final undoneSameDay = Log([
     Mark(
@@ -1890,6 +2041,115 @@ void main() {
       askDay(revised, 'r', Day.parse('2026-01-15'), dk: const DayKinds()),
     ),
     5,
+  );
+
+  section('a table of rows answers on its own (R3, R15, R17)');
+  Row tableRow(When when, Amount? amount, {RowOp op = RowOp.set}) => Row(
+        id: 't${when.runtimeType}${amount.hashCode}$op',
+        itemId: 'i',
+        when: when,
+        op: op,
+        from: const Day(0),
+        amount: amount,
+      );
+  final table = [
+    tableRow(const AnyDay(), const CountAmount(3)),
+    tableRow(const OnWeekday(DateTime.friday), const CountAmount(1)),
+    tableRow(const OnDayKind('yom-tov'), const CountAmount(9)),
+    tableRow(
+      OnRange(Day.parse('2026-01-20'), Day.parse('2026-01-22')),
+      const CountAmount(0),
+    ),
+  ];
+  final friday = Day.parse('2026-01-23'); // a Friday
+  eq(
+    'a weekday row beats the base',
+    rowsAmount(table, friday, base: 3),
+    1,
+  );
+  eq(
+    'a day with no narrower row takes the base',
+    rowsAmount(table, Day.parse('2026-01-19'), base: 3),
+    3,
+  );
+  eq(
+    // The order is `date > range > weekday > dayType > any` (`R15`), so a named weekday is the
+    // narrower fact and the kind of day does not override it.
+    'a weekday beats a kind of day',
+    rowsAmount(table, friday, kinds: {'yom-tov'}, base: 3),
+    1,
+  );
+  eq(
+    'a run of days beats everything but a named date',
+    rowsAmount(table, Day.parse('2026-01-21'), base: 3),
+    0,
+  );
+  eq(
+    'a row of 0 is a day off, and the base does not leak through it',
+    rowsAmount(
+      [tableRow(OnDate(Day.parse('2026-01-24')), const CountAmount(0))],
+      Day.parse('2026-01-24'),
+      base: 7,
+    ),
+    0,
+  );
+  eq(
+    'no matching row is the base, which is a different answer from 0',
+    rowsAmount(
+      [tableRow(OnDate(Day.parse('2026-01-24')), const CountAmount(0))],
+      Day.parse('2026-01-25'),
+      base: 7,
+    ),
+    7,
+  );
+  eq(
+    'an add row adjusts whatever else applies, whatever its specificity',
+    rowsAmount(
+      [
+        tableRow(const OnWeekday(DateTime.friday), const CountAmount(2)),
+        tableRow(
+          OnRange(Day.parse('2026-01-20'), Day.parse('2026-01-31')),
+          const CountAmount(1),
+          op: RowOp.add,
+        ),
+      ],
+      friday,
+      base: 5,
+    ),
+    3,
+  );
+  eq(
+    'two equally specific rows: the later one wins',
+    rowsAmount(
+      [
+        tableRow(const OnWeekday(DateTime.friday), const CountAmount(2)),
+        tableRow(const OnWeekday(DateTime.friday), const CountAmount(6)),
+      ],
+      friday,
+      base: 0,
+    ),
+    6,
+  );
+  eq(
+    'a boundary row is the base here, not a guess',
+    rowsAmount(
+      [tableRow(const AnyDay(), const BoundaryAmount('perek'))],
+      friday,
+      base: 4,
+    ),
+    4,
+  );
+  eq(
+    'a total below zero is zero',
+    rowsAmount(
+      [
+        tableRow(const OnWeekday(DateTime.friday), const CountAmount(2)),
+        tableRow(const OnWeekday(DateTime.friday), const CountAmount(-5), op: RowOp.add),
+      ],
+      friday,
+      base: 0,
+    ),
+    0,
   );
 
   section('a target never changes the ask (R8)');

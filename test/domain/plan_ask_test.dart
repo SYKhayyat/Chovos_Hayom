@@ -107,6 +107,9 @@ List<LedgerUnit> ledger(
     perakim: perakim,
   ),
   modelLog: LogToModel.of(events, catalog),
+  // The perek table the reference reads, given to the ledger as well: without it the plan has no
+  // boundary row and the ledger falls back to the rate — two different plans, compared by mistake.
+  perakim: perakim,
 );
 
 PlanItem item({

@@ -81,10 +81,11 @@ LearningPlan plan({
   assignments: const [PlanAssignment(id: 'a', rule: DailyRule())],
 );
 
-List<LedgerUnit> unitsFor(LearningPlan p, LogFold fold) => DayLedger.unitsFor(
+List<LedgerUnit> unitsFor(LearningPlan p, List<LearningEvent> events) =>
+    DayLedger.unitsFor(
   p,
   catalog,
-  fold,
+  FoldLog.fold(events),
   day,
   // The app's own arithmetic, which is the reference the package is compared against.
   ask: (plan, on) => PlanAskReference.amountFor(
@@ -92,9 +93,12 @@ List<LedgerUnit> unitsFor(LearningPlan p, LogFold fold) => DayLedger.unitsFor(
     day: on,
     info: dayInfoFor(on),
     catalog: catalog,
-    fold: fold,
+    fold: FoldLog.fold(events),
   ),
-  modelLog: LogToModel.of(const [], catalog),
+  // The package's view is built from the **same events** the fold was: the ledger's rows come
+  // from the package now, so a wrapper that handed it an empty log would be asking two different
+  // questions and comparing the answers.
+  modelLog: LogToModel.of(events, catalog),
 );
 
 void main() {
@@ -104,7 +108,7 @@ void main() {
     test('the case the issue describes: one unit, three times a day', () {
       final units = unitsFor(
         plan(perDay: 3, start: 2, end: 2, wraps: true),
-        FoldLog.fold([]),
+        [],
       );
       expect(
         units,
@@ -120,7 +124,7 @@ void main() {
     test('each row knows which pass of the unit it is', () {
       final units = unitsFor(
         plan(perDay: 3, start: 2, end: 2, wraps: true),
-        FoldLog.fold([]),
+        [],
       );
       expect(
         units.map((u) => u.occurrence),
@@ -134,7 +138,7 @@ void main() {
     test('a wider range cycles too, rather than stopping at its end', () {
       final units = unitsFor(
         plan(perDay: 5, start: 2, end: 3, wraps: true),
-        FoldLog.fold([]),
+        [],
       );
       expect(units.map((u) => u.unitIndex), [2, 3, 2, 3, 2]);
     });
@@ -144,7 +148,7 @@ void main() {
       // over a 156-daf sefer still offers three *different* units.
       final units = unitsFor(
         plan(perDay: 3, start: 2, end: 11, wraps: true),
-        FoldLog.fold([]),
+        [],
       );
       expect(units.map((u) => u.unitIndex), [2, 3, 4]);
       expect(
@@ -165,7 +169,7 @@ void main() {
       // the plan did not ask for.
       final units = unitsFor(
         plan(perDay: 5, start: 2, end: 3),
-        FoldLog.fold([]),
+        [],
       );
       expect(units.map((u) => u.unitIndex), [2, 3]);
     });
@@ -173,10 +177,10 @@ void main() {
 
   group('a pass is a pass on a day, and only on that day', () {
     test('ticking one of three leaves the other two owed', () {
-      final fold = FoldLog.fold([done('s', 2, day)]);
+      final events = [done('s', 2, day)];
       final units = unitsFor(
         plan(perDay: 3, start: 2, end: 2, wraps: true),
-        fold,
+        events,
       );
       expect(units.map((u) => u.doneHere), [true, false, false]);
       expect(
@@ -187,10 +191,10 @@ void main() {
     });
 
     test('two ticks show as two done, not one unit done twice over', () {
-      final fold = FoldLog.fold([done('s', 2, day), done('s', 2, day)]);
+      final events = [done('s', 2, day), done('s', 2, day)];
       final units = unitsFor(
         plan(perDay: 3, start: 2, end: 2, wraps: true),
-        fold,
+        events,
       );
       expect(units.map((u) => u.doneHere), [true, true, false]);
     });
@@ -199,10 +203,10 @@ void main() {
       // **The same rule the ledger already had, applied per pass**: a unit
       // learned on Thursday is not evidence about Friday, and the third pass is
       // genuinely still owed.
-      final fold = FoldLog.fold([done('s', 2, day - 1)]);
+      final events = [done('s', 2, day - 1)];
       final units = unitsFor(
         plan(perDay: 3, start: 2, end: 2, wraps: true),
-        fold,
+        events,
       );
       expect(
         units.map((u) => u.doneHere),
@@ -222,14 +226,14 @@ void main() {
 
     test('and a later pass is not read as an earlier one', () {
       // Two done today and one yesterday: today owes only its third.
-      final fold = FoldLog.fold([
+      final events = [
         done('s', 2, day - 1),
         done('s', 2, day),
         done('s', 2, day),
-      ]);
+      ];
       final units = unitsFor(
         plan(perDay: 3, start: 2, end: 2, wraps: true),
-        fold,
+        events,
       );
       expect(units.map((u) => u.doneHere), [true, true, false]);
       expect(units[2].doneElsewhere, isFalse, reason: 'it is simply owed');
@@ -242,11 +246,12 @@ void main() {
     // are not the same one**, which settles it without a ruling.
 
     test('three passes in one day are one chazara pass, not three', () {
-      final fold = FoldLog.fold([
+      final events = [
         done('s', 2, day),
         done('s', 2, day),
         done('s', 2, day),
-      ]);
+      ];
+      final fold = FoldLog.fold(events);
       expect(
         fold.chazaraCount('s', 2),
         1,
@@ -264,7 +269,8 @@ void main() {
     });
 
     test('chazara still counts a later return on a later day', () {
-      final fold = FoldLog.fold([done('s', 2, day - 3), done('s', 2, day)]);
+      final events = [done('s', 2, day - 3), done('s', 2, day)];
+      final fold = FoldLog.fold(events);
       expect(
         fold.chazaraCount('s', 2),
         1,
@@ -281,11 +287,12 @@ void main() {
       // The two counters answering different questions, kept apart: progress is
       // how many *units* are done and a repeated unit is not more progress.
       final p = plan(perDay: 3, start: 2, end: 2, wraps: true);
-      final fold = FoldLog.fold([
+      final events = [
         done('s', 2, day),
         done('s', 2, day),
         done('s', 2, day),
-      ]);
+      ];
+      final fold = FoldLog.fold(events);
       expect(PlanRunProgress.doneUnits(p, catalog, fold, day + 1), 1);
       expect(
         PlanRunProgress.totalUnits(p, catalog),

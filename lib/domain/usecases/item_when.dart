@@ -1,3 +1,5 @@
+import 'package:chovos_model/chovos_model.dart' as model;
+
 import '../../core/day.dart';
 import '../../core/parse.dart';
 
@@ -72,18 +74,45 @@ class WhenRow {
   /// instead of contradicting it.
   final bool add;
 
-  /// 0..4, higher is more specific. `WhenKind.values` is ordered to match.
-  int get specificity => 4 - kind.index;
-
-  /// Whether this row speaks about [day].
-  bool matches(Day day, Set<String> dayTypes) => switch (kind) {
-    WhenKind.date => date != null && Day.of(date!) == day,
-    WhenKind.range =>
-      from != null && to != null && Day.of(from!) <= day && day <= Day.of(to!),
-    WhenKind.weekday => weekday != null && day.weekday == weekday,
-    WhenKind.dayType => dayType != null && dayTypes.contains(dayType),
-    WhenKind.any => true,
+  /// This row's condition as the package's own (`model.When`), or **null when the row does not
+  /// carry its own condition**.
+  ///
+  /// The mapping is a *statement*: a row says one of a date, a run of days, a weekday, a kind of
+  /// day, or every day — and the package has exactly those five. A row this app can hold and the
+  /// package cannot would be a row no reader could act on, so there is none.
+  ///
+  /// **A malformed row is not a rule that never fires; it is not a rule.** A file can carry
+  /// `{"kind":"date","amount":2}` with no date, and the honest reading of that is an amount with no
+  /// day — which is what dropping it says, and what treating it as "matches nothing" only pretended
+  /// to say. Null here is that reading, one place rather than at each caller.
+  model.When? toModel() => switch (kind) {
+    WhenKind.any => const model.AnyDay(),
+    WhenKind.weekday => weekday == null ? null : model.OnWeekday(weekday!),
+    WhenKind.date => date == null ? null : model.OnDate(Day.of(date!)),
+    WhenKind.range => from == null || to == null
+        ? null
+        : model.OnRange(Day.of(from!), Day.of(to!)),
+    WhenKind.dayType => dayType == null ? null : model.OnDayKind(dayType!),
   };
+
+  /// This row as a row of the package's table, for a caller that holds a table and nothing else, or
+  /// null when the row carries no condition (see [toModel]).
+  ///
+  /// The id and the item are placeholders on purpose: `rowsAmount` answers a question about a
+  /// **day**, and a row's name does not enter into it. They are filled here rather than at each
+  /// call site so a table can be handed over whole.
+  model.Row? toRow() {
+    final when = toModel();
+    if (when == null) return null;
+    return model.Row(
+      id: 'row',
+      itemId: '',
+      when: when,
+      op: add ? model.RowOp.add : model.RowOp.set,
+      from: const model.Day(0),
+      amount: model.CountAmount(amount),
+    );
+  }
 
   Map<String, dynamic> toJson() => {
     'kind': kind.name,
@@ -235,32 +264,19 @@ class WhenTable {
 
   /// What this item asks for on [day], given [dayTypes] in force.
   ///
-  /// Reads the table literally: the most specific matching row decides the
-  /// amount, `set` rows replace it, `add` rows adjust it, and among equally
-  /// specific rows the **last** one added wins. Returns [fallback] when nothing
-  /// matches, which is how an item with no rows keeps the plan's rate.
-  int amountFor(Day day, Set<String> dayTypes, {required int fallback}) {
-    // Two questions, answered separately, because they are not the same question.
-    //
-    // **What is the amount?** The most specific matching `set` row, and among
-    // equals the last one added — so a correction overlays rather than edits.
-    WhenRow? setter;
-    for (final row in rows) {
-      if (row.add || !row.matches(day, dayTypes)) continue;
-      if (setter == null || row.specificity >= setter.specificity) setter = row;
-    }
-    var amount = setter?.amount ?? fallback;
-
-    // **What adjustments apply?** All of them, whatever their specificity. "One
-    // more than whatever else applies this week" is a statement about the week,
-    // not a competing answer about Friday, so a more specific `set` does not
-    // silence it. Summing is the only composition that satisfies both that and
-    // the ordinary case of a single `set` row.
-    for (final row in rows) {
-      if (row.add && row.matches(day, dayTypes)) amount += row.amount;
-    }
-    return amount < 0 ? 0 : amount;
-  }
+  /// **The arithmetic is the package's** (`model.rowsAmount`): the precedence `date > range >
+  /// weekday > dayType > any`, the later row winning among equals, and `add` rows summed whatever
+  /// their specificity are one statement about a table of dates, and this is its only home. The app
+  /// keeps the *table* — that is how a plan is stored and edited — and asks the package what it says.
+  ///
+  /// [fallback] is what the table says nothing about: the plan's stated rate.
+  int amountFor(Day day, Set<String> dayTypes, {required int fallback}) =>
+      model.rowsAmount(
+        [for (final row in rows) ?row.toRow()],
+        day,
+        kinds: dayTypes,
+        base: fallback,
+      );
 
   List<Map<String, dynamic>> toJson() => [for (final r in rows) r.toJson()];
 

@@ -17,4 +17,5 @@ export 'src/plan.dart';
 export 'src/preview.dart';
 export 'src/rate.dart';
 export 'src/review.dart';
+export 'src/table.dart';
 export 'src/unit_scheme.dart';

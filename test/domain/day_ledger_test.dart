@@ -97,22 +97,21 @@ List<LedgerUnit> unitsFor(
   // The catalog is the file's own, as every call site passes it; the parameter stays so the
   // call sites keep their shape.
   Catalog unusedCatalog,
-  LogFold fold,
+  List<LearningEvent> events,
   Day on, {
   LayerRoles? layers,
   DayTypesOf dayTypes = noDayTypes,
-  List<LearningEvent> events = const [],
 }) => DayLedger.unitsFor(
   plan,
   catalog,
-  fold,
+  FoldLog.fold(events),
   on,
   ask: (p, d) => PlanAskReference.amountFor(
     plan: p,
     day: d,
     info: dayInfoFor(d),
     catalog: catalog,
-    fold: fold,
+    fold: FoldLog.fold(events),
     dayTypes: dayTypes(d),
   ),
   modelLog: modelLogOf(events),
@@ -134,7 +133,7 @@ void main() {
 
   group('a day owes what the plan asks', () {
     test('with nothing done, the first units are all owed', () {
-      final units = unitsFor(plan(), catalog, FoldLog.fold([]), day);
+      final units = unitsFor(plan(), catalog, const [], day);
       expect(units, hasLength(3));
       expect(units.map((u) => u.unitIndex), [2, 3, 4]);
       expect(DayLedger.owed(units), 3);
@@ -146,7 +145,7 @@ void main() {
         unitsFor(
           plan(unitsPerDay: 5),
           catalog,
-          FoldLog.fold([]),
+          [],
           day,
         ),
         hasLength(5),
@@ -166,7 +165,7 @@ void main() {
           items: [PlanItem(id: 'i1', nodeId: 'shabbos')],
         );
         expect(
-          unitsFor(off, catalog, FoldLog.fold([]), day),
+          unitsFor(off, catalog, const [], day),
           isEmpty,
         );
       },
@@ -179,7 +178,7 @@ void main() {
       final units = unitsFor(
         plan(unitsPerDay: 30),
         catalog,
-        FoldLog.fold([]),
+        [],
         day,
       );
       expect(units, hasLength(10));
@@ -189,8 +188,8 @@ void main() {
 
   group('ticking, in both directions of the asymmetry', () {
     test('a unit ticked in the calendar shows as done here', () {
-      final fold = FoldLog.fold([done('shabbos', 2, thursday)]);
-      final units = unitsFor(plan(), catalog, fold, day);
+      final events = [done('shabbos', 2, thursday)];
+      final units = unitsFor(plan(), catalog, events, day);
       expect(units.first.doneHere, isTrue);
       expect(DayLedger.doneOnDay(units), 1);
       expect(DayLedger.owed(units), 2);
@@ -201,8 +200,8 @@ void main() {
       // a fact about the learner — and it must still leave the unit in the day's
       // ledger, because the plan still asks for it. A ledger built from the log
       // would drop it and the calendar would stop showing what is outstanding.
-      final fold = FoldLog.fold([done('shabbos', 2, thursday)]);
-      final units = unitsFor(plan(), catalog, fold, day);
+      final events = [done('shabbos', 2, thursday)];
+      final units = unitsFor(plan(), catalog, events, day);
       expect(
         units,
         hasLength(3),
@@ -223,8 +222,8 @@ void main() {
       // learner is (`F27`): a unit the plan has already finished is behind the
       // window, and this state is visible only for a unit still in it — one the
       // plan owes and the log has an earlier answer for.
-      final fold = FoldLog.fold([done('shabbos', 3, monday)]);
-      final units = unitsFor(plan(), catalog, fold, day);
+      final events = [done('shabbos', 3, monday)];
+      final units = unitsFor(plan(), catalog, events, day);
       final u = units[1];
       expect(u.doneHere, isFalse);
       expect(u.doneElsewhere, isTrue);
@@ -239,12 +238,12 @@ void main() {
     });
 
     test('so the three states are distinct and countable', () {
-      final fold = FoldLog.fold([
+      final events = [
         done('shabbos', 2, thursday), // done here
         done('shabbos', 3, monday), // done elsewhere
         // 4 never done
-      ]);
-      final units = unitsFor(plan(), catalog, fold, day);
+      ];
+      final units = unitsFor(plan(), catalog, events, day);
       expect(units[0].doneHere, isTrue);
       expect(units[1].doneElsewhere, isTrue);
       expect(units[2].doneCount, 0);
@@ -257,11 +256,11 @@ void main() {
       // Two plans covering it, both ticked on this day. The count is two — the
       // owner's ruling — but the row is a single unit, and a day does not offer
       // the same daf twice because two of its plans asked for it.
-      final fold = FoldLog.fold([
+      final events = [
         done('shabbos', 2, thursday, planId: 'daf-yomi'),
         done('shabbos', 2, thursday, planId: 'slow'),
-      ]);
-      final units = unitsFor(plan(), catalog, fold, day);
+      ];
+      final units = unitsFor(plan(), catalog, events, day);
       expect(units, hasLength(3));
       // **One, not two** — the count is now this plan's own passes (R2). The
       // other plan's tick is still in the log and still learning the unit; it is
@@ -274,11 +273,11 @@ void main() {
     });
 
     test('and done long ago and now reads as two, not one', () {
-      final fold = FoldLog.fold([
+      final events = [
         done('shabbos', 2, DateTime.utc(2019, 5, 1)),
         done('shabbos', 2, thursday),
-      ]);
-      final units = unitsFor(plan(), catalog, fold, day);
+      ];
+      final units = unitsFor(plan(), catalog, events, day);
       expect(units.first.doneCount, 2);
       expect(
         units.first.doneOn,
@@ -290,7 +289,7 @@ void main() {
 
   group('un-ticking', () {
     test('makes a unit outstanding again', () {
-      final fold = FoldLog.fold([
+      final events = [
         done('shabbos', 2, thursday),
         LearningEvent(
           id: 'u1',
@@ -301,8 +300,8 @@ void main() {
           occurredAt: thursday,
           loggedAt: thursday,
         ),
-      ]);
-      final units = unitsFor(plan(), catalog, fold, day);
+      ];
+      final units = unitsFor(plan(), catalog, events, day);
       expect(units.first.doneHere, isFalse);
       expect(units.first.doneCount, 0);
       expect(DayLedger.owed(units), 3);
@@ -321,14 +320,14 @@ void main() {
       final ledgers = DayLedger.forDay(
         [plan(), off],
         catalog,
-        FoldLog.fold([]),
+        FoldLog.fold(const []),
         day,
         ask: (p, d) => PlanAskReference.amountFor(
           plan: p,
           day: d,
           info: dayInfoFor(d),
           catalog: catalog,
-          fold: FoldLog.fold([]),
+          fold: FoldLog.fold(const []),
         ),
         modelLog: LogToModel.of(const [], catalog),
       );
@@ -352,13 +351,8 @@ void main() {
       pacing: const AmountPerDay(3),
     );
     final tenDaysAgo = thursday.subtract(const Duration(days: 10));
-    List<LedgerUnit> ledger(List<LearningEvent> events) => unitsFor(
-      withReview(),
-      catalog,
-      FoldLog.fold(events),
-      day,
-      events: events,
-    );
+    List<LedgerUnit> ledger(List<LearningEvent> events) =>
+        unitsFor(withReview(), catalog, events, day);
 
     test('the due set is added after the sefer work, not counted in the rate',
         () {
@@ -408,7 +402,7 @@ void main() {
       final units = unitsFor(
         withReview(windows: const []),
         catalog,
-        FoldLog.fold([done('shabbos', 2, tenDaysAgo)]),
+        [done('shabbos', 2, tenDaysAgo)],
         day,
       );
       expect(units.where((u) => u.isReview), isEmpty);
@@ -437,7 +431,7 @@ void main() {
       final units = unitsFor(
         resting,
         catalog,
-        FoldLog.fold([done('shabbos', 2, tenDaysAgo)]),
+        [done('shabbos', 2, tenDaysAgo)],
         day,
       );
       expect(units, hasLength(3), reason: 'the sefer work carries on');

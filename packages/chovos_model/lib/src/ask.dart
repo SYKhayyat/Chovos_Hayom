@@ -139,8 +139,11 @@ Ask askFor({
       winner = row;
       continue;
     }
-    // Narrower fact wins; then the plan's own row order breaks a tie (`R15`).
-    if (row.when.specificity > winner.when.specificity) {
+    // Narrower fact wins; then the plan's own row order breaks a tie (`R15`) — **and the later
+    // row is the one that decides**, because the table is append-ordered and a correction is
+    // written after what it corrects (`R17`). `rowsAmount` answers the same question for a
+    // caller holding only a table, and the two must not disagree about which row wins.
+    if (row.when.specificity >= winner.when.specificity) {
       winner = row;
     }
   }

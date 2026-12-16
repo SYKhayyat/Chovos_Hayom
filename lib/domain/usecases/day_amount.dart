@@ -59,7 +59,8 @@ class DayAmount {
   /// The units [plan] itself calls for on the day [info] describes — the plan's
   /// own table, ignoring what its items say.
   ///
-  /// The precedence is [WhenTable.amountFor]'s and nowhere else: the most specific
+  /// The precedence is the package's (`model.rowsAmount`, through [WhenTable.amountFor]) and
+  /// nowhere else: the most specific
   /// matching `set` row wins, every matching `add` row is then added, and the base
   /// is [LearningPlan.unitsPerDay]. Reading it here rather than in the reader is
   /// what keeps the calendar, the day sheet and the projection from each having

@@ -1,3 +1,4 @@
+import 'package:chovos_model/chovos_model.dart' as model;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -313,6 +314,12 @@ class DaySheet extends ConsumerWidget {
       day,
       ask: asks.amountFor,
       modelLog: asks.log,
+      // The package's own kinds-of-day, and the sefer index and perek table the ledger and a
+      // boundary plan read: the same ones `PlanAsks` was built with, so a ledger row and the
+      // amount beside it cannot come from different calendars.
+      kinds: model.DayKinds(ref.watch(dayKindsProvider).assignments),
+      sefers: asks.sefers,
+      perakim: asks.perakim,
       layers: ref.watch(layerRolesProvider),
       dayTypes: ref.watch(dayKindsProvider).onDay,
     );

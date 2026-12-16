@@ -231,13 +231,17 @@ void main() {
     });
 
     test('a malformed date is absent, not a crash', () {
+      // **A row without its condition is not a rule that never fires; it is not a rule.** The
+      // table drops it (its amount has no day to sit on) rather than keeping a row that would
+      // either match everything or throw when asked what day it means.
       final row = WhenRow.fromJson({
         'kind': 'date',
         'amount': 2,
         'date': 'not-a-date',
       });
       expect(row.date, isNull);
-      expect(row.matches(day, none), isFalse);
+      expect(row.toModel(), isNull);
+      expect(WhenTable([row]).amountFor(day, none, fallback: 5), 5);
     });
   });
 

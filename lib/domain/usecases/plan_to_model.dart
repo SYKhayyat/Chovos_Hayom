@@ -91,26 +91,31 @@ class PlanToModel {
         // **A review is a derived scope** (`R20`, `R21`): its rows say *when it runs*, and
         // its amount is the set the log says is due — which is why a review row cannot
         // carry one, and the model refuses a row that tries.
-        for (final when in firings) {
+        //
+        // **The step's own rows come first** (`R3`). A review step that names its days — "the
+        // chazara rests on Shabbos while the learning carries on" — says so with its own table,
+        // and the plan's firing is only the fallback. A row of `0` is a rest, and the way to say
+        // "this step does not run here" in a table of null amounts is to leave the row out.
+        final own = [
+          for (final row in step.when.rows)
+            // A row that asks for nothing is a rest, and a row that carries no condition is not a
+            // rule at all — neither can be a day this review runs on.
+            if (row.amount > 0) ?_whenOf(row),
+        ];
+        // **A step with a table of its own is the whole statement** (`R3`), so a table of nothing
+        // but a rest is a step that runs nowhere — not a step that falls back to the plan's days.
+        for (final when in step.when.rows.isEmpty ? firings : own) {
           addRow(when, null);
         }
         continue;
       }
 
-      // The plan's own table, and the step's where it has one (`R3`).
-      final table = step != null && step.when.rows.isNotEmpty
-          ? step.when.rows
-          : plan.when.rows;
-      for (final row in table) {
-        addRow(
-          _whenOf(row),
-          model.CountAmount(row.amount),
-          op: row.add ? model.RowOp.add : null,
-        );
-      }
-
-      // Then the amount on every day the step falls back to the plan: its stated rate, or —
-      // where this build has the sefer's perek map — the boundary (`R25`).
+      // **The fallback amount first, its table second — the order is the rule** (`R3`). The base is
+      // what the step falls back to: its stated rate, or — where this build has the sefer's perek
+      // map — the boundary (`R25`). A row of the step's own table that is *equally specific* must
+      // still win, because the step in hand speaks before the plan, and "equally specific → the
+      // later row wins" (`R17`) is what decides it. Written the other way round, a step saying
+      // "seven, whatever the plan says" would be overruled by the plan's own three.
       //
       // **A boundary this build cannot read is the rate, not nothing.** The boundary is a
       // promise about the learner; a missing map is a fact about the data, and the wrong
@@ -126,6 +131,22 @@ class PlanToModel {
         for (final when in firings) {
           addRow(when, model.CountAmount(plan.unitsPerDay));
         }
+      }
+
+      // The step's own table, and the plan's where the step has none (`R3`).
+      final table = step != null && step.when.rows.isNotEmpty
+          ? step.when.rows
+          : plan.when.rows;
+      for (final row in table) {
+        final when = _whenOf(row);
+        // A malformed row is dropped rather than converted into a condition that matches nothing:
+        // see `WhenRow.toModel`.
+        if (when == null) continue;
+        addRow(
+          when,
+          model.CountAmount(row.amount),
+          op: row.add ? model.RowOp.add : null,
+        );
       }
 
       // **A window the plan is moved off is a row that asks for no unit, not a row of `0`.**
@@ -203,13 +224,9 @@ class PlanToModel {
     ),
   };
 
-  static model.When _whenOf(WhenRow row) => switch (row.kind) {
-    WhenKind.any => const model.AnyDay(),
-    WhenKind.weekday => model.OnWeekday(row.weekday!),
-    WhenKind.date => model.OnDate(dayOf(row.date!)),
-    WhenKind.range => model.OnRange(dayOf(row.from!), dayOf(row.to!)),
-    WhenKind.dayType => model.OnDayKind(row.dayType!),
-  };
+  /// A row's condition as the package's (`WhenRow.toModel`), which is the one place the five
+  /// kinds of "when" are spelled out.
+  static model.When? _whenOf(WhenRow row) => row.toModel();
 
   /// A moment as the package's day. The app works in local midnights, the package in
   /// ordinals, and `Day` is the one place that translation lives.

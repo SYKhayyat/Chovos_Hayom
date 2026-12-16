@@ -220,6 +220,57 @@ class Log {
   int passesFor(String planId, String seferId, int unit) =>
       _passesInForce(forUnit(seferId, unit), planId: planId);
 
+  /// Done ticks **before [day]**, in force, for one plan — the count a day sheet may use to say
+  /// "already done, on an earlier day".
+  ///
+  /// Strictly earlier, not "not this day": a mark dated in the future has not happened yet, and a
+  /// past day's sheet that counted it would be reading today's work as last week's.
+  int passesBeforeFor(String planId, String seferId, int unit, Day day) {
+    var count = 0;
+    for (final mark in forUnit(seferId, unit)) {
+      if (mark.planId != planId) continue;
+      if (mark.day >= day) continue;
+      switch (mark.kind) {
+        case MarkKind.done:
+          count++;
+        case MarkKind.undone:
+          if (count > 0) count--;
+        case MarkKind.reviewed:
+          break;
+      }
+    }
+    return count;
+  }
+
+  /// Done ticks on **one day**, in force — the per-day twin of [passes].
+  ///
+  /// The day sheet asks this per row: a plan that asks for a unit three times has three rows for
+  /// it, and the second pass is satisfied by a second tick *today*, not by any tick ever. An
+  /// un-tick naming that day takes its pass back the way it does in [passes].
+  int passesOn(String seferId, int unit, Day day) =>
+      _passesOn(forUnit(seferId, unit), day);
+
+  /// The same question for one plan (`R2`).
+  int passesOnFor(String planId, String seferId, int unit, Day day) =>
+      _passesOn(forUnit(seferId, unit), day, planId: planId);
+
+  int _passesOn(Iterable<Mark> marks, Day day, {String? planId}) {
+    var count = 0;
+    for (final mark in marks) {
+      if (mark.day != day) continue;
+      if (planId != null && mark.planId != planId) continue;
+      switch (mark.kind) {
+        case MarkKind.done:
+          count++;
+        case MarkKind.undone:
+          if (count > 0) count--;
+        case MarkKind.reviewed:
+          break;
+      }
+    }
+    return count;
+  }
+
   /// Done ticks in force, folded in append order.
   int _passesInForce(Iterable<Mark> marks, {String? planId}) {
     final layers = <String>{};

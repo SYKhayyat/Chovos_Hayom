@@ -5,11 +5,13 @@ import '../../core/planner_dates.dart';
 import '../entities/catalog.dart';
 import '../entities/catalog_node.dart';
 import '../entities/layer.dart';
+import '../entities/perek_map.dart';
 import 'day_amount.dart';
 import 'fold_log.dart';
 import 'layer_roles.dart';
 import 'learning_plan.dart';
 import 'plan_position.dart';
+import 'plan_to_model.dart';
 import 'plan_run.dart';
 import 'review_due.dart';
 
@@ -168,6 +170,117 @@ class DayLedger {
   /// which reads on the day sheet as "nothing is scheduled here" about a plan
   /// that is plainly scheduled.
   static List<LedgerUnit> unitsFor(
+    LearningPlan plan,
+    Catalog catalog,
+    LogFold fold,
+    Day day, {
+    required AskAmount ask,
+    required model.Log modelLog,
+    model.DayKinds kinds = const model.DayKinds([]),
+    model.SeferIndex? sefers,
+    PerekMap? Function(String nodeId)? perakim,
+    LayerRoles? layers,
+    DayTypesOf dayTypes = noDayTypes,
+  }) {
+    // **A plan whose scope the package cannot express keeps the app's own walk, and says so.**
+    // A plan may name a *category* — "all of Shas" — or a sefer this build cannot see, and the
+    // package's scope names one sefer; expanding a category into one item per leaf would change
+    // what a step is. Everything else is `DayLedger.build`, so the position, the wrap, the
+    // per-pass occurrences and the three states are computed once.
+    if (!PlanToModel.hasScope(plan, catalog)) {
+      return _unscoped(
+        plan,
+        catalog,
+        fold,
+        day,
+        ask: ask,
+        modelLog: modelLog,
+        layers: layers,
+        dayTypes: dayTypes,
+      );
+    }
+
+    final converted = PlanToModel.of(plan, catalog, perakim: perakim);
+    final built = model.DayLedger.build(
+      plan: converted,
+      day: PlanToModel.dayOf(day.midnight),
+      kinds: kinds,
+      log: modelLog,
+      sefers: sefers ?? SeferIndexOf.of(catalog, perakim: perakim),
+      plans: model.PlanIndex([converted]),
+      requires: (seferId) =>
+          layers?.requiredFor(seferId) ?? const {model.mainLayerId},
+    );
+
+    final reviewOf = <String, String>{
+      for (final item in converted.items)
+        if (item.scope case model.ReviewScope(:final ofPlanId)) item.id: ofPlanId,
+    };
+    final out = <LedgerUnit>[];
+    void add(model.ItemLedger item) {
+      final reviewed = reviewOf[item.itemId];
+      for (final row in item.rows) {
+        out.add(
+          _fromRow(
+            row,
+            catalog: catalog,
+            modelLog: modelLog,
+            // A review row counts the marks of the plan it *reviews* (`R20`): the tick that
+            // satisfies it is written for that plan, which is what restarts its clock.
+            planId: reviewed ?? plan.id,
+            isReview: reviewed != null,
+          ),
+        );
+      }
+    }
+
+    // **The sefer work first, then the review steps**, which is the order the app has always
+    // shown: a day reads "five dapim and a chazara", not "a chazara" wherever the step happens
+    // to sit in the plan. The package keeps the plan's own order, so this is the one place the
+    // two orders differ and the translation is where the app's order lives.
+    for (final item in built.items) {
+      if (!reviewOf.containsKey(item.itemId)) add(item);
+    }
+    for (final item in built.items) {
+      if (reviewOf.containsKey(item.itemId)) add(item);
+    }
+    return out;
+  }
+
+  /// One package row as the app's ledger unit: the index back to a printed number, and the
+  /// counts the row already carries.
+  static LedgerUnit _fromRow(
+    model.LedgerRow row, {
+    required Catalog catalog,
+    required model.Log modelLog,
+    required String planId,
+    required bool isReview,
+  }) {
+    final node = catalog.byId(row.seferId);
+    // The package counts from 1 and the app prints the sefer's own numbers — the inverse of
+    // `PlanToModel.unitIndexOf`, and the same shift `PlanToModel._scopeOf` writes.
+    final printed = node == null || node.unitOffset <= 0
+        ? row.unit
+        : row.unit + node.unitOffset - 1;
+    final last = modelLog.lastDoneDayFor(planId, row.seferId, row.unit);
+    return LedgerUnit(
+      nodeId: row.seferId,
+      unitIndex: printed,
+      occurrence: row.occurrence,
+      isReview: isReview,
+      doneHere: row.state == model.LedgerState.doneHere,
+      doneCount: row.passes,
+      doneToday: row.passesOnDay,
+      doneOn: row.passes == 0 || last == null ? null : Day.of(last.date),
+      recordedNotCounted: row.state == model.LedgerState.recordedNotCounted,
+    );
+  }
+
+  /// The walk for a plan the package cannot scope — a category, or a sefer this build cannot
+  /// see. Kept whole rather than bent into the package's shape: the rows are the same question
+  /// over a range the package has no word for, and a plan on "all of Shas" is a real one (the
+  /// calculator's goal).
+  static List<LedgerUnit> _unscoped(
     LearningPlan plan,
     Catalog catalog,
     LogFold fold,
@@ -337,6 +450,9 @@ class DayLedger {
     Day day, {
     required AskAmount ask,
     required model.Log modelLog,
+    model.DayKinds kinds = const model.DayKinds([]),
+    model.SeferIndex? sefers,
+    PerekMap? Function(String nodeId)? perakim,
     LayerRoles? layers,
     DayTypesOf dayTypes = noDayTypes,
   }) => [
@@ -350,6 +466,9 @@ class DayLedger {
             day,
             ask: ask,
             modelLog: modelLog,
+            kinds: kinds,
+            sefers: sefers,
+            perakim: perakim,
             layers: layers,
             dayTypes: dayTypes,
           );
