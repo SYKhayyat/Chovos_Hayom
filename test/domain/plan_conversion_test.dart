@@ -9,7 +9,7 @@ import 'package:chovos_hayom/domain/entities/perek_map.dart';
 import 'package:chovos_hayom/domain/usecases/fold_log.dart';
 import 'package:chovos_hayom/domain/usecases/item_when.dart';
 import 'package:chovos_hayom/domain/usecases/learning_plan.dart';
-import 'package:chovos_hayom/domain/usecases/plan_ask.dart';
+import 'plan_ask_reference.dart';
 import 'package:chovos_hayom/domain/usecases/recurrence.dart';
 import 'package:chovos_hayom/domain/usecases/review_due.dart';
 import 'package:chovos_hayom/core/planner_dates.dart';
@@ -81,7 +81,7 @@ int appAsk(LearningPlan plan, Day day, {List<LearningEvent> events = const []}) 
   final info = dayInfoFor(day);
   if (!rule.matches(info)) return 0;
   if (info.day.ordinal < 0) return 0;
-  return PlanAsk.amountFor(
+  return PlanAskReference.amountFor(
     plan: plan,
     day: day,
     info: info,

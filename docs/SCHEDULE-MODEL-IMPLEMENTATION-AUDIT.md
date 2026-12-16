@@ -161,6 +161,15 @@ user already typed. Written down here so the next session starts from a map rath
      built it without them would have exercised a fallback and passed while testing the wrong
      path.
 
+   **The second reader has crossed, and the app's own arithmetic has left `lib/`.** The day sheet's
+   ledger takes an `AskAmount` instead of composing its own number, so the sheet and the calendar
+   cell cannot answer differently about one plan on one day. `PlanAsk`, `DayAmount.forItem` and
+   `DayAmount.forPlan` are **no longer in `lib/`**: the first moved to
+   `test/domain/plan_ask_reference.dart` — not as dead code but as the **specification**
+   `plan_ask_test` (48 cases) and `amount_parity_test` are written against — and the other two went
+   with it. What is left of the app's own arithmetic is `DayAmount.of`, which answers "a rate with
+   no page to put it on" (a plan with no scope, or one whose category has no units).
+
 **Sequencing rule**: a step is only "adopted" when nothing in `lib/` computes the same thing beside it.
 The parity test is the gate for the first three; from step 4 on the gate is the suite, because there is
 nothing left on the other side to compare with.

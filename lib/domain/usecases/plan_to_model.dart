@@ -28,11 +28,11 @@ import 'recurrence.dart';
 /// that the day the app stops computing an amount for itself, the answer it was giving is
 /// already known to be the one the package gives (`test/domain/plan_conversion_test.dart`,
 /// `test/domain/amount_parity_test.dart`).
-/// The boundary name the catalog's perek map speaks for (`R25`).
-const String perekBoundary = 'perek';
-
 class PlanToModel {
   PlanToModel._();
+
+  /// The boundary name the catalog's perek map speaks for (`R25`).
+  static const String perekBoundary = 'perek';
 
   /// [plan] as the package's, given the catalog (for ranges) and the perek maps.
   ///
@@ -193,7 +193,7 @@ class PlanToModel {
     PerekMap? Function(String nodeId)? perakim,
   ) {
     final name = step?.until ?? plan.until;
-    if (name == null || name != perekBoundary) return null;
+    if (name == null || name != PlanToModel.perekBoundary) return null;
     final nodeId = step?.nodeId;
     if (nodeId == null || perakim?.call(nodeId) == null) return null;
     return name;
@@ -291,7 +291,9 @@ class SeferIndexOf {
           name: node.name,
           unitName: _unitNameOf(node),
           unitCount: node.unitCount,
-          groupingName: perakim?.call(node.id) == null ? null : perekBoundary,
+          groupingName: perakim?.call(node.id) == null
+              ? null
+              : PlanToModel.perekBoundary,
           grouping: _groupingOf(node, perakim?.call(node.id)),
         ),
   ]);

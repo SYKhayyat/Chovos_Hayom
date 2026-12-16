@@ -10,7 +10,7 @@ import 'package:chovos_hayom/domain/usecases/day_ledger.dart';
 import 'package:chovos_hayom/domain/usecases/fold_log.dart';
 import 'package:chovos_hayom/domain/usecases/item_when.dart';
 import 'package:chovos_hayom/domain/usecases/learning_plan.dart';
-import 'package:chovos_hayom/domain/usecases/plan_ask.dart';
+import 'plan_ask_reference.dart';
 import 'package:chovos_hayom/domain/usecases/recurrence.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -75,7 +75,7 @@ int ask(
   LearningPlan p,
   List<LearningEvent> events, {
   PerekMap? Function(String)? perakim = defaultPerakim,
-}) => PlanAsk.amountFor(
+}) => PlanAskReference.amountFor(
   plan: p,
   day: today,
   info: dayInfoFor(today),
@@ -95,7 +95,16 @@ List<LedgerUnit> ledger(
   catalog,
   FoldLog.fold(events),
   today,
-  perakim: perakim,
+  // The amount is the reference's, and the perek table is the one this file passes: the
+  // ledger no longer composes its own.
+  ask: (plan, day) => PlanAskReference.amountFor(
+    plan: plan,
+    day: day,
+    info: dayInfoFor(day),
+    catalog: catalog,
+    fold: FoldLog.fold(events),
+    perakim: perakim,
+  ),
 );
 
 PlanItem item({
@@ -119,7 +128,7 @@ void main() {
   group('the step in hand answers before the plan (R3)', () {
     /// The plan's rate is a fallback, not the answer, once a step says something.
     int askOn(LearningPlan p, Day day, [List<LearningEvent> events = const []]) =>
-        PlanAsk.amountFor(
+        PlanAskReference.amountFor(
           plan: p,
           day: day,
           info: dayInfoFor(day),
@@ -238,7 +247,7 @@ void main() {
       // looks exactly like "done". `0` would tell the learner he owes nothing.
       final p = plan(items: [item()]);
       expect(
-        PlanAsk.amountFor(
+        PlanAskReference.amountFor(
           plan: p,
           day: today,
           info: dayInfoFor(today),
@@ -329,7 +338,7 @@ void main() {
       // The first range is finished, the next one still has work but no map — so
       // the rate is all the plan can honestly say, not 0.
       final events = [for (var u = 2; u <= 64; u++) ev(u, 1)];
-      final answered = PlanAsk.amountFor(
+      final answered = PlanAskReference.amountFor(
         plan: p,
         day: today,
         info: dayInfoFor(today),

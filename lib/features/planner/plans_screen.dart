@@ -4,7 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../application/plans.dart';
 import '../../app/routes.dart';
 import '../../domain/usecases/learning_plan.dart';
-import '../../domain/usecases/plan_ask.dart';
+import '../../domain/usecases/plan_to_model.dart';
 import '../../domain/usecases/plan_health.dart';
 import '../../domain/usecases/recurrence.dart';
 import '../../l10n/generated/app_localizations.dart';
@@ -106,7 +106,7 @@ String describePlan(AppLocalizations l10n, LearningPlan plan) {
   final String perDay;
   if (PlanHealth.asksNothing(plan)) {
     perDay = l10n.plansAsksNothing;
-  } else if (plan.until == PlanAsk.perek) {
+  } else if (plan.until == PlanToModel.perekBoundary) {
     perDay = l10n.plansUntilPerek;
   } else {
     perDay = '${l10n.plansUnitsPerDay}: ${plan.unitsPerDay}';

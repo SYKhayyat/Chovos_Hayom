@@ -1,13 +1,25 @@
-import '../../core/day.dart';
-import '../entities/catalog.dart';
-import '../entities/perek_map.dart';
-import 'day_amount.dart';
-import 'fold_log.dart';
-import 'learning_plan.dart';
-import 'plan_position.dart';
-import 'plan_run.dart';
-import 'recurrence.dart';
+import 'package:chovos_hayom/core/day.dart';
+import 'package:chovos_hayom/domain/entities/catalog.dart';
+import 'package:chovos_hayom/domain/entities/perek_map.dart';
+import 'package:chovos_hayom/domain/usecases/day_amount.dart';
+import 'package:chovos_hayom/domain/usecases/fold_log.dart';
+import 'package:chovos_hayom/domain/usecases/learning_plan.dart';
+import 'package:chovos_hayom/domain/usecases/plan_position.dart';
+import 'package:chovos_hayom/domain/usecases/plan_run.dart';
+import 'package:chovos_hayom/domain/usecases/plan_to_model.dart';
+import 'package:chovos_hayom/domain/usecases/recurrence.dart';
 
+/// **The app's own answer to "how much does this plan ask today" — kept as the reference.**
+///
+/// This was `lib/domain/usecases/plan_ask.dart` until adoption step 5 handed the question to
+/// the model package. It is not dead code and it is not a fallback: it is the specification the
+/// package is held to. `plan_ask_test` is written against it (48 cases), `amount_parity_test`
+/// compares it with the package day by day, and `model_parity_test` compares it with the
+/// package's `askFor`.
+///
+/// **What it is not any more:** anything the app runs. `lib/` has one implementation of this
+/// arithmetic — the package's — and a reader that wants the number asks `PlanAsks.amountFor`.
+///
 /// **What a plan asks for on a day, when answering it needs the log** (`R25`).
 ///
 /// [DayAmount] answers from the plan alone, and that is right for most plans: a
@@ -28,31 +40,41 @@ import 'recurrence.dart';
 /// marked today does not count as done *for this question*, or the ask would shrink
 /// as the user ticks it. [PlanRunProgress.unitOn] carries that reading and the wrap rule
 /// with it, so the boundary does not re-derive either.
-/// **The one question a solver may not answer for itself**: how many units this
-/// plan asks on this day, with the log in hand.
-///
-/// [DayAmount] answers from the plan alone, which is right for a rate and wrong for
-/// a boundary (`R25`): "the rest of the perek" has no value until the log says where
-/// the learner has reached. A solver that walks days — the rate, the shortfall, the
-/// target — needs that same answer per day, and handing it a `Catalog`, a `LogFold`
-/// and a perek table so it can re-derive the question is how a fourth answer to
-/// "what does this plan ask" gets written. It takes this instead.
-///
-/// **A tear-off, not an interface.** `PlanAsks.amountFor` — the session's own door —
-/// has exactly this shape, so a provider passes `asks.amountFor` and a test passes a
-/// literal. Left null, a solver falls back to `DayAmount.of` and reads the stated
-/// rate, which is what every caller without a log does.
-///
-/// **When it is given, it is the whole answer for the day.** It already carries the
-/// kinds of day (`R15`), so a solver must not add its own `dayTypes` on top — that
-/// is how the two would disagree about a Friday.
-typedef AskAmount = int Function(LearningPlan plan, Day day);
 
-class PlanAsk {
-  const PlanAsk._();
 
-  /// The boundary name the catalog's perek map speaks for.
-  static const perek = 'perek';
+class PlanAskReference {
+  const PlanAskReference._();
+
+  /// The boundary name the catalog's perek map speaks for, from the one place that names it.
+  static const perek = PlanToModel.perekBoundary;
+
+  /// The units [item] calls for on the day [info] describes.
+  ///
+  /// **The item answers first (`R3`), and the plan is the fallback.** A row on the item is a
+  /// statement about that item, made by the person who wrote it, and it must not be overruled by
+  /// the plan's ordinary table — that is what lets one sefer in a chain keep its own pace without
+  /// renaming the plan. An item that has said nothing inherits the plan's table, and a plan that
+  /// has said nothing asks [LearningPlan.unitsPerDay].
+  ///
+  /// **A review step never inherits the plan's rate.** `R21` gives a derived scope its amount as
+  /// *the set* — the units whose last mark is old enough — and that needs the log, which is not in
+  /// this function's hands by design. `ReviewDue.of(...).length` is the answer, at the call site
+  /// that has the fold.
+  static int forItem(
+    PlanItem item,
+    LearningPlan plan,
+    DayInfo info, {
+    Set<String> dayTypes = const {},
+    int? base,
+  }) {
+    if (item.isReview) return 0;
+    // The plan's own table, **not** a sum over its items: an item asking what to fall back on is
+    // not a question a sum can answer — that would be the item calling itself.
+    final fallback = DayAmount.of(plan, info, dayTypes: dayTypes, base: base);
+    return item.when.rows.isEmpty
+        ? fallback
+        : item.when.amountFor(info.day, dayTypes, fallback: fallback);
+  }
 
   /// The units [plan] calls for on [day], given [fold].
   ///
@@ -112,13 +134,7 @@ class PlanAsk {
     if (item.isReview) {
       return DayAmount.of(plan, info, dayTypes: dayTypes, base: base);
     }
-    return DayAmount.forItem(
-      item,
-      plan,
-      info,
-      dayTypes: dayTypes,
-      base: base,
-    );
+    return forItem(item, plan, info, dayTypes: dayTypes, base: base);
   }
 
   /// **Which step's boundary speaks, or none** (`R25`).

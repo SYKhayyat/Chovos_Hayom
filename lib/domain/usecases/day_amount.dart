@@ -2,6 +2,26 @@ import '../../core/day.dart';
 import 'learning_plan.dart';
 import 'recurrence.dart';
 
+/// **The one question a solver may not answer for itself**: how many units this
+/// plan asks on this day, with the log in hand.
+///
+/// [DayAmount] answers from the plan alone, which is right for a rate and wrong for
+/// a boundary (`R25`): "the rest of the perek" has no value until the log says where
+/// the learner has reached. A solver that walks days — the rate, the shortfall, the
+/// target — needs that same answer per day, and handing it a `Catalog`, a `LogFold`
+/// and a perek table so it can re-derive the question is how a fourth answer to
+/// "what does this plan ask" gets written. It takes this instead.
+///
+/// **A tear-off, not an interface.** `PlanAsks.amountFor` — the session's own door —
+/// has exactly this shape, so a provider passes `asks.amountFor` and a test passes a
+/// literal. Left null, a solver falls back to `DayAmount.of` and reads the stated
+/// rate, which is what every caller without a log does.
+///
+/// **When it is given, it is the whole answer for the day.** It already carries the
+/// kinds of day (`R15`), so a solver must not add its own `dayTypes` on top — that
+/// is how the two would disagree about a Friday.
+typedef AskAmount = int Function(LearningPlan plan, Day day);
+
 /// What a plan asks for on a given day.
 ///
 /// One job, deliberately in its own type: a plan can now express "ten a day,
@@ -36,39 +56,6 @@ import 'recurrence.dart';
 class DayAmount {
   const DayAmount._();
 
-  /// The units [item] calls for on the day [info] describes.
-  ///
-  /// **The item answers first (`R3`), and the plan is the fallback.** A row on the
-  /// item is a statement about that item, made by the person who wrote it, and it
-  /// must not be overruled by the plan's ordinary table — that is what lets one
-  /// sefer in a chain keep its own pace without renaming the plan. An item that
-  /// has said nothing inherits the plan's table, and a plan that has said nothing
-  /// asks [LearningPlan.unitsPerDay].
-  static int forItem(
-    PlanItem item,
-    LearningPlan plan,
-    DayInfo info, {
-    Set<String> dayTypes = const {},
-    int? base,
-  }) {
-    // **A review step never inherits the plan's rate.** `R21` gives a derived
-    // scope its amount as *the set* — the units whose last mark is old enough —
-    // and that needs the log, which is not in this function's hands by design.
-    // Falling through to the plan's rate would turn "review everything a week
-    // old" into "review five units", a number nobody wrote and that reads as a
-    // setting in force. `ReviewDue.of(...).length` is the answer, at the call
-    // site that has the fold.
-    if (item.isReview) return 0;
-    // **The plan's own table, *not* [forPlan]**: that one sums the items, and an item
-    // asking what to fall back on is not a question the sum can answer — asking it
-    // would be the item calling itself. [base] is the same seam [of] has, for the
-    // caller that knows a better number than the plan's stated rate (`R25`'s boundary).
-    final fallback = of(plan, info, dayTypes: dayTypes, base: base);
-    return item.when.rows.isEmpty
-        ? fallback
-        : item.when.amountFor(info.day, dayTypes, fallback: fallback);
-  }
-
   /// The units [plan] itself calls for on the day [info] describes — the plan's
   /// own table, ignoring what its items say.
   ///
@@ -96,34 +83,6 @@ class DayAmount {
     fallback: base ?? plan.unitsPerDay,
   );
 
-  /// How much **[plan] as a whole** asks for on the day — its own amount, or the
-  /// sum of what its items ask when they speak for themselves.
-  ///
-  /// Two different questions, and callers need both: a projection row wants "how
-  /// much does this plan want of me today", while the ledger ticks *items* and so
-  /// asks [forItem]. Summing is the only composition that keeps the total equal to
-  /// the parts; averaging would make a plan of three sefers ask less than any one
-  /// of them.
-  ///
-  /// **No caller asks this today, and a caller that does wants to be sure it is
-  /// the right question first.** The ledger gives a day [of] units and walks the
-  /// ranges in order to fill them, so a chain of four sefarim at "ten a day" is
-  /// ten units of the first sefer, not forty across all four — which means the
-  /// sum is a statement about a *parallel* plan, and the app does not have one
-  /// yet. Left here rather than deleted because splitting a day across items is
-  /// the ledger's next question, and this is the composition it would need.
-  static int forPlan(
-    LearningPlan plan,
-    DayInfo info, {
-    Set<String> dayTypes = const {},
-  }) {
-    if (plan.items.isEmpty) return of(plan, info, dayTypes: dayTypes);
-    var total = 0;
-    for (final item in plan.items) {
-      total += forItem(item, plan, info, dayTypes: dayTypes);
-    }
-    return total;
-  }
 }
 
 /// Which kinds of day cover a date, as the caller knows them.

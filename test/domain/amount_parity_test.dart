@@ -10,14 +10,14 @@ import 'package:chovos_hayom/domain/entities/perek_map.dart';
 import 'package:chovos_hayom/domain/usecases/fold_log.dart';
 import 'package:chovos_hayom/domain/usecases/item_when.dart';
 import 'package:chovos_hayom/domain/usecases/learning_plan.dart';
-import 'package:chovos_hayom/domain/usecases/plan_ask.dart';
+import 'plan_ask_reference.dart';
 import 'package:chovos_hayom/domain/usecases/plan_to_model.dart';
 import 'package:chovos_hayom/domain/usecases/recurrence.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 /// **The app's answer and the package's, side by side on the same day** (`comtai` #3, step 5).
 ///
-/// `PlanAsk.amountFor` is the app's door for "how much does this plan ask today". Step 5 hands
+/// `PlanAskReference.amountFor` is the app's door for "how much does this plan ask today". Step 5 hands
 /// that question to the package, and this file is the evidence that the hand-over is not a
 /// change of answer: the app's reader and the package's `askFor`, given the same plan, the same
 /// log and the same day, are compared over the shapes a plan can take.
@@ -96,7 +96,7 @@ int appAmount(
   Day day, {
   Set<String> dayTypes = const {},
   List<LearningEvent> events = const [],
-}) => PlanAsk.amountFor(
+}) => PlanAskReference.amountFor(
   plan: plan,
   day: day,
   info: dayInfoFor(day),
@@ -227,7 +227,7 @@ void main() {
   test('a boundary asks the rest of the perek (R25)', () {
     // Two dapim learned of the first perek, so the third is due and perek 1 runs to daf 12.
     final events = marks(to: 3);
-    final plan = appPlan(until: perekBoundary);
+    final plan = appPlan(until: PlanToModel.perekBoundary);
     // Dapim 4..12, which is nine dapim: the perek runs from daf 2 to daf 12.
     expect(appAmount(plan, today, events: events), 9);
     expect(packageAmount(plan, today, events: events), 9);
@@ -235,7 +235,7 @@ void main() {
 
   test('a boundary on a step, with the plan as fallback', () {
     final plan = appPlan(
-      items: const [PlanItem(id: 'i1', nodeId: sefer, until: perekBoundary)],
+      items: const [PlanItem(id: 'i1', nodeId: sefer, until: PlanToModel.perekBoundary)],
     );
     final events = marks(from: 2, to: 12);
     // Daf 13 begins the second perek, which runs to 16.

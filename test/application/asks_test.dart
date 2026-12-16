@@ -12,7 +12,7 @@ import 'package:chovos_hayom/domain/repositories/perakim_repository.dart';
 import 'package:chovos_hayom/domain/usecases/fold_log.dart';
 import 'package:chovos_hayom/domain/usecases/item_when.dart';
 import 'package:chovos_hayom/domain/usecases/learning_plan.dart';
-import 'package:chovos_hayom/domain/usecases/plan_ask.dart';
+import '../domain/plan_ask_reference.dart';
 import 'package:chovos_hayom/domain/usecases/plan_to_model.dart';
 import 'package:chovos_hayom/domain/usecases/recurrence.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -101,7 +101,7 @@ void main() {
         dayTypes: noKinds,
         perakim: (id) => id == berachos.id ? perekMap : null,
       );
-      expect(asks.amountFor(plan(until: PlanAsk.perek), today), 2);
+      expect(asks.amountFor(plan(until: PlanAskReference.perek), today), 2);
     });
 
     test('a row that names the day wins over the boundary (`R3`)', () {
@@ -126,7 +126,7 @@ void main() {
             id: 'p',
             name: 'Berachos',
             unitsPerDay: 7,
-            until: PlanAsk.perek,
+            until: PlanAskReference.perek,
             when: weekly,
             assignments: [PlanAssignment(id: 'a', rule: DailyRule())],
             items: [PlanItem(id: 'i1', nodeId: 'berachosShas')],
@@ -147,7 +147,7 @@ void main() {
         perakim: null,
       );
       expect(
-        asks.amountFor(plan(until: PlanAsk.perek), today),
+        asks.amountFor(plan(until: PlanAskReference.perek), today),
         7,
         reason: 'a missing table is a fact about the data, not about the learner',
       );

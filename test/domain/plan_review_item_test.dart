@@ -8,6 +8,7 @@ import 'package:chovos_hayom/domain/usecases/item_when.dart';
 import 'package:chovos_hayom/domain/usecases/learning_plan.dart';
 import 'package:chovos_hayom/domain/usecases/plan_run.dart';
 import 'package:chovos_hayom/domain/usecases/recurrence.dart';
+import 'plan_ask_reference.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 /// `R20`/`R21` — **a review step inside a plan**.
@@ -116,7 +117,7 @@ void main() {
     test('no amount of its own, whatever the plan asks', () {
       // `R21`: the amount is the set, and the set needs the log. Zero here is
       // "this is not the function that answers it", not "review nothing".
-      expect(DayAmount.forItem(review(), plan(), day()), 0);
+      expect(PlanAskReference.forItem(review(), plan(), day()), 0);
       expect(DayAmount.of(plan(), day()), 5, reason: 'the plan still asks 5');
     });
 
@@ -126,7 +127,7 @@ void main() {
       final step = review().withWhen(
         WhenTable.ofParts(dates: {today: 12}),
       );
-      expect(DayAmount.forItem(step, plan(), day()), 0);
+      expect(PlanAskReference.forItem(step, plan(), day()), 0);
     });
 
     test('and no units of the plan either', () {

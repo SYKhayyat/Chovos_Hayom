@@ -5,6 +5,7 @@ import 'package:chovos_hayom/domain/usecases/item_when.dart';
 import 'package:chovos_hayom/domain/usecases/learning_plan.dart';
 import 'package:chovos_hayom/domain/usecases/plan_edit.dart';
 import 'package:chovos_hayom/domain/usecases/recurrence.dart';
+import 'plan_ask_reference.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 /// #43 — `+` and `−` on a day, as **planning** commands.
@@ -165,7 +166,7 @@ void main() {
         dayTypes: const {},
       );
       // The step's own row answers, not the plan's rate.
-      expect(DayAmount.forItem(step.items.single, step, _info(thursday)), 2);
+      expect(PlanAskReference.forItem(step.items.single, step, _info(thursday)), 2);
 
       // The ask the reader shows — the step's two, not the plan's five — because the
       // number raised from and the number written have to be the same answer.
@@ -173,11 +174,11 @@ void main() {
         step,
         thursday,
         1,
-        ask: (p, d) => DayAmount.forItem(p.items.single, p, _info(d)),
+        ask: (p, d) => PlanAskReference.forItem(p.items.single, p, _info(d)),
         itemId: 'i1',
       );
       expect(
-        DayAmount.forItem(next.items.single, next, _info(thursday)),
+        PlanAskReference.forItem(next.items.single, next, _info(thursday)),
         3,
         reason: 'the step now says three on that day',
       );

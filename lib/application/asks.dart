@@ -8,7 +8,6 @@ import '../domain/entities/perek_map.dart';
 import '../domain/usecases/day_amount.dart';
 import '../domain/usecases/fold_log.dart';
 import '../domain/usecases/learning_plan.dart';
-import '../domain/usecases/plan_ask.dart';
 import '../domain/usecases/plan_position.dart';
 import '../domain/usecases/plan_to_model.dart';
 import 'day_kinds.dart';

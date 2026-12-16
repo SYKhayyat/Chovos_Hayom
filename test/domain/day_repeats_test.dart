@@ -3,6 +3,8 @@ import 'package:chovos_hayom/domain/entities/catalog.dart';
 import 'package:chovos_hayom/domain/entities/catalog_node.dart';
 import 'package:chovos_hayom/domain/entities/enums.dart';
 import 'package:chovos_hayom/domain/entities/learning_event.dart';
+import 'package:chovos_hayom/core/planner_dates.dart';
+import 'plan_ask_reference.dart';
 import 'package:chovos_hayom/domain/usecases/day_ledger.dart';
 import 'package:chovos_hayom/domain/usecases/fold_log.dart';
 import 'package:chovos_hayom/domain/usecases/learning_plan.dart';
@@ -78,8 +80,20 @@ LearningPlan plan({
   assignments: const [PlanAssignment(id: 'a', rule: DailyRule())],
 );
 
-List<LedgerUnit> unitsFor(LearningPlan p, LogFold fold) =>
-    DayLedger.unitsFor(p, catalog, fold, day);
+List<LedgerUnit> unitsFor(LearningPlan p, LogFold fold) => DayLedger.unitsFor(
+  p,
+  catalog,
+  fold,
+  day,
+  // The app's own arithmetic, which is the reference the package is compared against.
+  ask: (plan, on) => PlanAskReference.amountFor(
+    plan: plan,
+    day: on,
+    info: dayInfoFor(on),
+    catalog: catalog,
+    fold: fold,
+  ),
+);
 
 void main() {
   setUp(() => _seq = 0);

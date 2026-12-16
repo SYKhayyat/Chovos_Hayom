@@ -16,7 +16,7 @@ import '../../domain/entities/catalog.dart';
 import '../../domain/entities/perek_map.dart';
 import '../../domain/usecases/item_when.dart';
 import '../../domain/usecases/learning_plan.dart';
-import '../../domain/usecases/plan_ask.dart';
+import '../../domain/usecases/plan_to_model.dart';
 import '../../domain/usecases/pacing_solver.dart';
 import '../../domain/usecases/plan_run.dart';
 import '../../l10n/generated/app_localizations.dart';
@@ -1254,11 +1254,11 @@ class _AdvancedFormState extends ConsumerState<_AdvancedForm> {
               key: ValueKey('until-perek-${item.id}'),
               contentPadding: EdgeInsets.zero,
               dense: true,
-              value: item.until == PlanAsk.perek,
+              value: item.until == PlanToModel.perekBoundary,
               onChanged: (on) => replace(
                 _copyItem(
                   item,
-                  until: on ? PlanAsk.perek : null,
+                  until: on ? PlanToModel.perekBoundary : null,
                   clearUntil: !on,
                 ),
               ),

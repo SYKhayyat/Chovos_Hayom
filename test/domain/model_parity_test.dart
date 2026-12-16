@@ -8,7 +8,7 @@ import 'package:chovos_hayom/domain/entities/perek_map.dart' as app;
 import 'package:chovos_hayom/domain/usecases/fold_log.dart' as app;
 import 'package:chovos_hayom/domain/usecases/item_when.dart' as app;
 import 'package:chovos_hayom/domain/usecases/learning_plan.dart' as app;
-import 'package:chovos_hayom/domain/usecases/plan_ask.dart' as app;
+import 'plan_ask_reference.dart' as app;
 import 'package:chovos_hayom/domain/usecases/recurrence.dart' as app;
 import 'package:chovos_model/chovos_model.dart' as model;
 import 'package:flutter_test/flutter_test.dart';
@@ -173,7 +173,7 @@ void main() {
   }
 
   int appAsk(app.LearningPlan plan, app_day.Day day, app.LogFold fold) =>
-      app.PlanAsk.amountFor(
+      app.PlanAskReference.amountFor(
         plan: plan,
         day: day,
         info: dayInfoFor(day),

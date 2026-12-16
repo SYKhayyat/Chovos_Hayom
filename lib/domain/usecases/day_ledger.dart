@@ -3,9 +3,7 @@ import '../../core/planner_dates.dart';
 import '../entities/catalog.dart';
 import '../entities/catalog_node.dart';
 import '../entities/layer.dart';
-import '../entities/perek_map.dart';
 import 'day_amount.dart';
-import 'plan_ask.dart';
 import 'fold_log.dart';
 import 'layer_roles.dart';
 import 'learning_plan.dart';
@@ -172,23 +170,16 @@ class DayLedger {
     Catalog catalog,
     LogFold fold,
     Day day, {
+    required AskAmount ask,
     LayerRoles? layers,
     DayTypesOf dayTypes = noDayTypes,
-    PerekMap? Function(String nodeId)? perakim,
   }) {
     // **The plan's day, which is not always its rate** (`R25`): a plan asking for
-    // the rest of the perek wants a number only the log can say. [PlanAsk] falls
-    // straight through to [DayAmount.of] for a plan that states a count, so this is
-    // one question with one answer either way.
-    final amount = PlanAsk.amountFor(
-      plan: plan,
-      day: day,
-      info: dayInfoFor(day),
-      catalog: catalog,
-      fold: fold,
-      perakim: perakim,
-      dayTypes: dayTypes(day),
-    );
+    // the rest of the perek wants a number only the log can say — and that number
+    // is [ask]'s, the same one every other reader of this plan's amount gets. It
+    // used to be composed here, which is how a ledger and a calendar cell could
+    // answer differently about one plan on one day.
+    final amount = ask(plan, day);
     if (amount <= 0) return const [];
 
     final out = <LedgerUnit>[];
@@ -340,9 +331,9 @@ class DayLedger {
     Catalog catalog,
     LogFold fold,
     Day day, {
+    required AskAmount ask,
     LayerRoles? layers,
     DayTypesOf dayTypes = noDayTypes,
-    PerekMap? Function(String nodeId)? perakim,
   }) => [
     for (final plan in plans)
       if (PlannerSchedule.assignmentsOn(plan, dayInfoFor(day)).isNotEmpty)
@@ -352,9 +343,9 @@ class DayLedger {
             catalog,
             fold,
             day,
+            ask: ask,
             layers: layers,
             dayTypes: dayTypes,
-            perakim: perakim,
           );
           return (plan: plan, units: units);
         }(),

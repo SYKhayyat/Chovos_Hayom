@@ -11,7 +11,7 @@ import '../../core/parse.dart';
 import '../../domain/entities/catalog.dart';
 import '../../domain/usecases/item_when.dart';
 import '../../domain/usecases/learning_plan.dart';
-import '../../domain/usecases/plan_ask.dart';
+import '../../domain/usecases/plan_to_model.dart';
 import '../../domain/usecases/recurrence.dart';
 import '../../app/routes.dart';
 import '../../l10n/generated/app_localizations.dart';
@@ -95,7 +95,7 @@ class _PlanFormState extends ConsumerState<_PlanForm> {
     _perFiring = TextEditingController(text: '${rule?.unitsPerFiring ?? 1}');
     _spillover = p?.spillover ?? SpilloverMode.ignore;
     _flows = p?.flowsToNextItem ?? false;
-    _untilPerek = p?.until == PlanAsk.perek;
+    _untilPerek = p?.until == PlanToModel.perekBoundary;
     _seferId = p?.items.where((item) => !item.isReview).firstOrNull?.nodeId;
 
     final r = rule?.rule;
@@ -243,7 +243,7 @@ class _PlanFormState extends ConsumerState<_PlanForm> {
       unitsPerDay: perDay,
       // Only '"perek"' exists today, so the switch is the whole vocabulary. A plan
       // whose sefer has no map keeps the flag off — see [_canFinishPerek].
-      until: _untilPerek ? PlanAsk.perek : null,
+      until: _untilPerek ? PlanToModel.perekBoundary : null,
       when: existing?.when ?? WhenTable.empty,
       spillover: _spillover,
       items: hasSteps
@@ -254,7 +254,7 @@ class _PlanFormState extends ConsumerState<_PlanForm> {
                 nodeId: _seferId!,
                 // The plan's own boundary is written here so a plan made on this screen
                 // is the same plan it would be if the advanced editor had made it.
-                until: _untilPerek ? PlanAsk.perek : null,
+                until: _untilPerek ? PlanToModel.perekBoundary : null,
               ),
             ],
       flowsToNextItem: _flows,

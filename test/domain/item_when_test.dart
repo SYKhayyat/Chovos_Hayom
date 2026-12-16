@@ -3,6 +3,7 @@ import 'package:chovos_hayom/domain/usecases/day_amount.dart';
 import 'package:chovos_hayom/domain/usecases/learning_plan.dart';
 import 'package:chovos_hayom/domain/usecases/recurrence.dart';
 import 'package:chovos_hayom/domain/usecases/item_when.dart';
+import 'plan_ask_reference.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
@@ -250,7 +251,7 @@ void main() {
     );
 
     test('no rows means the plan rate still answers', () {
-      expect(DayAmount.forItem(plan.items.first, plan, info), 3);
+      expect(PlanAskReference.forItem(plan.items.first, plan, info), 3);
     });
 
     test('rows answer before the plan does, and the plan is the fallback', () {
@@ -264,10 +265,10 @@ void main() {
         ]),
       );
       // Friday inside the adjustment week: 1, plus the week's one more.
-      expect(DayAmount.forItem(item, plan, info), 2);
+      expect(PlanAskReference.forItem(item, plan, info), 2);
       // A Saturday inside the week's adjustment: the plan's three, plus one.
       expect(
-        DayAmount.forItem(
+        PlanAskReference.forItem(
           item,
           plan,
           DayInfo(day: day + 1, weekday: (day + 1).weekday, dayOfMonth: 2),
@@ -276,7 +277,7 @@ void main() {
       );
       // A day outside every row gets the plan's three and nothing else.
       expect(
-        DayAmount.forItem(
+        PlanAskReference.forItem(
           item,
           plan,
           DayInfo(day: day + 10, weekday: (day + 10).weekday, dayOfMonth: 11),
@@ -289,7 +290,7 @@ void main() {
       // fallback is unitsPerDay, never the chain's own answer: an item that has
       // not spoken must not turn a Friday amount of one into the base rate.
       const item = PlanItem(id: 'i', nodeId: 'n', endUnit: 9);
-      expect(DayAmount.forItem(item, plan, info), 3);
+      expect(PlanAskReference.forItem(item, plan, info), 3);
     });
 
     test('the rows survive the plan file', () {
@@ -308,7 +309,7 @@ void main() {
       );
       final back = LearningPlan.fromJson(withRows.toJson());
       expect(back.items.first.when, withRows.items.first.when);
-      expect(DayAmount.forItem(back.items.first, back, info), 0);
+      expect(PlanAskReference.forItem(back.items.first, back, info), 0);
     });
   });
 
@@ -346,10 +347,10 @@ void main() {
       final tuesday = Day.of(DateTime(2026, 3, 3)); // a Tuesday
       expect(DayAmount.of(plan, _info(tuesday)), 3);
       // And an item that has said nothing inherits it.
-      expect(DayAmount.forItem(plan.items.first, plan, _info(tuesday)), 3);
+      expect(PlanAskReference.forItem(plan.items.first, plan, _info(tuesday)), 3);
       // A day it does not speak about still falls back to the plan's rate.
       final wednesday = Day.of(DateTime(2026, 3, 4));
-      expect(DayAmount.forItem(plan.items.first, plan, _info(wednesday)), 2);
+      expect(PlanAskReference.forItem(plan.items.first, plan, _info(wednesday)), 2);
     });
 
     test('a date amount outranks a weekday one after the import', () {
@@ -360,13 +361,13 @@ void main() {
         ),
       );
       final tuesday = Day.of(DateTime(2026, 3, 3));
-      expect(DayAmount.forItem(plan.items.first, plan, _info(tuesday)), 7);
+      expect(PlanAskReference.forItem(plan.items.first, plan, _info(tuesday)), 7);
     });
 
     test('a zero is an answer, not an omission', () {
       final plan = LearningPlan.fromJson(legacy(weekdays: {DateTime.tuesday: 0}));
       final tuesday = Day.of(DateTime(2026, 3, 3));
-      expect(DayAmount.forItem(plan.items.first, plan, _info(tuesday)), 0);
+      expect(PlanAskReference.forItem(plan.items.first, plan, _info(tuesday)), 0);
     });
 
     test("an item's own row wins a tie with the plan's imported one", () {
@@ -387,7 +388,7 @@ void main() {
       final tuesday = Day.of(DateTime(2026, 3, 3));
       // The plan's own table says 3; the item speaks for itself and says 5.
       expect(DayAmount.of(plan, _info(tuesday)), 3);
-      expect(DayAmount.forItem(plan.items.first, plan, _info(tuesday)), 5);
+      expect(PlanAskReference.forItem(plan.items.first, plan, _info(tuesday)), 5);
     });
 
     test('a plan with no maps is returned as it was', () {
@@ -411,7 +412,7 @@ void main() {
       final back = LearningPlan.fromJson(json);
       expect(back.when.byWeekday, {DateTime.tuesday: 3});
       final tuesday = Day.of(DateTime(2026, 3, 3));
-      expect(DayAmount.forItem(back.items.first, back, _info(tuesday)), 3);
+      expect(PlanAskReference.forItem(back.items.first, back, _info(tuesday)), 3);
     });
   });
 }
